@@ -1,4 +1,6 @@
-﻿using LiveLearn.Payment.API.Extensions;
+﻿using LiveLearn.Payment.API.Dto.Requests;
+using LiveLearn.Payment.API.Extensions;
+using LiveLearn.Payment.Application.Commands;
 using LiveLearn.Payment.Application.Queries;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -21,5 +23,15 @@ public sealed class PaymentsController(ISender mediator) : ControllerBase
 
         // No URL yet: the session is still being created, the client polls again (D16).
         return result.Value.Url is null ? Accepted() : Ok(result.Value);
+    }
+
+    // 202: the refund runs at Stripe after this request; its outcome reaches Ordering as OrderLineRefunded /
+    // OrderLineRefundFailed. 404 for someone else's order, 409 when the line can't be refunded (D6, D14).
+    [HttpPost("orders/{orderId:guid}/lines/{lineId:guid}/refund")]
+    public async Task<IActionResult> RequestLineRefund(Guid orderId, Guid lineId, [FromBody] RequestLineRefundDto request, CancellationToken ct)
+    {
+        var result = await mediator.Send(new RequestLineRefundCommand(orderId, lineId, request.Reason, ByStudent: true), ct);
+
+        return result.IsSuccess ? Accepted() : this.ToProblemResult(result.Errors);
     }
 }
