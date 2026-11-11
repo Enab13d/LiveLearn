@@ -62,6 +62,7 @@ public static class DependencyInjectionExtensions
             x.AddConsumer<RequestPaymentConsumer, RequestPaymentConsumerDefinition>();
             x.AddConsumer<OrderLineEnrolledConsumer, OrderLineEnrolledConsumerDefinition>();
             x.AddConsumer<RefundOrderLineConsumer, RefundOrderLineConsumerDefinition>();
+            x.AddConsumer<IssueLineRefundConsumer, IssueLineRefundConsumerDefinition>();
 
             x.UsingRabbitMq((context, cfg) =>
             {
