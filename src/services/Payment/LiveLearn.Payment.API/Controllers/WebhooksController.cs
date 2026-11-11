@@ -53,6 +53,11 @@ public sealed class WebhooksController(
                 result = await mediator.Send(new ExpirePaymentCommand(session.Id), ct);
                 break;
 
+            // Acts on the re-read refund's status, not on the event's name (D14).
+            case Refund refund when stripeEvent.Type is EventTypes.RefundCreated or EventTypes.RefundUpdated or EventTypes.RefundFailed:
+                result = await mediator.Send(new SyncRefundStatusCommand(refund.Id), ct);
+                break;
+
             // Disputes are out of scope: logged for a person to handle (D7).
             case Dispute dispute:
                 logger.LogWarning(
