@@ -115,11 +115,23 @@ namespace LiveLearn.Payment.Infrastructure.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
+                    b.Property<bool>("IsEnrolled")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid>("OrderLineId")
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("OrderPaymentId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("RefundId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
 
                     b.Property<Guid>("TutorId")
                         .HasColumnType("uuid");
