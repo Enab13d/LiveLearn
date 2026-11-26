@@ -45,6 +45,9 @@ public sealed record Money
         return new Money(left.Amount - right.Amount, left.Currency);
     }
 
+    // Not rounded: the caller rounds at its calculation point.
+    public static Money operator *(Money money, decimal factor) => new(money.Amount * factor, money.Currency);
+
     // Credits are negative amounts in the ledger (D8).
     public static Money operator -(Money money) => new(-money.Amount, money.Currency);
 
