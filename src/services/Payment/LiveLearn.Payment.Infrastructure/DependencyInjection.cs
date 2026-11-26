@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Quartz;
 using Stripe;
 
 namespace LiveLearn.Payment.Infrastructure;
@@ -90,6 +91,29 @@ public static class DependencyInjectionExtensions
 
         services.AddDbContext<ReadDbContext>(options =>
             options.UseNpgsql(connectionString).UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking));
+
+        // Recurring jobs run as plain Quartz jobs (C2). The tables come from WriteDbContext's
+        // migrations, so Quartz only validates the schema and never creates it.
+        services.AddQuartz(q =>
+        {
+            q.SchedulerName = "payment-scheduler";
+            // Clustering needs a unique instance ID per process; "AUTO" generates one.
+            q.SchedulerId = "AUTO";
+            q.UsePersistentStore(s =>
+            {
+                s.UseProperties = true;
+                s.PerformSchemaValidation = true;
+                s.UsePostgres(postgres =>
+                {
+                    postgres.ConnectionString = connectionString;
+                    postgres.TablePrefix = "quartz.qrtz_";
+                });
+                s.UseSystemTextJsonSerializer();
+                // Several Payment instances share the store; clustering fires each trigger once.
+                s.UseClustering();
+            });
+        });
+        services.AddQuartzHostedService(o => o.WaitForJobsToComplete = true);
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IOrderPaymentRepository, OrderPaymentRepository>();
