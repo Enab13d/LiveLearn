@@ -45,6 +45,9 @@ public sealed record Money
         return new Money(left.Amount - right.Amount, left.Currency);
     }
 
+    // Credits are negative amounts in the ledger (D8).
+    public static Money operator -(Money money) => new(-money.Amount, money.Currency);
+
     private static void EnsureSameCurrency(Money left, Money right)
     {
         if (left.Currency != right.Currency)
