@@ -15,9 +15,12 @@ internal sealed class CourseProjectionConfiguration : IEntityTypeConfiguration<C
         builder.Property(e => e.OwnerId).IsRequired(false);
         builder.Property(e => e.Price).IsRequired(false).HasPrecision(19, 4);
         builder.Property(e => e.PriceUpdatedAt).IsRequired(false);
+        // Catalog's course title limit
+        builder.Property(e => e.Title).IsRequired(false).HasMaxLength(128);
+        builder.Property(e => e.TitleUpdatedAt).IsRequired(false);
         builder.Property(e => e.Status).IsRequired().HasConversion<string>().HasMaxLength(16);
 
-        // xmin: concurrent applies to the same course (e.g. CoursePublishedEvent and CoursePriceChangedEvent)
+        // xmin: concurrent applies to the same course (e.g. CoursePublishedEvent and CoursePriceChangedEvent / CourseTitleChangedEvent)
         // conflict instead of overwriting each other; the consumer retry re-applies on fresh state.
         builder.Property<uint>("Version").IsRowVersion();
     }

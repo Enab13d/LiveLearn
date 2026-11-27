@@ -58,6 +58,7 @@ public static class DependencyInjectionExtensions
             x.AddConsumer<CourseArchivedConsumer, CourseArchivedConsumerDefinition>();
             x.AddConsumer<CoursePriceChangedConsumer, CoursePriceChangedConsumerDefinition>();
             x.AddConsumer<CoursePublishedConsumer, CoursePublishedConsumerDefinition>();
+            x.AddConsumer<CourseTitleChangedConsumer, CourseTitleChangedConsumerDefinition>();
             x.AddConsumer<EnrollmentActivatedConsumer, EnrollmentActivatedConsumerDefinition>();
             x.AddConsumer<EnrollmentRevokedConsumer, EnrollmentRevokedConsumerDefinition>();
             x.AddConsumer<OrderLineRefundedConsumer, OrderLineRefundedConsumerDefinition>();
