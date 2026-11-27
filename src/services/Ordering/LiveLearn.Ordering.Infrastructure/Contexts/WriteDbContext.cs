@@ -1,4 +1,6 @@
-﻿using LiveLearn.Ordering.Domain.Entities;
+﻿using AppAny.Quartz.EntityFrameworkCore.Migrations;
+using AppAny.Quartz.EntityFrameworkCore.Migrations.PostgreSQL;
+using LiveLearn.Ordering.Domain.Entities;
 using LiveLearn.Ordering.Infrastructure.Models;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
@@ -20,5 +22,8 @@ public sealed class WriteDbContext(DbContextOptions<WriteDbContext> options) : D
             a => a.AssemblyQualifiedName?.Contains("EntityConfigurations.Write") == true);
 
         modelBuilder.AddTransactionalOutboxEntities();
+
+        // Quartz's job store tables (C2). Must match TablePrefix in the Quartz store configuration.
+        modelBuilder.AddQuartz(q => q.UsePostgreSql(prefix: "qrtz_", schema: "quartz"));
     }
 }

@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Quartz;
 using StackExchange.Redis;
 
 namespace LiveLearn.Ordering.Infrastructure;
@@ -20,6 +21,10 @@ namespace LiveLearn.Ordering.Infrastructure;
 
 public static class DependencyInjectionExtensions
 {
+    // Ordering's own Quartz queue for scheduled messages (C2): the saga timeout is sent here, never published,
+    // so no other service's Quartz consumes it.
+    private const string SchedulerQueueName = "ordering-quartz";
+
     public static IServiceCollection AddOrderingInfrastructure(this IServiceCollection services, IConfiguration configuration, bool isDevelopment)
     {
         services.AddSingleton(TimeProvider.System);
@@ -64,6 +69,11 @@ public static class DependencyInjectionExtensions
             x.AddConsumer<OrderLineRefundedConsumer, OrderLineRefundedConsumerDefinition>();
             x.AddConsumer<OrderLineRefundFailedConsumer, OrderLineRefundFailedConsumerDefinition>();
             x.SetEndpointNameFormatter(new KebabCaseEndpointNameFormatter("ordering", false));
+
+            // Quartz's schedule / cancel consumers on Ordering's own queue.
+            x.AddQuartzConsumers(o => o.QueueName = SchedulerQueueName);
+            x.AddMessageScheduler(new Uri($"queue:{SchedulerQueueName}"));
+
             x.UsingRabbitMq((context, cfg) =>
             {
                 cfg.Host(rabbitMQOptions.Host, rabbitMQOptions.VirtualHost, h =>
@@ -71,6 +81,7 @@ public static class DependencyInjectionExtensions
                     h.Username(rabbitMQOptions.Username);
                     h.Password(rabbitMQOptions.Password);
                 });
+                cfg.UseMessageScheduler(new Uri($"queue:{SchedulerQueueName}"));
                 cfg.ConfigureEndpoints(context);
             });
 
@@ -90,6 +101,29 @@ public static class DependencyInjectionExtensions
 
         services.AddDbContext<ReadDbContext>(options =>
             options.UseNpgsql(connectionString).UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking));
+
+        // The saga timeout's store (C2). The tables come from WriteDbContext's migrations, so Quartz only
+        // validates the schema and never creates it.
+        services.AddQuartz(q =>
+        {
+            q.SchedulerName = "ordering-scheduler";
+            // Clustering needs a unique instance ID per process; "AUTO" generates one.
+            q.SchedulerId = "AUTO";
+            q.UsePersistentStore(s =>
+            {
+                s.UseProperties = true;
+                s.PerformSchemaValidation = true;
+                s.UsePostgres(postgres =>
+                {
+                    postgres.ConnectionString = connectionString;
+                    postgres.TablePrefix = "quartz.qrtz_";
+                });
+                s.UseSystemTextJsonSerializer();
+                // Several Ordering instances share the store; clustering fires each trigger once.
+                s.UseClustering();
+            });
+        });
+        services.AddQuartzHostedService(o => o.WaitForJobsToComplete = true);
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IOrderRepository, OrderRepository>();
