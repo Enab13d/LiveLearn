@@ -117,6 +117,8 @@ public static class DependencyInjectionExtensions
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IOrderPaymentRepository, OrderPaymentRepository>();
+        services.AddScoped<IEarningRepository, EarningRepository>();
+        services.AddScoped<IJournalEntryRepository, JournalEntryRepository>();
 
         // Both sections are optional — the options carry the D5 / D6 defaults.
         services.AddOptions<RevenueShareOptions>()
