@@ -59,7 +59,11 @@ public sealed class Order : AggregateRoot<Guid>
         foreach (var line in _lines) line.Cancel();
     }
 
-    public Result<bool> MarkLineEnrolled(Guid lineId) => ChangeLine(lineId, e => e.MarkEnrolled());
+    // Raises OrderLineEnrolledDomainEvent only on the Pending → Enrolled transition (D6).
+    public Result<bool> MarkLineEnrolled(Guid lineId) => ChangeLine(lineId, e =>
+    {
+        if (e.MarkEnrolled()) RaiseDomainEvent(new OrderLineEnrolledDomainEvent(Id, e.Id));
+    });
 
     // Final at once: the saga requests the line's refund in the same step.
     public Result<bool> MarkLineEnrollmentFailed(Guid lineId) => ChangeLine(lineId, e => e.MarkEnrollmentFailed());

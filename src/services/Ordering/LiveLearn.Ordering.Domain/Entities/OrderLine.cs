@@ -43,9 +43,13 @@ public sealed class OrderLine : Entity<Guid>
 
     // Each transition applies only from its source status; anything else is a no-op, so redelivered
     // or out-of-order messages (e.g. a late payment's refund of a Cancelled line) change nothing.
-    internal void MarkEnrolled()
+    // Returns whether the line moved to Enrolled, so a redelivered StudentEnrolled raises nothing.
+    internal bool MarkEnrolled()
     {
-        if (Status == OrderLineStatus.Pending) Status = OrderLineStatus.Enrolled;
+        if (Status != OrderLineStatus.Pending) return false;
+
+        Status = OrderLineStatus.Enrolled;
+        return true;
     }
 
     internal void MarkEnrollmentFailed()
