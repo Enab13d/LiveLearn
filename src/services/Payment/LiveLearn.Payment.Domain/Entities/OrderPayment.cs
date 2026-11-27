@@ -108,7 +108,9 @@ public sealed class OrderPayment : AggregateRoot<Guid>
         foreach (var line in _lines)
             line.MarkPaid();
 
-        RaiseDomainEvent(new OrderPaymentPaidDomainEvent(Id, OrderId, _lines.Select(e => e.OrderLineId).ToList(), paidAt));
+        var paidLines = _lines.Select(e => new PaidLine(e.OrderLineId, e.TutorId, e.Price, e.TutorShareRate)).ToList();
+
+        RaiseDomainEvent(new OrderPaymentPaidDomainEvent(Id, OrderId, Total, fee, paidLines, paidAt, RefundWindowEndsAt.Value));
     }
 
     public void Expire(DateTimeOffset expiredAt)

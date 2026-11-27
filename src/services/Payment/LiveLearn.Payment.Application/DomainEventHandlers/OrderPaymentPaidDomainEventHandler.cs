@@ -10,6 +10,6 @@ internal sealed class OrderPaymentPaidDomainEventHandler(IEventBus eventBus) : I
 {
     public async Task Handle(OrderPaymentPaidDomainEvent notification, CancellationToken ct)
     {
-        await eventBus.PublishAsync(new PaymentSucceeded(notification.OrderId, notification.OrderLineIds.ToList(), notification.PaidAt), ct);
+        await eventBus.PublishAsync(new PaymentSucceeded(notification.OrderId, notification.Lines.Select(e => e.OrderLineId).ToList(), notification.PaidAt), ct);
     }
 }
