@@ -4,6 +4,7 @@ using LiveLearn.Payment.Application.Repositories;
 using LiveLearn.Payment.Application.Services;
 using LiveLearn.Payment.Infrastructure.Configuration;
 using LiveLearn.Payment.Infrastructure.Contexts;
+using LiveLearn.Payment.Infrastructure.Jobs;
 using LiveLearn.Payment.Infrastructure.Messaging;
 using LiveLearn.Payment.Infrastructure.Messaging.Consumers;
 using LiveLearn.Payment.Infrastructure.Repositories;
@@ -112,6 +113,15 @@ public static class DependencyInjectionExtensions
                 // Several Payment instances share the store; clustering fires each trigger once.
                 s.UseClustering();
             });
+
+            q.AddJob<ReleaseMaturedEarningsJob>(j => j.WithIdentity(ReleaseMaturedEarningsJob.Key));
+            q.AddTrigger(t => t
+                .ForJob(ReleaseMaturedEarningsJob.Key)
+                .WithIdentity("release-matured-earnings-daily")
+                // Daily at 00:30 UTC (D14); a run missed while every instance was down fires once on startup.
+                .WithCronSchedule("0 30 0 * * ?", c => c
+                    .InTimeZone(TimeZoneInfo.Utc)
+                    .WithMisfireHandlingInstructionFireAndProceed()));
         });
         services.AddQuartzHostedService(o => o.WaitForJobsToComplete = true);
 
