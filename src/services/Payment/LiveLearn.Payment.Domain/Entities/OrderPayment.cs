@@ -171,7 +171,7 @@ public sealed class OrderPayment : AggregateRoot<Guid>
         line.MarkRefunded(refundId);
         RecomputeRefundStatus();
 
-        RaiseDomainEvent(new LineRefundedDomainEvent(Id, OrderId, orderLineId, line.CourseId, StudentId, refundedAt));
+        RaiseDomainEvent(new LineRefundedDomainEvent(Id, OrderId, orderLineId, line.CourseId, StudentId, line.Price, refundedAt));
 
         return Result.Success();
     }
@@ -190,7 +190,7 @@ public sealed class OrderPayment : AggregateRoot<Guid>
         line.MarkRefundFailed();
         RecomputeRefundStatus();
 
-        RaiseDomainEvent(new LineRefundFailedDomainEvent(Id, OrderId, orderLineId, line.CourseId, StudentId, wasConfirmed, failedAt));
+        RaiseDomainEvent(new LineRefundFailedDomainEvent(Id, OrderId, orderLineId, line.CourseId, StudentId, line.Price, wasConfirmed, failedAt));
 
         return Result.Success();
     }
