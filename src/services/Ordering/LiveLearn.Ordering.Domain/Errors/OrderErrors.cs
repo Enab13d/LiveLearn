@@ -13,6 +13,8 @@ public static class OrderErrors
 
     public static Error NotPaid => Error.Conflict($"{_prefix}.NotPaid", "Order can't be marked paid in its current status");
 
+    public static Error NotCancelled => Error.Conflict($"{_prefix}.NotCancelled", "Order can't be cancelled in its current status");
+
     public static Error NothingToOrder => Error.Unprocessable($"{_prefix}.NothingToOrder", "No item in the cart is available for purchase");
 
     public static Error TotalMismatch => Error.Conflict($"{_prefix}.TotalMismatch", "Cart total has changed; review the cart and confirm the new total");
