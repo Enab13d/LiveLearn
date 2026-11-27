@@ -5,6 +5,7 @@ namespace LiveLearn.Catalog.Domain.DomainEvents;
 public sealed record CoursePublishedDomainEvent(
     Guid CourseId,
     Guid TutorId,
+    string Title,
     decimal Price,
     long Revision,
     IReadOnlyList<Guid> LectureIds,

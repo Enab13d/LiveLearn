@@ -56,6 +56,9 @@ public sealed class Course : AggregateRoot<Guid>
         if (Status == CourseStatus.Published && price != Price)
             RaiseDomainEvent(new CoursePriceChangedDomainEvent(Id, price));
 
+        if (Status == CourseStatus.Published && title != Title)
+            RaiseDomainEvent(new CourseTitleChangedDomainEvent(Id, title));
+
         Title = title;
         Description = description;
         Price = price;
@@ -82,7 +85,7 @@ public sealed class Course : AggregateRoot<Guid>
             .SelectMany(s => s.SectionTasks.Where(t => t.IsActive()).Select(t => t.TaskId))
             .ToList();
 
-        RaiseDomainEvent(new CoursePublishedDomainEvent(Id, TutorId, Price, Revision, lectureIds, taskIds, publishedAt));
+        RaiseDomainEvent(new CoursePublishedDomainEvent(Id, TutorId, Title, Price, Revision, lectureIds, taskIds, publishedAt));
         return Result.Success();
     }
 

@@ -9,7 +9,7 @@ internal sealed class CoursePublishedDomainEventHandler(IEventBus eventBus) : ID
     public async Task Handle(CoursePublishedDomainEvent notification, CancellationToken ct)
     {
         await eventBus.PublishAsync<CoursePublishedEvent>(
-            new(notification.CourseId, notification.TutorId, notification.Price, notification.Revision, notification.LectureIds,
+            new(notification.CourseId, notification.TutorId, notification.Title, notification.Price, notification.Revision, notification.LectureIds,
                 notification.TaskIds, notification.PublishedAt), ct);
     }
 }
