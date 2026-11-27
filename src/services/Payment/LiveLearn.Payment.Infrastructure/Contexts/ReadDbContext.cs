@@ -8,6 +8,10 @@ internal sealed class ReadDbContext(DbContextOptions<ReadDbContext> options) : D
 {
     public DbSet<OrderPaymentReadModel> OrderPayments { get; set; } = null!;
 
+    public DbSet<EarningReadModel> Earnings { get; set; } = null!;
+
+    public DbSet<JournalLineReadModel> JournalLines { get; set; } = null!;
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

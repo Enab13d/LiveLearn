@@ -1,4 +1,5 @@
-﻿using LiveLearn.Payment.API.Dto.Requests;
+﻿using LiveLearn.Payment.API.Dto.QueryParameters;
+using LiveLearn.Payment.API.Dto.Requests;
 using LiveLearn.Payment.API.Extensions;
 using LiveLearn.Payment.Application.Commands;
 using LiveLearn.Payment.Application.Queries;
@@ -33,5 +34,14 @@ public sealed class PaymentsController(ISender mediator) : ControllerBase
         var result = await mediator.Send(new RequestLineRefundCommand(orderId, lineId, request.Reason, ByStudent: true), ct);
 
         return result.IsSuccess ? Accepted() : this.ToProblemResult(result.Errors);
+    }
+
+    // The caller's statement as a tutor; empty for anyone who has never sold a course (D8).
+    [HttpGet("earnings/my")]
+    public async Task<IActionResult> GetMyStatement([FromQuery] PageableQueryParams paging, CancellationToken ct)
+    {
+        var result = await mediator.Send(new GetMyStatementQuery(paging.PageNumber, paging.PageSize), ct);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblemResult(result.Errors);
     }
 }
