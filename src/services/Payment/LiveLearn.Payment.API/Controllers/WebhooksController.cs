@@ -25,6 +25,14 @@ public sealed class WebhooksController(
     [HttpPost("stripe")]
     public async Task<IActionResult> Stripe(CancellationToken ct)
     {
+        // Stripe.net throws a NullReferenceException, not a StripeException, on a missing header.
+        var signature = Request.Headers["Stripe-Signature"].ToString();
+        if (string.IsNullOrEmpty(signature))
+        {
+            logger.LogWarning("Rejected a Stripe webhook without a Stripe-Signature header");
+            return BadRequest();
+        }
+
         // The signature covers the exact bytes, so the body is read raw.
         using var reader = new StreamReader(Request.Body);
         var payload = await reader.ReadToEndAsync(ct);
@@ -34,7 +42,7 @@ public sealed class WebhooksController(
         {
             // Also rejects events rendered in an API version other than the one Stripe.net pins.
             stripeEvent = EventUtility.ConstructEvent(
-                payload, Request.Headers["Stripe-Signature"], stripeOptions.Value.PlatformWebhookSecret);
+                payload, signature, stripeOptions.Value.PlatformWebhookSecret);
         }
         catch (StripeException ex)
         {
