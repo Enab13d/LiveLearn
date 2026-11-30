@@ -16,4 +16,8 @@ public sealed class StripeOptions
     // SPA pages Stripe Checkout redirects the browser to.
     public string CheckoutSuccessUrl { get; set; } = string.Empty;
     public string CheckoutCancelUrl { get; set; } = string.Empty;
+
+    // HTTPS SPA pages Stripe's hosted onboarding sends the tutor back to (D3): finished / link expired.
+    public string PayoutOnboardingReturnUrl { get; set; } = string.Empty;
+    public string PayoutOnboardingRefreshUrl { get; set; } = string.Empty;
 }

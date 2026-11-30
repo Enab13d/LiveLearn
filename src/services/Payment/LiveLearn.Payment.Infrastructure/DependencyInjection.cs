@@ -149,11 +149,14 @@ public static class DependencyInjectionExtensions
             .Validate(o => !string.IsNullOrWhiteSpace(o.ThinWebhookSecret), "Stripe:ThinWebhookSecret is required")
             .Validate(o => Uri.IsWellFormedUriString(o.CheckoutSuccessUrl, UriKind.Absolute), "Stripe:CheckoutSuccessUrl must be an absolute URL")
             .Validate(o => Uri.IsWellFormedUriString(o.CheckoutCancelUrl, UriKind.Absolute), "Stripe:CheckoutCancelUrl must be an absolute URL")
+            .Validate(o => IsHttpsUrl(o.PayoutOnboardingReturnUrl), "Stripe:PayoutOnboardingReturnUrl must be an absolute HTTPS URL")
+            .Validate(o => IsHttpsUrl(o.PayoutOnboardingRefreshUrl), "Stripe:PayoutOnboardingRefreshUrl must be an absolute HTTPS URL")
             .ValidateOnStart();
         // StripeClient is thread-safe and reuses its HTTP connections, so one instance serves the app (D9).
         services.AddSingleton(sp => new StripeClient(sp.GetRequiredService<IOptions<StripeOptions>>().Value.SecretKey));
         services.AddScoped<ICheckoutGateway, StripeCheckoutGateway>();
         services.AddScoped<IRefundGateway, StripeRefundGateway>();
+        services.AddScoped<IPayeeOnboardingGateway, StripePayeeOnboardingGateway>();
 
         services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(DependencyInjectionExtensions).Assembly));
 
@@ -163,4 +166,8 @@ public static class DependencyInjectionExtensions
 
         return services;
     }
+
+    // Stripe rejects non-HTTPS onboarding redirect URLs (D3).
+    private static bool IsHttpsUrl(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps;
 }

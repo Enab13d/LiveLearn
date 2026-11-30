@@ -51,6 +51,10 @@ services:
         - Stripe__PlatformWebhookSecret=${STRIPE_PLATFORM_WEBHOOK_SECRET}
         - Stripe__ConnectWebhookSecret=${STRIPE_CONNECT_WEBHOOK_SECRET}
         - Stripe__ThinWebhookSecret=${STRIPE_THIN_WEBHOOK_SECRET}
+        # The SPA's HTTPS dev origin is the ngrok domain (US-PA04 point 3); localhost keeps startup
+        # validation passing when ngrok isn't configured.
+        - Stripe__PayoutOnboardingReturnUrl=https://${NGROK_DOMAIN:-localhost}/payouts/return
+        - Stripe__PayoutOnboardingRefreshUrl=https://${NGROK_DOMAIN:-localhost}/payouts/refresh
   # Public HTTPS origin for local dev (Stripe Account Link return_url / refresh_url must be HTTPS):
   # tunnels the account's static ngrok domain to nginx, TLS terminated by ngrok.
   # Opt-in (`--profile ngrok`): it exposes the whole stack publicly and needs NGROK_* in .env.
