@@ -1,3 +1,4 @@
+using LiveLearn.Contracts.Enrollment;
 using LiveLearn.Contracts.Ordering;
 using LiveLearn.Contracts.Payment;
 using LiveLearn.Ordering.Application.Messages;
@@ -20,6 +21,10 @@ internal sealed class PurchaseStateMachine : MassTransitStateMachine<PurchaseSag
 
     public State MarkingPaid { get; private set; } = null!;
 
+    public State Enrolling { get; private set; } = null!;
+
+    public State Settled { get; private set; } = null!;
+
     public State Cancelling { get; private set; } = null!;
 
     public State Cancelled { get; private set; } = null!;
@@ -34,6 +39,14 @@ internal sealed class PurchaseStateMachine : MassTransitStateMachine<PurchaseSag
 
     public Event<OrderCancellationRecorded> OrderCancellationRecorded { get; private set; } = null!;
 
+    public Event<OrderMarkedPaid> OrderMarkedPaid { get; private set; } = null!;
+
+    public Event<StudentEnrolled> StudentEnrolled { get; private set; } = null!;
+
+    public Event<EnrollmentFailedEvent> EnrollmentFailed { get; private set; } = null!;
+
+    public Event<LineOutcomeRecorded> LineOutcomeRecorded { get; private set; } = null!;
+
     public Schedule<PurchaseSagaState, PaymentTimeoutExpired> PaymentTimeout { get; private set; } = null!;
 
     public PurchaseStateMachine(TimeProvider timeProvider)
@@ -45,6 +58,10 @@ internal sealed class PurchaseStateMachine : MassTransitStateMachine<PurchaseSag
         Event(() => PaymentExpired, e => e.CorrelateById(ctx => ctx.Message.OrderId));
         Event(() => PaymentRequestRejected, e => e.CorrelateById(ctx => ctx.Message.OrderId));
         Event(() => OrderCancellationRecorded, e => e.CorrelateById(ctx => ctx.Message.OrderId));
+        Event(() => OrderMarkedPaid, e => e.CorrelateById(ctx => ctx.Message.OrderId));
+        Event(() => StudentEnrolled, e => e.CorrelateById(ctx => ctx.Message.OrderId));
+        Event(() => EnrollmentFailed, e => e.CorrelateById(ctx => ctx.Message.OrderId));
+        Event(() => LineOutcomeRecorded, e => e.CorrelateById(ctx => ctx.Message.OrderId));
 
         // The token lives in PaymentTimeoutTokenId, so the timeout correlates to this instance and can be unscheduled (C1).
         Schedule(() => PaymentTimeout, x => x.PaymentTimeoutTokenId, s =>
@@ -81,6 +98,27 @@ internal sealed class PurchaseStateMachine : MassTransitStateMachine<PurchaseSag
             When(PaymentTimeout.Received)
                 .Publish(ctx => new CancelOrder(ctx.Message.OrderId, "PaymentTimeout"))
                 .TransitionTo(Cancelling));
+
+        During(MarkingPaid,
+            When(OrderMarkedPaid)
+                .ThenAsync(async ctx =>
+                {
+                    foreach (var line in ctx.Message.Lines)
+                        await ctx.Publish(new EnrollStudent(ctx.Message.OrderId, line.OrderLineId, line.StudentId, line.CourseId), ctx.CancellationToken);
+                })
+                .TransitionTo(Enrolling));
+
+        // Each line's outcome is recorded on the order first; the order, not the saga, knows when all are final.
+        During(Enrolling,
+            When(StudentEnrolled)
+                .Publish(ctx => new RecordLineEnrolled(ctx.Message.OrderId, ctx.Message.OrderLineId)),
+            // Reason is Enrollment's error code: non-empty and well within RefundOrderLine's 500 limit (O12).
+            When(EnrollmentFailed)
+                .Publish(ctx => new RecordLineEnrollmentFailed(ctx.Message.OrderId, ctx.Message.OrderLineId))
+                .Publish(ctx => new RefundOrderLine(ctx.Message.OrderId, ctx.Message.OrderLineId, ctx.Message.Reason)),
+            When(LineOutcomeRecorded, ctx => ctx.Message.IsSettled)
+                .Publish(ctx => new OrderSettled(ctx.Message.OrderId, ctx.Message.StudentId, timeProvider.GetUtcNow()))
+                .TransitionTo(Settled));
 
         During(Cancelling,
             When(OrderCancellationRecorded)
