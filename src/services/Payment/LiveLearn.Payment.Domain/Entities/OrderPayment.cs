@@ -36,6 +36,11 @@ public sealed class OrderPayment : AggregateRoot<Guid>
     // PaidAt + the refund window, snapshotted so a later option change never moves it (D6).
     public DateTimeOffset? RefundWindowEndsAt { get; private set; }
 
+    // Optimistic concurrency token for the whole aggregate: every state change, including one that touches
+    // only a line, bumps it, so concurrent line refunds conflict instead of each recomputing Status against
+    // a stale view of the other lines, or both requesting the same line's refund (D9).
+    public long Version { get; private set; }
+
     private readonly List<OrderPaymentLine> _lines = [];
 
     public IReadOnlyCollection<OrderPaymentLine> Lines => _lines.AsReadOnly();
@@ -83,6 +88,7 @@ public sealed class OrderPayment : AggregateRoot<Guid>
 
         CheckoutSessionId = sessionId;
         CheckoutUrl = url;
+        Version++;
     }
 
     // Only before a session exists: once the student can pay, the outcome comes from Stripe (paid / expired).
@@ -91,6 +97,7 @@ public sealed class OrderPayment : AggregateRoot<Guid>
         if (Status != OrderPaymentStatus.AwaitingPayment || CheckoutSessionId is not null) return;
 
         Status = OrderPaymentStatus.Rejected;
+        Version++;
 
         RaiseDomainEvent(new OrderPaymentRejectedDomainEvent(Id, OrderId, reason, rejectedAt));
     }
@@ -108,6 +115,8 @@ public sealed class OrderPayment : AggregateRoot<Guid>
         foreach (var line in _lines)
             line.MarkPaid();
 
+        Version++;
+
         var paidLines = _lines.Select(e => new PaidLine(e.OrderLineId, e.TutorId, e.Price, e.TutorShareRate)).ToList();
 
         RaiseDomainEvent(new OrderPaymentPaidDomainEvent(Id, OrderId, Total, fee, paidLines, paidAt, RefundWindowEndsAt.Value));
@@ -118,6 +127,7 @@ public sealed class OrderPayment : AggregateRoot<Guid>
         if (Status != OrderPaymentStatus.AwaitingPayment) return;
 
         Status = OrderPaymentStatus.Expired;
+        Version++;
 
         RaiseDomainEvent(new OrderPaymentExpiredDomainEvent(Id, OrderId, expiredAt));
     }
@@ -128,7 +138,10 @@ public sealed class OrderPayment : AggregateRoot<Guid>
         var line = _lines.FirstOrDefault(e => e.OrderLineId == orderLineId);
         if (line is null) return Result.Failure(OrderPaymentErrors.LineNotFound);
 
+        if (line.IsEnrolled) return Result.Success();
+
         line.MarkEnrolled();
+        Version++;
 
         return Result.Success();
     }
@@ -154,6 +167,7 @@ public sealed class OrderPayment : AggregateRoot<Guid>
             return Result.Failure(OrderPaymentErrors.LineNotEnrolled);
 
         line.MarkRefundRequested();
+        Version++;
 
         RaiseDomainEvent(new LineRefundRequestedDomainEvent(Id, OrderId, orderLineId, now));
 
@@ -170,6 +184,7 @@ public sealed class OrderPayment : AggregateRoot<Guid>
 
         line.MarkRefunded(refundId);
         RecomputeRefundStatus();
+        Version++;
 
         RaiseDomainEvent(new LineRefundedDomainEvent(Id, OrderId, orderLineId, line.CourseId, StudentId, line.Price, refundedAt));
 
@@ -189,6 +204,7 @@ public sealed class OrderPayment : AggregateRoot<Guid>
 
         line.MarkRefundFailed();
         RecomputeRefundStatus();
+        Version++;
 
         RaiseDomainEvent(new LineRefundFailedDomainEvent(Id, OrderId, orderLineId, line.CourseId, StudentId, line.Price, wasConfirmed, failedAt));
 

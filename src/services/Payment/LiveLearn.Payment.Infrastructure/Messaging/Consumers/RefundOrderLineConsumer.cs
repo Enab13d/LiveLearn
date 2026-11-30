@@ -47,7 +47,7 @@ internal sealed class RefundOrderLineConsumerDefinition : ConsumerDefinition<Ref
         IConsumerConfigurator<RefundOrderLineConsumer> consumerConfigurator,
         IRegistrationContext context)
     {
-        // An xmin conflict with a concurrent change to the same payment is retried against fresh state (D9).
+        // An OrderPayment.Version conflict with a concurrent change to the same payment is retried against fresh state (D9).
         endpointConfigurator.UseMessageRetry(cfg =>
         {
             cfg.Exponential(3, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(2));

@@ -40,9 +40,10 @@ internal sealed class OrderPaymentConfiguration : IEntityTypeConfiguration<Order
 
         builder.Property(e => e.ChargeId).HasMaxLength(255);
 
-        // xmin: a webhook and a consumer changing the same payment conflict instead of overwriting each
-        // other; DbUpdateConcurrencyException propagates and the entry point retries on fresh state (D9).
-        builder.Property<uint>("Version").IsRowVersion();
+        // Version is bumped by every aggregate change, line-only ones included, so a webhook and a consumer
+        // changing the same payment conflict; DbUpdateConcurrencyException propagates and the entry point
+        // retries on fresh state (D9).
+        builder.Property(e => e.Version).IsRequired().IsConcurrencyToken();
 
         builder.HasMany(e => e.Lines)
             .WithOne()

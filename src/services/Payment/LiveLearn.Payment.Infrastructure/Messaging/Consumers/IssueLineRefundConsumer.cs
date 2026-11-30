@@ -43,7 +43,7 @@ internal sealed class IssueLineRefundConsumerDefinition : ConsumerDefinition<Iss
         IConsumerConfigurator<IssueLineRefundConsumer> consumerConfigurator,
         IRegistrationContext context)
     {
-        // transient Stripe errors (network, 429, 5xx) and xmin conflicts are retried; the idempotency key
+        // transient Stripe errors (network, 429, 5xx) and Version conflicts are retried; the idempotency key
         // keeps a retried create from issuing a second refund (D14)
         endpointConfigurator.UseMessageRetry(cfg => cfg.Interval(3, TimeSpan.FromSeconds(1)));
         endpointConfigurator.UseEntityFrameworkOutbox<WriteDbContext>(context);
