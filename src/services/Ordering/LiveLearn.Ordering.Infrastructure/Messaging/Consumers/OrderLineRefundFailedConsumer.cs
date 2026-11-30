@@ -44,7 +44,7 @@ internal sealed class OrderLineRefundFailedConsumerDefinition : ConsumerDefiniti
         IConsumerConfigurator<OrderLineRefundFailedConsumer> consumerConfigurator,
         IRegistrationContext context)
     {
-        // An xmin conflict with a concurrent change to the same order is retried against fresh state.
+        // An Order.Version conflict with a concurrent change to the same order is retried against fresh state.
         endpointConfigurator.UseMessageRetry(cfg =>
         {
             cfg.Exponential(3, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(2));

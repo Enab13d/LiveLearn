@@ -21,9 +21,9 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
 
         builder.HasIndex(e => e.StudentId);
 
-        // xmin: concurrent saga steps and refund consumers on the same order conflict instead of overwriting
-        // each other's line changes; the consumer retry re-applies on fresh state.
-        builder.Property<uint>("Version").IsRowVersion();
+        // Version is bumped by every aggregate change, line-only ones included, so concurrent saga steps and
+        // refund consumers on the same order conflict; the consumer retry re-applies on fresh state.
+        builder.Property(e => e.Version).IsRequired().IsConcurrencyToken();
 
         builder.HasMany(e => e.Lines)
             .WithOne()

@@ -17,6 +17,11 @@ public sealed class Order : AggregateRoot<Guid>
 
     public decimal Total { get; private set; }
 
+    // Optimistic concurrency token for the whole aggregate: every state change, including one that touches
+    // only a line, bumps it, so concurrent changes to different lines of one order conflict instead of
+    // each committing against a stale view of the other lines (and the order never reaching Settled).
+    public long Version { get; private set; }
+
     private readonly List<OrderLine> _lines = [];
 
     public IReadOnlyCollection<OrderLine> Lines => _lines.AsReadOnly();
@@ -51,6 +56,7 @@ public sealed class Order : AggregateRoot<Guid>
         if (Status != OrderStatus.AwaitingPayment) return;
 
         Status = OrderStatus.Paid;
+        Version++;
     }
 
     // Students can't cancel; an unpaid order ends by payment expiry or rejection (O6).
@@ -60,6 +66,7 @@ public sealed class Order : AggregateRoot<Guid>
 
         Status = OrderStatus.Cancelled;
         foreach (var line in _lines) line.Cancel();
+        Version++;
     }
 
     // Raises OrderLineEnrolledDomainEvent only on the Pending → Enrolled transition (D6).
@@ -82,10 +89,14 @@ public sealed class Order : AggregateRoot<Guid>
         var line = _lines.FirstOrDefault(e => e.Id == lineId);
         if (line is null) return Result<bool>.Failure(OrderErrors.LineNotFound);
 
+        var (lineStatus, orderStatus) = (line.Status, Status);
         change(line);
 
         var allFinal = _lines.All(e => e.IsFinal);
         if (allFinal && Status == OrderStatus.Paid) Status = OrderStatus.Settled;
+
+        // A redelivered no-op leaves Version alone, so it doesn't conflict with a real concurrent change.
+        if (line.Status != lineStatus || Status != orderStatus) Version++;
 
         return allFinal;
     }
