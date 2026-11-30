@@ -1,6 +1,6 @@
 namespace LiveLearn.Contracts.Payment;
 
-// Command sent by the Ordering saga to Payment's queue once an order is placed. Idempotent per OrderId:
+// Command published by the Ordering saga, consumed only by Payment, once an order is placed. Idempotent per OrderId:
 // a redelivery or resend never creates a second payment (D10).
 public sealed record RequestPayment(
     Guid OrderId,

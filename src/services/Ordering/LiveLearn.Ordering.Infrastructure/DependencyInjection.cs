@@ -1,6 +1,5 @@
 ﻿using LiveLearn.BuildingBlocks;
 using LiveLearn.Ordering.Application.Configuration;
-using LiveLearn.Ordering.Application.Messages;
 using LiveLearn.Ordering.Application.Repositories;
 using LiveLearn.Ordering.Application.Services;
 using LiveLearn.Ordering.Infrastructure.Configuration;
@@ -8,6 +7,7 @@ using LiveLearn.Ordering.Infrastructure.Contexts;
 using LiveLearn.Ordering.Infrastructure.Messaging;
 using LiveLearn.Ordering.Infrastructure.Messaging.Consumers;
 using LiveLearn.Ordering.Infrastructure.Repositories;
+using LiveLearn.Ordering.Infrastructure.Sagas;
 using LiveLearn.Ordering.Infrastructure.Services;
 using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -59,13 +59,6 @@ public static class DependencyInjectionExtensions
             ?? throw new InvalidOperationException("RabbitMQOptions options not defined");
 
         services.AddScoped<IEventBus, MassTransitEventBus>();
-        // The saga sends its internal step commands; each maps to its consumer's own queue (O8, O10).
-        var endpointNameFormatter = new KebabCaseEndpointNameFormatter("ordering", false);
-        MapEndpoint<MarkOrderPaid, MarkOrderPaidConsumer>(endpointNameFormatter);
-        MapEndpoint<CancelOrder, CancelOrderConsumer>(endpointNameFormatter);
-        MapEndpoint<RecordLineEnrolled, RecordLineEnrolledConsumer>(endpointNameFormatter);
-        MapEndpoint<RecordLineEnrollmentFailed, RecordLineEnrollmentFailedConsumer>(endpointNameFormatter);
-
         services.AddMassTransit(x =>
         {
             x.AddConsumer<CancelOrderConsumer, CancelOrderConsumerDefinition>();
@@ -80,7 +73,16 @@ public static class DependencyInjectionExtensions
             x.AddConsumer<OrderLineRefundFailedConsumer, OrderLineRefundFailedConsumerDefinition>();
             x.AddConsumer<RecordLineEnrolledConsumer, RecordLineEnrolledConsumerDefinition>();
             x.AddConsumer<RecordLineEnrollmentFailedConsumer, RecordLineEnrollmentFailedConsumerDefinition>();
-            x.SetEndpointNameFormatter(endpointNameFormatter);
+            x.SetEndpointNameFormatter(new KebabCaseEndpointNameFormatter("ordering", false));
+
+            // Optimistic: PurchaseSagaState.Version (xmin) makes concurrent events for one order conflict and retry (O8).
+            x.AddSagaStateMachine<PurchaseStateMachine, PurchaseSagaState>()
+                .EntityFrameworkRepository(r =>
+                {
+                    r.ConcurrencyMode = ConcurrencyMode.Optimistic;
+                    r.ExistingDbContext<WriteDbContext>();
+                    r.UsePostgres();
+                });
 
             // Quartz's schedule / cancel consumers on Ordering's own queue.
             x.AddQuartzConsumers(o => o.QueueName = SchedulerQueueName);
@@ -168,13 +170,5 @@ public static class DependencyInjectionExtensions
             .AddRedis(sp => sp.GetRequiredService<IConnectionMultiplexer>());
 
         return services;
-    }
-
-    // EndpointConvention is process-wide; the queue name comes from the same formatter ConfigureEndpoints uses.
-    private static void MapEndpoint<TMessage, TConsumer>(IEndpointNameFormatter formatter)
-        where TMessage : class
-        where TConsumer : class, IConsumer
-    {
-        EndpointConvention.Map<TMessage>(new Uri($"queue:{formatter.Consumer<TConsumer>()}"));
     }
 }
