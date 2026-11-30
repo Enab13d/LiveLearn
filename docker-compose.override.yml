@@ -51,6 +51,22 @@ services:
         - Stripe__PlatformWebhookSecret=${STRIPE_PLATFORM_WEBHOOK_SECRET}
         - Stripe__ConnectWebhookSecret=${STRIPE_CONNECT_WEBHOOK_SECRET}
         - Stripe__ThinWebhookSecret=${STRIPE_THIN_WEBHOOK_SECRET}
+  # Public HTTPS origin for local dev (Stripe Account Link return_url / refresh_url must be HTTPS):
+  # tunnels the account's static ngrok domain to nginx, TLS terminated by ngrok.
+  # Opt-in (`--profile ngrok`): it exposes the whole stack publicly and needs NGROK_* in .env.
+  ngrok:
+    image: ngrok/ngrok:3
+    profiles: ["ngrok"]
+    restart: unless-stopped
+    command: http --url=${NGROK_DOMAIN} nginx:80
+    environment:
+      - NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN}
+    ports:
+      - "127.0.0.1:4040:4040"
+    depends_on:
+      - nginx
+    networks:
+      - livelearn-public-network
   aspire-dashboard:
     image: mcr.microsoft.com/dotnet/aspire-dashboard:13
     container_name: aspire-dashboard

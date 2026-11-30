@@ -128,20 +128,28 @@ stripe login
 
 *Forward events* (nginx :80 → gateway `/payment/...` → Payment `/webhooks/stripe`)
 stripe listen \
-  --events checkout.session.completed,checkout.session.expired,charge.dispute.created \
+  --events checkout.session.completed,checkout.session.expired,charge.dispute.created,refund.created,refund.updated,refund.failed \
   --forward-to http://localhost/payment/webhooks/stripe
+
+*Forward thin events* (payout onboarding, in a second terminal; the endpoint lands with US-PA04) — `stripe listen` sends snapshot and
+thin events to the same `--forward-to` URL, so the thin endpoint needs its own process:
+stripe listen \
+  --events 'v2.core.account[requirements].updated,v2.core.account[configuration.recipient].capability_status_updated' \
+  --forward-to http://localhost/payment/webhooks/stripe-thin
 
 *Set the signing secret*
 `stripe listen` prints `Your webhook signing secret is whsec_...` — it stays the same for this
-device until you log in again. Put it into `.env` (docker) or user-secrets (`Stripe:PlatformWebhookSecret`):
+device until you log in again, and every `stripe listen` process prints the same one. Put it into
+`.env` (docker) or user-secrets (`Stripe:PlatformWebhookSecret`, `Stripe:ConnectWebhookSecret`,
+`Stripe:ThinWebhookSecret` — all three required, same value):
 
 STRIPE_SECRET_KEY=sk_test_...
 
 STRIPE_PLATFORM_WEBHOOK_SECRET=whsec_...
 
-STRIPE_CONNECT_WEBHOOK_SECRET=whsec_... *(same value until payout onboarding, US-PA04)*
+STRIPE_CONNECT_WEBHOOK_SECRET=whsec_... *(same value locally)*
 
-STRIPE_THIN_WEBHOOK_SECRET=whsec_... *(same value until payout onboarding, US-PA04)*
+STRIPE_THIN_WEBHOOK_SECRET=whsec_... *(same value locally)*
 
 *Notes*
 - Events reach the service only while `stripe listen` runs.
@@ -151,6 +159,32 @@ STRIPE_THIN_WEBHOOK_SECRET=whsec_... *(same value until payout onboarding, US-PA
 - Trigger an event without paying: `stripe trigger checkout.session.completed`.
 - A permanent destination (Dashboard / Workbench) needs a public HTTPS URL, e.g.
   `https://<ngrok-host>/payment/webhooks/stripe`, and has its own signing secret.
+
+## Public HTTPS origin (ngrok)
+Stripe's payout onboarding sends the tutor back to `return_url` / `refresh_url`, which must be HTTPS.
+The dev compose has an opt-in `ngrok` container that tunnels a static ngrok domain to nginx, so the
+whole app is reachable at `https://<NGROK_DOMAIN>` — use that origin in the browser (not
+`http://localhost`) when testing payout onboarding, so the SPA's login session is on the same origin
+as the return page.
+
+*Setup*
+- Sign up at ngrok, copy the authtoken and claim the free static domain (Dashboard → Domains).
+- Put both into `.env`:
+
+NGROK_AUTHTOKEN=...
+
+NGROK_DOMAIN=<your ngrok domain> *(e.g. `<name>.ngrok-free.dev`)*
+
+For testing only — the real domain comes with the frontend and the deployment.
+
+*Start with the tunnel* (off by default: it makes the whole stack public)
+docker compose --profile ngrok up -d
+
+*Notes*
+- Login from the ngrok origin needs it in the `livelearn-spa` Keycloak client (redirect URIs, web
+  origins) — added with the frontend; until then the SPA can't sign in there.
+- Request inspector: http://localhost:4040
+- The free plan shows a one-time "You are about to visit…" page per browser; click through.
 
 **Start in dev mode**
 docker-compose -f docker-compose.yml -f docker-compose.override.yml up -d
