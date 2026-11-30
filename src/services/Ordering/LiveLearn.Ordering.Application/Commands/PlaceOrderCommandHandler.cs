@@ -25,11 +25,12 @@ internal sealed class PlaceOrderCommandHandler(
         var cart = await cartStore.GetAsync(studentId, ct);
         var facts = await purchaseFactsReader.ReadAsync(studentId, cart.Select(i => i.CourseId).ToList(), ct);
 
-        // Snapshot owner and price from the projection now — never priceAtAdd (O3, O5).
+        // Snapshot owner, price and title from the projection now — never priceAtAdd (O3, O5).
         var lines = cart
             .Select(i => facts[i.CourseId])
             .Where(f => PurchaseRules.Evaluate(f, studentId).IsAvailable)
-            .Select(f => new OrderLineSnapshot(f.Course!.CourseId, f.Course.OwnerId!.Value, f.Course.Price!.Value))
+            // A title not projected yet goes out empty: Payment rejects the request and the saga cancels the order.
+            .Select(f => new OrderLineSnapshot(f.Course!.CourseId, f.Course.OwnerId!.Value, f.Course.Price!.Value, f.Course.Title ?? string.Empty))
             .ToList();
 
         if (lines.Count == 0) return Result<Guid>.Failure(OrderErrors.NothingToOrder);

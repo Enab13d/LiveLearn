@@ -14,7 +14,7 @@ internal sealed class CourseProjectionLookup(ReadDbContext dbContext) : ICourseP
 
         return await dbContext.CourseProjections
             .Where(c => courseIds.Contains(c.CourseId))
-            .Select(c => new CourseFacts(c.CourseId, c.OwnerId, c.Price, c.Status))
+            .Select(c => new CourseFacts(c.CourseId, c.OwnerId, c.Price, c.Title, c.Status))
             .ToDictionaryAsync(c => c.CourseId, ct);
     }
 }

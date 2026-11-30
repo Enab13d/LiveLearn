@@ -10,6 +10,10 @@ internal sealed class OrderPlacedDomainEventHandler(IEventBus eventBus) : IDomai
 {
     public async Task Handle(OrderPlacedDomainEvent notification, CancellationToken ct)
     {
-        await eventBus.PublishAsync(new OrderPlaced(notification.OrderId, notification.StudentId, notification.PlacedAt), ct);
+        var lines = notification.Lines
+            .Select(l => new OrderPlacedLine(l.OrderLineId, l.CourseId, l.TutorId, l.CourseTitle, l.Price))
+            .ToList();
+
+        await eventBus.PublishAsync(new OrderPlaced(notification.OrderId, notification.StudentId, lines, notification.PlacedAt), ct);
     }
 }

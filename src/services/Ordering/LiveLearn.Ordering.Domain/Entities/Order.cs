@@ -36,9 +36,12 @@ public sealed class Order : AggregateRoot<Guid>
             Total = lines.Sum(e => e.Price),
         };
 
-        order._lines.AddRange(lines.Select(e => OrderLine.Create(id, studentId, e)));
+        var placed = lines.Select(e => (Line: OrderLine.Create(id, studentId, e), e.CourseTitle)).ToList();
+        order._lines.AddRange(placed.Select(e => e.Line));
 
-        order.RaiseDomainEvent(new OrderPlacedDomainEvent(id, studentId, placedAt));
+        order.RaiseDomainEvent(new OrderPlacedDomainEvent(id, studentId, placedAt, placed
+            .Select(e => new PlacedOrderLine(e.Line.Id, e.Line.CourseId, e.Line.TutorId, e.CourseTitle, e.Line.Price))
+            .ToList()));
 
         return order;
     }
