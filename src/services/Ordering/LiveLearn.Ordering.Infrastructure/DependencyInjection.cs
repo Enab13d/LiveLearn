@@ -75,8 +75,8 @@ public static class DependencyInjectionExtensions
             x.AddConsumer<RecordLineEnrollmentFailedConsumer, RecordLineEnrollmentFailedConsumerDefinition>();
             x.SetEndpointNameFormatter(new KebabCaseEndpointNameFormatter("ordering", false));
 
-            // Optimistic: PurchaseSagaState.Version (xmin) makes concurrent events for one order conflict and retry (O8).
-            x.AddSagaStateMachine<PurchaseStateMachine, PurchaseSagaState>()
+            // Optimistic: concurrent events for one order conflict on the saga row and the definition's retry re-runs them (O8).
+            x.AddSagaStateMachine<PurchaseStateMachine, PurchaseSagaState, PurchaseStateMachineDefinition>()
                 .EntityFrameworkRepository(r =>
                 {
                     r.ConcurrencyMode = ConcurrencyMode.Optimistic;
