@@ -16,17 +16,17 @@ internal sealed class CancelOrderCommandHandler(
     PurchaseFactsReader purchaseFactsReader,
     ICartStore cartStore,
     TimeProvider timeProvider,
-    ILogger<CancelOrderCommandHandler> logger) : ICommandHandler<CancelOrderCommand>
+    ILogger<CancelOrderCommandHandler> logger) : ICommandHandler<CancelOrderCommand, Guid>
 {
-    public async Task<Result> Handle(CancelOrderCommand request, CancellationToken ct)
+    public async Task<Result<Guid>> Handle(CancelOrderCommand request, CancellationToken ct)
     {
         var order = await orderRepository.GetByIdAsync(request.OrderId, ct);
-        if (order is null) return Result.Failure(OrderErrors.NotFound);
+        if (order is null) return Result<Guid>.Failure(OrderErrors.NotFound);
 
         // A redelivery finds the order already Cancelled: Cancel is a no-op and the cart restore runs again
         // (items already in the cart are skipped). A Paid order stays Paid and keeps its courses out of the cart.
         order.Cancel();
-        if (order.Status != OrderStatus.Cancelled) return Result.Failure(OrderErrors.NotCancelled);
+        if (order.Status != OrderStatus.Cancelled) return Result<Guid>.Failure(OrderErrors.NotCancelled);
 
         await unitOfWork.CommitAsync(ct);
 
@@ -41,7 +41,7 @@ internal sealed class CancelOrderCommandHandler(
                 order.Id, order.StudentId);
         }
 
-        return Result.Success();
+        return Result<Guid>.Success(order.StudentId);
     }
 
     // Re-adds every course that still passes the O4 rules, at the current price; the rest are dropped (O7).
