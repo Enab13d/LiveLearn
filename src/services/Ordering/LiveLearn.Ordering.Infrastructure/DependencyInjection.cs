@@ -4,6 +4,7 @@ using LiveLearn.Ordering.Application.Repositories;
 using LiveLearn.Ordering.Application.Services;
 using LiveLearn.Ordering.Infrastructure.Configuration;
 using LiveLearn.Ordering.Infrastructure.Contexts;
+using LiveLearn.Ordering.Infrastructure.Jobs;
 using LiveLearn.Ordering.Infrastructure.Messaging;
 using LiveLearn.Ordering.Infrastructure.Messaging.Consumers;
 using LiveLearn.Ordering.Infrastructure.Repositories;
@@ -116,7 +117,7 @@ public static class DependencyInjectionExtensions
         services.AddDbContext<ReadDbContext>(options =>
             options.UseNpgsql(connectionString).UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking));
 
-        // The saga timeout's store (C2). The tables come from WriteDbContext's migrations, so Quartz only
+        // Store for the saga timeout and the saga cleanup job (C2). The tables come from WriteDbContext's migrations, so Quartz only
         // validates the schema and never creates it.
         services.AddQuartz(q =>
         {
@@ -136,11 +137,21 @@ public static class DependencyInjectionExtensions
                 // Several Ordering instances share the store; clustering fires each trigger once.
                 s.UseClustering();
             });
+
+            q.AddJob<DeleteFinishedPurchaseSagasJob>(j => j.WithIdentity(DeleteFinishedPurchaseSagasJob.Key));
+            q.AddTrigger(t => t
+                .ForJob(DeleteFinishedPurchaseSagasJob.Key)
+                .WithIdentity("delete-finished-purchase-sagas-daily")
+                // Daily at 01:00 UTC; a run missed while every instance was down fires once on startup.
+                .WithCronSchedule("0 0 1 * * ?", c => c
+                    .InTimeZone(TimeZoneInfo.Utc)
+                    .WithMisfireHandlingInstructionFireAndProceed()));
         });
         services.AddQuartzHostedService(o => o.WaitForJobsToComplete = true);
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IPurchaseSagaStore, PurchaseSagaStore>();
         services.AddScoped<ICourseProjectionLookup, CourseProjectionLookup>();
         services.AddScoped<IEnrollmentLookup, EnrollmentLookup>();
         services.AddScoped<IActiveOrderLineLookup, ActiveOrderLineLookup>();
