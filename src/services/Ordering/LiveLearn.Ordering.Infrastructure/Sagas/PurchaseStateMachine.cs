@@ -3,6 +3,7 @@ using LiveLearn.Contracts.Ordering;
 using LiveLearn.Contracts.Payment;
 using LiveLearn.Ordering.Application.Messages;
 using MassTransit;
+using Microsoft.Extensions.Logging;
 
 namespace LiveLearn.Ordering.Infrastructure.Sagas;
 
@@ -49,7 +50,7 @@ internal sealed class PurchaseStateMachine : MassTransitStateMachine<PurchaseSag
 
     public Schedule<PurchaseSagaState, PaymentTimeoutExpired> PaymentTimeout { get; private set; } = null!;
 
-    public PurchaseStateMachine(TimeProvider timeProvider)
+    public PurchaseStateMachine(TimeProvider timeProvider, ILogger<PurchaseStateMachine> logger)
     {
         InstanceState(x => x.CurrentState);
 
@@ -124,5 +125,18 @@ internal sealed class PurchaseStateMachine : MassTransitStateMachine<PurchaseSag
             When(OrderCancellationRecorded)
                 .Publish(ctx => new OrderCancelled(ctx.Message.OrderId, ctx.Message.StudentId, ctx.Message.Reason, timeProvider.GetUtcNow()))
                 .TransitionTo(Cancelled));
+
+        // The student paid after the order was cancelled (e.g. a Checkout Session completed just as it expired):
+        // the money goes back line by line, and the state stays as it is (O8).
+        During(Cancelling, Cancelled,
+            When(PaymentSucceeded)
+                .ThenAsync(async ctx =>
+                {
+                    logger.LogError("ALERT: late payment for cancelled order {OrderId}; refunding {LineCount} lines",
+                        ctx.Message.OrderId, ctx.Message.OrderLineIds.Count);
+
+                    foreach (var orderLineId in ctx.Message.OrderLineIds)
+                        await ctx.Publish(new RefundOrderLine(ctx.Message.OrderId, orderLineId, "LatePayment"), ctx.CancellationToken);
+                }));
     }
 }
