@@ -142,7 +142,7 @@ public static class DependencyInjectionExtensions
             q.AddTrigger(t => t
                 .ForJob(DeleteFinishedPurchaseSagasJob.Key)
                 .WithIdentity("delete-finished-purchase-sagas-daily")
-                // Daily at 01:00 UTC; a run missed while every instance was down fires once on startup.
+                // Daily at 01:00 UTC.
                 .WithCronSchedule("0 0 1 * * ?", c => c
                     .InTimeZone(TimeZoneInfo.Utc)
                     .WithMisfireHandlingInstructionFireAndProceed()));

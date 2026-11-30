@@ -118,7 +118,7 @@ public static class DependencyInjectionExtensions
             q.AddTrigger(t => t
                 .ForJob(ReleaseMaturedEarningsJob.Key)
                 .WithIdentity("release-matured-earnings-daily")
-                // Daily at 00:30 UTC (D14); a run missed while every instance was down fires once on startup.
+                // Daily at 00:30 UTC (D14).
                 .WithCronSchedule("0 30 0 * * ?", c => c
                     .InTimeZone(TimeZoneInfo.Utc)
                     .WithMisfireHandlingInstructionFireAndProceed()));
