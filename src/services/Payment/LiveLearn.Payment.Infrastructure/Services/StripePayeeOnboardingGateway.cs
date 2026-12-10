@@ -3,6 +3,7 @@ using LiveLearn.BuildingBlocks;
 using LiveLearn.Payment.Application.Errors;
 using LiveLearn.Payment.Application.Services;
 using LiveLearn.Payment.Infrastructure.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Stripe.V2.Core;
 
@@ -10,7 +11,10 @@ namespace LiveLearn.Payment.Infrastructure.Services;
 
 
 // Tutors as Accounts v2 recipients with Stripe-hosted onboarding (D2, D3).
-internal sealed class StripePayeeOnboardingGateway(Stripe.StripeClient stripeClient, IOptions<StripeOptions> stripeOptions) : IPayeeOnboardingGateway
+internal sealed class StripePayeeOnboardingGateway(
+    Stripe.StripeClient stripeClient,
+    IOptions<StripeOptions> stripeOptions,
+    ILogger<StripePayeeOnboardingGateway> logger) : IPayeeOnboardingGateway
 {
     // Stripe's code for a key reused with different parameters; any other 409 is a parallel request
     // with the same key still running.
@@ -21,14 +25,18 @@ internal sealed class StripePayeeOnboardingGateway(Stripe.StripeClient stripeCli
     private readonly AccountService _accounts = stripeClient.V2.Core.Accounts;
     private readonly AccountLinkService _accountLinks = stripeClient.V2.Core.AccountLinks;
 
-    public async Task<Result<string>> CreateAccountAsync(string email, string displayName, string idempotencyKey, CancellationToken ct)
+    public async Task<Result<string>> CreateAccountAsync(Guid tutorId, string? email, string? displayName, CancellationToken ct)
     {
+        var tutorIdValue = tutorId.ToString();
+
         // D2. Express Dashboard requires the platform to collect fees and carry losses; the rest of the
         // identity (entity type, bank account) is collected by the hosted onboarding.
         var createOptions = new AccountCreateOptions
         {
             ContactEmail = email,
             DisplayName = displayName,
+            // v2 accounts can't be listed by metadata; this only lets support match a stray account to its tutor.
+            Metadata = new Dictionary<string, string> { ["tutor_id"] = tutorIdValue },
             Dashboard = "express",
             Identity = new AccountCreateIdentityOptions { Country = "us" },
             Defaults = new AccountCreateDefaultsOptions
@@ -59,7 +67,7 @@ internal sealed class StripePayeeOnboardingGateway(Stripe.StripeClient stripeCli
 
         try
         {
-            var account = await _accounts.CreateAsync(createOptions, new Stripe.RequestOptions { IdempotencyKey = idempotencyKey }, ct);
+            var account = await _accounts.CreateAsync(createOptions, new Stripe.RequestOptions { IdempotencyKey = tutorIdValue }, ct);
             return account.Id;
         }
         // 400: Stripe refused the request itself; 409 idempotency_error: the key was reused with different
@@ -68,7 +76,10 @@ internal sealed class StripePayeeOnboardingGateway(Stripe.StripeClient stripeCli
         catch (Stripe.StripeException ex) when (ex.HttpStatusCode is HttpStatusCode.BadRequest
             || (ex.HttpStatusCode is HttpStatusCode.Conflict && ex.StripeError?.Code == IdempotencyMismatchCode))
         {
-            return Result<string>.Failure(PayoutAccountErrors.Rejected(ex.StripeError?.Message ?? ex.Message));
+            // Our own D2 parameters are wrong, so the details go to the log, not to the tutor.
+            logger.LogError(ex, "Payout account creation for tutor {TutorId} rejected by Stripe: {StripeCode} {StripeMessage}",
+                tutorId, ex.StripeError?.Code, ex.StripeError?.Message ?? ex.Message);
+            return Result<string>.Failure(PayoutAccountErrors.Rejected);
         }
     }
 
@@ -108,7 +119,10 @@ internal sealed class StripePayeeOnboardingGateway(Stripe.StripeClient stripeCli
         }
         catch (Stripe.StripeException ex) when (ex.HttpStatusCode is HttpStatusCode.BadRequest)
         {
-            return Result<string>.Failure(PayoutAccountErrors.Rejected(ex.StripeError?.Message ?? ex.Message));
+            // Our own D3 parameters are wrong, so the details go to the log, not to the tutor.
+            logger.LogError(ex, "Onboarding link for Stripe account {StripeAccountId} rejected by Stripe: {StripeCode} {StripeMessage}",
+                accountId, ex.StripeError?.Code, ex.StripeError?.Message ?? ex.Message);
+            return Result<string>.Failure(PayoutAccountErrors.Rejected);
         }
     }
 

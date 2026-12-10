@@ -7,7 +7,11 @@ namespace LiveLearn.Payment.API.Services;
 
 internal sealed class CurrentUser(IHttpContextAccessor httpContextAccessor) : ICurrentUser
 {
-    public Guid UserId => Guid.Parse(
-        httpContextAccessor.HttpContext?.User
-            .FindFirstValue(JwtRegisteredClaimNames.Sub) ?? Guid.Empty.ToString());
+    public Guid UserId => Guid.Parse(Claim(JwtRegisteredClaimNames.Sub) ?? Guid.Empty.ToString());
+
+    public string? Email => Claim(JwtRegisteredClaimNames.Email);
+
+    public string? Name => Claim(JwtRegisteredClaimNames.Name);
+
+    private string? Claim(string type) => httpContextAccessor.HttpContext?.User.FindFirstValue(type);
 }

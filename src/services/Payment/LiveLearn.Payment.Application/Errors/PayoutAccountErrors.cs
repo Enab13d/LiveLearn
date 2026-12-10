@@ -5,8 +5,9 @@ namespace LiveLearn.Payment.Application.Errors;
 
 public static class PayoutAccountErrors
 {
-    public static Error Rejected(string reason) =>
-        Error.Unprocessable("PayoutAccountErrors.Rejected", $"The payment provider rejected the payout account request: {reason}");
+    // Our own request parameters, not the tutor's input, so Stripe's text is only logged by the adapter.
+    public static readonly Error Rejected =
+        Error.Unprocessable("PayoutAccountErrors.Rejected", "The payment provider couldn't set up the payout account. Contact support.");
 
     public static Error UnknownAccount(string accountId) =>
         Error.NotFound("PayoutAccountErrors.UnknownAccount", $"Payout account '{accountId}' doesn't exist at the payment provider.");
