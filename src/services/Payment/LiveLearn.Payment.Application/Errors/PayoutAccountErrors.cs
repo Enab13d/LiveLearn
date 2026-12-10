@@ -9,6 +9,9 @@ public static class PayoutAccountErrors
     public static readonly Error Rejected =
         Error.Unprocessable("PayoutAccountErrors.Rejected", "The payment provider couldn't set up the payout account. Contact support.");
 
+    public static Error NotFound(string accountId) =>
+        Error.NotFound("PayoutAccountErrors.NotFound", $"No payout account is linked to Stripe account '{accountId}'.");
+
     public static Error UnknownAccount(string accountId) =>
         Error.NotFound("PayoutAccountErrors.UnknownAccount", $"Payout account '{accountId}' doesn't exist at the payment provider.");
 }
