@@ -26,6 +26,10 @@ public sealed class Earning : AggregateRoot<Guid>
 
     public EarningStatus Status { get; private set; }
 
+    // The payout run item that pays the earning; set from Allocated on, cleared when the allocation is
+    // released.
+    public Guid? PayoutRunItemId { get; private set; }
+
     private Earning() { }
 
     public static Earning Create(Guid tutorId, Guid orderId, Guid orderLineId, Money amount, decimal tutorShareRate, DateTimeOffset refundWindowEndsAt)
@@ -72,5 +76,31 @@ public sealed class Earning : AggregateRoot<Guid>
         if (Status != EarningStatus.Pending || now < RefundWindowEndsAt) return;
 
         Status = EarningStatus.Available;
+    }
+
+    // Taken into a payout run's transfer (D11).
+    public void Allocate(Guid payoutRunItemId)
+    {
+        if (Status != EarningStatus.Available) return;
+
+        Status = EarningStatus.Allocated;
+        PayoutRunItemId = payoutRunItemId;
+    }
+
+    // The item's transfer went through; final.
+    public void MarkTransferred()
+    {
+        if (Status != EarningStatus.Allocated) return;
+
+        Status = EarningStatus.Transferred;
+    }
+
+    // The item's transfer failed, so the earning rolls over to the next run.
+    public void ReleaseAllocation()
+    {
+        if (Status != EarningStatus.Allocated) return;
+
+        Status = EarningStatus.Available;
+        PayoutRunItemId = null;
     }
 }
