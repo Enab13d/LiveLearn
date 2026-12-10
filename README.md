@@ -126,10 +126,12 @@ brew install stripe/stripe-cli/stripe
 
 stripe login
 
-*Forward events* (nginx :80 → gateway `/payment/...` → Payment `/webhooks/stripe`)
+*Forward events* (nginx :80 → gateway `/payment/...` → Payment `/webhooks/stripe`; connected accounts'
+events go to `/webhooks/stripe-connect`, otherwise they'd reach the platform endpoint)
 stripe listen \
-  --events checkout.session.completed,checkout.session.expired,charge.dispute.created,refund.created,refund.updated,refund.failed \
-  --forward-to http://localhost/payment/webhooks/stripe
+  --events checkout.session.completed,checkout.session.expired,charge.dispute.created,refund.created,refund.updated,refund.failed,payout.paid,payout.failed \
+  --forward-to http://localhost/payment/webhooks/stripe \
+  --forward-connect-to http://localhost/payment/webhooks/stripe-connect
 
 *Forward thin events* (payout onboarding, in a second terminal; the endpoint lands with US-PA04) — `stripe listen` sends snapshot and
 thin events to the same `--forward-to` URL, so the thin endpoint needs its own process:

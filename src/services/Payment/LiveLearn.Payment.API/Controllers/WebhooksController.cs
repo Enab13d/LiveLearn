@@ -112,6 +112,49 @@ public sealed class WebhooksController(
         return ToResponse(result, notification.Type, notification.Id);
     }
 
+    // Connected accounts' payouts end at their bank, after the ledger's transfer: only logged, for a
+    // later notification (D14, D15).
+    [AllowAnonymous]
+    [HttpPost("stripe-connect")]
+    public async Task<IActionResult> StripeConnect(CancellationToken ct)
+    {
+        if (await ReadSignedRequestAsync(ct) is not var (payload, signature))
+            return BadRequest();
+
+        Event stripeEvent;
+        try
+        {
+            stripeEvent = EventUtility.ConstructEvent(
+                payload, signature, stripeOptions.Value.ConnectWebhookSecret);
+        }
+        catch (StripeException ex)
+        {
+            logger.LogWarning(ex, "Rejected a Stripe Connect webhook");
+            return BadRequest();
+        }
+
+        switch (stripeEvent.Data.Object)
+        {
+            case Payout payout when stripeEvent.Type == EventTypes.PayoutPaid:
+                logger.LogInformation(
+                    "Payout {PayoutId} of connected account {StripeAccountId} paid, event {EventId}",
+                    payout.Id, stripeEvent.Account, stripeEvent.Id);
+                break;
+
+            case Payout payout when stripeEvent.Type == EventTypes.PayoutFailed:
+                logger.LogWarning(
+                    "Payout {PayoutId} of connected account {StripeAccountId} failed, event {EventId}: {FailureCode} {FailureMessage}",
+                    payout.Id, stripeEvent.Account, stripeEvent.Id, payout.FailureCode, payout.FailureMessage);
+                break;
+
+            default:
+                logger.LogInformation("Ignored Stripe Connect event {EventType} {EventId}", stripeEvent.Type, stripeEvent.Id);
+                break;
+        }
+
+        return Ok();
+    }
+
     // Null when the request can't be verified: Stripe.net throws a NullReferenceException, not a
     // StripeException, on a missing header.
     private async Task<(string Payload, string Signature)?> ReadSignedRequestAsync(CancellationToken ct)
