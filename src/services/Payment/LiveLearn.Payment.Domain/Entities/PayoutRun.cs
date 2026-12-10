@@ -1,0 +1,105 @@
+﻿using LiveLearn.BuildingBlocks;
+using LiveLearn.Payment.Domain.Common;
+using LiveLearn.Payment.Domain.Enums;
+using LiveLearn.Payment.Domain.Errors;
+
+namespace LiveLearn.Payment.Domain.Entities;
+
+
+// The monthly payout of every Available earning, one transfer per tutor (D11, D13). Its Id is the run's
+// correlation key (C1).
+public sealed class PayoutRun : AggregateRoot<Guid>
+{
+    // Unique, so a period is paid out at most once and a re-run is a no-op.
+    public PayoutPeriod Period { get; private set; } = null!;
+
+    public PayoutRunStatus Status { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    // Optimistic concurrency token for the whole aggregate: every state change, including one that touches
+    // only an item, bumps it, so two transfers finishing at once can't both miss the last Pending item and
+    // leave the run Started (D9).
+    public long Version { get; private set; }
+
+    private readonly List<PayoutRunItem> _items = [];
+
+    public IReadOnlyCollection<PayoutRunItem> Items => _items.AsReadOnly();
+
+    private PayoutRun() { }
+
+    // The whole run is aborted when the platform's available balance doesn't cover it; an aborted run has no
+    // items, so its earnings stay Available (D11). A run without earnings has nothing to wait for and is
+    // Completed at once.
+    public static PayoutRun Create(PayoutPeriod period, IReadOnlyCollection<PayoutRunEarning> earnings, Money availableBalance, DateTimeOffset createdAt)
+    {
+        var run = new PayoutRun()
+        {
+            Id = Guid.NewGuid(),
+            Period = period,
+            CreatedAt = createdAt,
+        };
+
+        if (earnings.Count == 0)
+        {
+            run.Status = PayoutRunStatus.Completed;
+            return run;
+        }
+
+        // Money supports USD only, so all earnings share one currency.
+        var total = earnings.Skip(1).Aggregate(earnings.First().Amount, (sum, e) => sum + e.Amount);
+
+        if ((availableBalance - total).Amount < 0)
+        {
+            run.Status = PayoutRunStatus.Aborted;
+            return run;
+        }
+
+        run.Status = PayoutRunStatus.Started;
+
+        foreach (var tutorEarnings in earnings.GroupBy(e => e.TutorId))
+        {
+            var amount = tutorEarnings.Skip(1).Aggregate(tutorEarnings.First().Amount, (sum, e) => sum + e.Amount);
+
+            run._items.Add(PayoutRunItem.Create(run.Id, tutorEarnings.Key, amount, tutorEarnings.Select(e => e.OrderLineId).ToList()));
+        }
+
+        return run;
+    }
+
+    // Stripe confirmed the transfer; a repeated report is a no-op.
+    public Result MarkItemTransferred(Guid itemId, string stripeTransferId)
+    {
+        var item = _items.FirstOrDefault(e => e.Id == itemId);
+        if (item is null) return Result.Failure(PayoutRunErrors.ItemNotFound);
+
+        if (item.Status != PayoutRunItemStatus.Pending) return Result.Success();
+
+        item.MarkTransferred(stripeTransferId);
+        CompleteIfSettled();
+        Version++;
+
+        return Result.Success();
+    }
+
+    // Stripe refused the transfer; a repeated report is a no-op.
+    public Result MarkItemFailed(Guid itemId)
+    {
+        var item = _items.FirstOrDefault(e => e.Id == itemId);
+        if (item is null) return Result.Failure(PayoutRunErrors.ItemNotFound);
+
+        if (item.Status != PayoutRunItemStatus.Pending) return Result.Success();
+
+        item.MarkFailed();
+        CompleteIfSettled();
+        Version++;
+
+        return Result.Success();
+    }
+
+    private void CompleteIfSettled()
+    {
+        if (_items.All(e => e.Status != PayoutRunItemStatus.Pending))
+            Status = PayoutRunStatus.Completed;
+    }
+}
