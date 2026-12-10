@@ -12,6 +12,8 @@ internal sealed class ReadDbContext(DbContextOptions<ReadDbContext> options) : D
 
     public DbSet<JournalLineReadModel> JournalLines { get; set; } = null!;
 
+    public DbSet<PayoutAccountReadModel> PayoutAccounts { get; set; } = null!;
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
