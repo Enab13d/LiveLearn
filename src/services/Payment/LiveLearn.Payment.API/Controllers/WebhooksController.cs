@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Stripe;
 using Stripe.Checkout;
+using Stripe.Events;
+using EventNotification = Stripe.V2.Core.EventNotification;
 
 namespace LiveLearn.Payment.API.Controllers;
 
@@ -18,6 +20,7 @@ namespace LiveLearn.Payment.API.Controllers;
 [Route("webhooks")]
 public sealed class WebhooksController(
     ISender mediator,
+    StripeClient stripeClient,
     IOptions<StripeOptions> stripeOptions,
     ILogger<WebhooksController> logger) : ControllerBase
 {
@@ -25,17 +28,8 @@ public sealed class WebhooksController(
     [HttpPost("stripe")]
     public async Task<IActionResult> Stripe(CancellationToken ct)
     {
-        // Stripe.net throws a NullReferenceException, not a StripeException, on a missing header.
-        var signature = Request.Headers["Stripe-Signature"].ToString();
-        if (string.IsNullOrEmpty(signature))
-        {
-            logger.LogWarning("Rejected a Stripe webhook without a Stripe-Signature header");
+        if (await ReadSignedRequestAsync(ct) is not var (payload, signature))
             return BadRequest();
-        }
-
-        // The signature covers the exact bytes, so the body is read raw.
-        using var reader = new StreamReader(Request.Body);
-        var payload = await reader.ReadToEndAsync(ct);
 
         Event stripeEvent;
         try
@@ -78,10 +72,70 @@ public sealed class WebhooksController(
                 return Ok();
         }
 
-        // 5xx, not the error's own status: any failure here is worth a redelivery (D15).
+        return ToResponse(result, stripeEvent.Type, stripeEvent.Id);
+    }
+
+    // Thin v2 events carry only the account ID; the sync re-reads the account, whatever the event says (D15).
+    [AllowAnonymous]
+    [HttpPost("stripe-thin")]
+    public async Task<IActionResult> StripeThin(CancellationToken ct)
+    {
+        if (await ReadSignedRequestAsync(ct) is not var (payload, signature))
+            return BadRequest();
+
+        EventNotification notification;
+        try
+        {
+            notification = stripeClient.ParseEventNotification(payload, signature, stripeOptions.Value.ThinWebhookSecret);
+        }
+        catch (StripeException ex)
+        {
+            logger.LogWarning(ex, "Rejected a Stripe thin webhook");
+            return BadRequest();
+        }
+
+        var accountId = notification switch
+        {
+            V2CoreAccountIncludingRequirementsUpdatedEventNotification e => e.RelatedObject.Id,
+            V2CoreAccountIncludingConfigurationRecipientCapabilityStatusUpdatedEventNotification e => e.RelatedObject.Id,
+            _ => null,
+        };
+
+        if (accountId is null)
+        {
+            logger.LogInformation("Ignored Stripe thin event {EventType} {EventId}", notification.Type, notification.Id);
+            return Ok();
+        }
+
+        var result = await mediator.Send(new SyncPayoutAccountStatusCommand(accountId), ct);
+
+        return ToResponse(result, notification.Type, notification.Id);
+    }
+
+    // Null when the request can't be verified: Stripe.net throws a NullReferenceException, not a
+    // StripeException, on a missing header.
+    private async Task<(string Payload, string Signature)?> ReadSignedRequestAsync(CancellationToken ct)
+    {
+        var signature = Request.Headers["Stripe-Signature"].ToString();
+        if (string.IsNullOrEmpty(signature))
+        {
+            logger.LogWarning("Rejected a Stripe webhook without a Stripe-Signature header");
+            return null;
+        }
+
+        // The signature covers the exact bytes, so the body is read raw.
+        using var reader = new StreamReader(Request.Body);
+        var payload = await reader.ReadToEndAsync(ct);
+
+        return (payload, signature);
+    }
+
+    // 5xx, not the error's own status: any failure here is worth a redelivery (D15).
+    private IActionResult ToResponse(Result result, string eventType, string eventId)
+    {
         if (!result.IsSuccess)
         {
-            logger.LogError("Stripe event {EventType} {EventId} failed: {@Errors}", stripeEvent.Type, stripeEvent.Id, result.Errors);
+            logger.LogError("Stripe event {EventType} {EventId} failed: {@Errors}", eventType, eventId, result.Errors);
             return StatusCode(StatusCodes.Status500InternalServerError);
         }
 
