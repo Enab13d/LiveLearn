@@ -158,6 +158,9 @@ STRIPE_THIN_WEBHOOK_SECRET=whsec_... *(same value locally)*
 - Stripe.net 53.1.0 pins API version `2026-10-28.endive`; snapshot events must be rendered in that
   version or parsing rejects them — set the sandbox account's API version to match.
 - Test cards: `4242 4242 4242 4242` (succeeds), `4000 0000 0000 0002` (declined); any future date, any CVC.
+- One-time setup: set the sandbox account's payout schedule to **manual** (in the Dashboard's payout
+  settings). The balance also holds the tutors' money, so the application pays only the platform's
+  commission out, after each monthly payout run.
 - Trigger an event without paying: `stripe trigger checkout.session.completed`.
 - A permanent destination (Dashboard / Workbench) needs a public HTTPS URL, e.g.
   `https://<ngrok-host>/payment/webhooks/stripe`, and has its own signing secret.

@@ -66,6 +66,7 @@ public static class DependencyInjectionExtensions
             x.AddConsumer<RefundOrderLineConsumer, RefundOrderLineConsumerDefinition>();
             x.AddConsumer<IssueLineRefundConsumer, IssueLineRefundConsumerDefinition>();
             x.AddConsumer<ExecuteTransferConsumer, ExecuteTransferConsumerDefinition>();
+            x.AddConsumer<PayPlatformCommissionConsumer, PayPlatformCommissionConsumerDefinition>();
 
             x.UsingRabbitMq((context, cfg) =>
             {
@@ -161,6 +162,7 @@ public static class DependencyInjectionExtensions
         services.AddScoped<IPayeeOnboardingGateway, StripePayeeOnboardingGateway>();
         services.AddScoped<ITransferGateway, StripeTransferGateway>();
         services.AddScoped<IPlatformBalanceGateway, StripePlatformBalanceGateway>();
+        services.AddScoped<ILedgerReader, LedgerReader>();
 
         services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(DependencyInjectionExtensions).Assembly));
 

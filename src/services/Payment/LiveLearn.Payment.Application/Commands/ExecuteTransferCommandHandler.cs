@@ -1,6 +1,7 @@
 ﻿using LiveLearn.BuildingBlocks;
 using LiveLearn.Payment.Application.Repositories;
 using LiveLearn.Payment.Application.Services;
+using LiveLearn.Payment.Domain.Entities;
 using LiveLearn.Payment.Domain.Enums;
 using LiveLearn.Payment.Domain.Errors;
 using Microsoft.Extensions.Logging;
@@ -15,6 +16,8 @@ internal sealed class ExecuteTransferCommandHandler(
     IPayoutRunRepository payoutRunRepository,
     IPayoutAccountRepository payoutAccountRepository,
     ITransferGateway transferGateway,
+    IPlatformBalanceGateway platformBalanceGateway,
+    ILedgerReader ledgerReader,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
     ILogger<ExecuteTransferCommandHandler> logger) : ICommandHandler<ExecuteTransferCommand>
@@ -42,7 +45,7 @@ internal sealed class ExecuteTransferCommandHandler(
         {
             var existingTransferId = await transferGateway.FindTransferByItemIdAsync(item.Id, ct);
             if (existingTransferId is not null)
-                return await CommitAsync(run.MarkItemTransferred(item.Id, existingTransferId, now), ct);
+                return await CommitAsync(run, run.MarkItemTransferred(item.Id, existingTransferId, now), ct);
         }
 
         // The run took only tutors with a Ready account, and accounts are never deleted, so a missing one is a bug.
@@ -55,19 +58,31 @@ internal sealed class ExecuteTransferCommandHandler(
         // Idempotency key = item ID: a retry after a lost response gets the same transfer back (D14).
         var transfer = await transferGateway.CreateTransferAsync(transferRequest, item.Id.ToString(), ct);
         if (transfer.IsSuccess)
-            return await CommitAsync(run.MarkItemTransferred(item.Id, transfer.Value, now), ct);
+            return await CommitAsync(run, run.MarkItemTransferred(item.Id, transfer.Value, now), ct);
 
         logger.LogError(
             "ALERT: transfer of payout run {PayoutRunId} item {PayoutRunItemId} to tutor {TutorId} rejected by the payment provider: {@Errors}",
             run.Id, item.Id, item.TutorId, transfer.Errors);
 
-        return await CommitAsync(run.MarkItemFailed(item.Id, now), ct);
+        return await CommitAsync(run, run.MarkItemFailed(item.Id, now), ct);
     }
 
-    private async Task<Result> CommitAsync(Result result, CancellationToken ct)
+    private async Task<Result> CommitAsync(PayoutRun run, Result result, CancellationToken ct)
     {
         if (!result.IsSuccess)
             return result;
+
+        // The last item settled the run, so the month's commission is due; its amount is fixed in this
+        // transaction (D4). The balance is read after this item's transfer, so it no longer counts it.
+        if (run.Status == PayoutRunStatus.Completed)
+        {
+            var freeCash = await ledgerReader.GetPlatformFreeCashAsync(ct);
+            var balance = await platformBalanceGateway.GetBalanceAsync(ct);
+
+            var payout = run.SetPlatformPayoutAmount(freeCash, balance.Available);
+            if (!payout.IsSuccess)
+                return payout;
+        }
 
         await unitOfWork.CommitAsync(ct);
 

@@ -16,6 +16,7 @@ internal sealed class StartPayoutRunCommandHandler(
     IEarningRepository earningRepository,
     IPayoutAccountRepository payoutAccountRepository,
     IPlatformBalanceGateway platformBalanceGateway,
+    ILedgerReader ledgerReader,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider) : ICommandHandler<StartPayoutRunCommand>
 {
@@ -49,6 +50,16 @@ internal sealed class StartPayoutRunCommandHandler(
         var itemIdByTutor = run.Items.ToDictionary(i => i.TutorId, i => i.Id);
         foreach (var earning in payable.Where(e => itemIdByTutor.ContainsKey(e.TutorId)))
             earning.Allocate(itemIdByTutor[earning.TutorId]);
+
+        // A run without payable earnings is Completed at once, and the month's commission is still due (D4).
+        if (run.Status == PayoutRunStatus.Completed)
+        {
+            var freeCash = await ledgerReader.GetPlatformFreeCashAsync(ct);
+
+            var payout = run.SetPlatformPayoutAmount(freeCash, balance.Available);
+            if (!payout.IsSuccess)
+                return payout;
+        }
 
         await payoutRunRepository.AddAsync(run, ct);
         await unitOfWork.CommitAsync(ct);

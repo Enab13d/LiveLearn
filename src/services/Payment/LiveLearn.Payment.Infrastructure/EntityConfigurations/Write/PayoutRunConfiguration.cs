@@ -34,6 +34,13 @@ internal sealed class PayoutRunConfiguration : IEntityTypeConfiguration<PayoutRu
         // at once conflict; DbUpdateConcurrencyException propagates and the consumer retries on fresh state (D9).
         builder.Property(e => e.Version).IsRequired().IsConcurrencyToken();
 
+        // Null until the run is Completed (D4).
+        builder.ComplexProperty(e => e.PlatformPayoutAmount, money =>
+        {
+            money.Property(m => m.Amount).IsRequired().HasPrecision(19, 4);
+            money.Property(m => m.Currency).IsRequired().HasMaxLength(3);
+        });
+
         builder.HasMany(e => e.Items)
             .WithOne()
             .HasForeignKey(e => e.PayoutRunId)

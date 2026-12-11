@@ -23,6 +23,10 @@ public sealed class PayoutRun : AggregateRoot<Guid>
     // leave the run Started (D9).
     public long Version { get; private set; }
 
+    // LiveLearn's commission paid out to its bank once the run is Completed (D4). Set once, so every retry of
+    // the payout sends the same amount under its idempotency key; zero or less means nothing is paid.
+    public Money? PlatformPayoutAmount { get; private set; }
+
     private readonly List<PayoutRunItem> _items = [];
 
     public IReadOnlyCollection<PayoutRunItem> Items => _items.AsReadOnly();
@@ -103,6 +107,22 @@ public sealed class PayoutRun : AggregateRoot<Guid>
         Version++;
 
         RaiseDomainEvent(new PayoutRunItemFailedDomainEvent(Id, item.Id, item.TutorId, failedAt));
+
+        return Result.Success();
+    }
+
+    // The run is Completed, so the month's commission is due (D4): the free cash in the ledger, capped at what
+    // Stripe can pay out now. A second call keeps the first amount.
+    public Result SetPlatformPayoutAmount(Money freeCash, Money availableBalance)
+    {
+        if (Status != PayoutRunStatus.Completed) return Result.Failure(PayoutRunErrors.NotCompleted);
+
+        if (PlatformPayoutAmount is not null) return Result.Success();
+
+        PlatformPayoutAmount = (freeCash - availableBalance).Amount > 0 ? availableBalance : freeCash;
+        Version++;
+
+        RaiseDomainEvent(new PlatformCommissionDueDomainEvent(Id));
 
         return Result.Success();
     }
