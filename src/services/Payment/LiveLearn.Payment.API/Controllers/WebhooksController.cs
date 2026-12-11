@@ -60,6 +60,12 @@ public sealed class WebhooksController(
                 result = await mediator.Send(new SyncRefundStatusCommand(refund.Id), ct);
                 break;
 
+            // The platform's own payout of its commission (D4); acts on the re-read payout's status. Connected
+            // accounts' payouts arrive on stripe-connect.
+            case Payout payout when stripeEvent.Type is EventTypes.PayoutPaid or EventTypes.PayoutFailed:
+                result = await mediator.Send(new RecordPlatformPayoutCommand(payout.Id), ct);
+                break;
+
             // Disputes are out of scope: logged for a person to handle (D7).
             case Dispute dispute:
                 logger.LogWarning(

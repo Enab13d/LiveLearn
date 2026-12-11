@@ -101,6 +101,18 @@ public sealed class JournalEntry : AggregateRoot<Guid>
         return entry.EnsureBalanced();
     }
 
+    // The bank returned a payout already recorded as paid, and Stripe put the money back on the platform
+    // balance (D4): Dr PspClearing / Cr PlatformBank, reversing ForPlatformPayout.
+    public static JournalEntry ForPlatformPayoutReturned(string payoutId, Money amount, DateTimeOffset occurredAt)
+    {
+        var entry = New(JournalEntryType.PlatformPayoutReturned, $"platform-payout-returned:{payoutId}", occurredAt);
+
+        entry.Post(LedgerAccount.PspClearing, amount, orderId: null, orderLineId: null);
+        entry.Post(LedgerAccount.PlatformBank, -amount, orderId: null, orderLineId: null);
+
+        return entry.EnsureBalanced();
+    }
+
     // A Stripe debit the ledger has no entry for, found by reconciliation (D8): Dr PspFees / Cr PspClearing.
     // Keyed by the Stripe balance transaction, so a later reconciliation never records it again.
     public static JournalEntry ForFeeAdjustment(string balanceTransactionId, Money amount, DateTimeOffset occurredAt)

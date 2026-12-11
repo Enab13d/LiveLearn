@@ -1,6 +1,7 @@
 ﻿using LiveLearn.Payment.Application.Repositories;
 using LiveLearn.Payment.Domain.Entities;
 using LiveLearn.Payment.Infrastructure.Contexts;
+using Microsoft.EntityFrameworkCore;
 
 namespace LiveLearn.Payment.Infrastructure.Repositories;
 
@@ -11,5 +12,10 @@ internal sealed class JournalEntryRepository(WriteDbContext dbContext) : IJourna
     public async Task AddAsync(JournalEntry entry, CancellationToken ct = default)
     {
         await dbContext.JournalEntries.AddAsync(entry, ct);
+    }
+
+    public async Task<bool> ExistsAsync(string sourceRef, CancellationToken ct = default)
+    {
+        return await dbContext.JournalEntries.AnyAsync(e => e.SourceRef == sourceRef, ct);
     }
 }

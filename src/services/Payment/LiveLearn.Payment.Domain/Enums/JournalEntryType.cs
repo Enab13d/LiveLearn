@@ -9,5 +9,6 @@ public enum JournalEntryType
     Release,
     Transfer,
     PlatformPayout,
+    PlatformPayoutReturned,
     FeeAdjustment
 }

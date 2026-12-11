@@ -8,4 +8,7 @@ namespace LiveLearn.Payment.Application.Repositories;
 public interface IJournalEntryRepository
 {
     Task AddAsync(JournalEntry entry, CancellationToken ct = default);
+
+    // For entries no aggregate state guards, e.g. one recorded from a redeliverable webhook.
+    Task<bool> ExistsAsync(string sourceRef, CancellationToken ct = default);
 }
