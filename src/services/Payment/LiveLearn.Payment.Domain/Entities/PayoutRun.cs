@@ -1,5 +1,6 @@
 ﻿using LiveLearn.BuildingBlocks;
 using LiveLearn.Payment.Domain.Common;
+using LiveLearn.Payment.Domain.DomainEvents;
 using LiveLearn.Payment.Domain.Enums;
 using LiveLearn.Payment.Domain.Errors;
 
@@ -52,6 +53,7 @@ public sealed class PayoutRun : AggregateRoot<Guid>
         if ((availableBalance - total).Amount < 0)
         {
             run.Status = PayoutRunStatus.Aborted;
+            run.RaiseDomainEvent(new PayoutRunAbortedDomainEvent(run.Id, period, total, availableBalance, createdAt));
             return run;
         }
 
@@ -63,6 +65,8 @@ public sealed class PayoutRun : AggregateRoot<Guid>
 
             run._items.Add(PayoutRunItem.Create(run.Id, tutorEarnings.Key, amount, tutorEarnings.Select(e => e.OrderLineId).ToList()));
         }
+
+        run.RaiseDomainEvent(new PayoutRunStartedDomainEvent(run.Id, run._items.Select(e => e.Id).ToList(), createdAt));
 
         return run;
     }
