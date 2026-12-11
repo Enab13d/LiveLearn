@@ -71,8 +71,9 @@ public sealed class PayoutRun : AggregateRoot<Guid>
         return run;
     }
 
-    // Stripe confirmed the transfer; a repeated report is a no-op.
-    public Result MarkItemTransferred(Guid itemId, string stripeTransferId)
+    // Stripe confirmed the transfer; a repeated report is a no-op. The event settles the item's earnings, posts
+    // the transfer and tells the tutor (D8, D10).
+    public Result MarkItemTransferred(Guid itemId, string stripeTransferId, DateTimeOffset transferredAt)
     {
         var item = _items.FirstOrDefault(e => e.Id == itemId);
         if (item is null) return Result.Failure(PayoutRunErrors.ItemNotFound);
@@ -83,11 +84,14 @@ public sealed class PayoutRun : AggregateRoot<Guid>
         CompleteIfSettled();
         Version++;
 
+        RaiseDomainEvent(new PayoutRunItemTransferredDomainEvent(Id, item.Id, item.TutorId, Period, item.Amount, transferredAt));
+
         return Result.Success();
     }
 
-    // Stripe refused the transfer; a repeated report is a no-op.
-    public Result MarkItemFailed(Guid itemId)
+    // Stripe refused the transfer; a repeated report is a no-op. The event returns the item's earnings to
+    // Available, so they roll over to the next run (D11).
+    public Result MarkItemFailed(Guid itemId, DateTimeOffset failedAt)
     {
         var item = _items.FirstOrDefault(e => e.Id == itemId);
         if (item is null) return Result.Failure(PayoutRunErrors.ItemNotFound);
@@ -97,6 +101,8 @@ public sealed class PayoutRun : AggregateRoot<Guid>
         item.MarkFailed();
         CompleteIfSettled();
         Version++;
+
+        RaiseDomainEvent(new PayoutRunItemFailedDomainEvent(Id, item.Id, item.TutorId, failedAt));
 
         return Result.Success();
     }

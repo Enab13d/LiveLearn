@@ -65,6 +65,7 @@ public static class DependencyInjectionExtensions
             x.AddConsumer<OrderLineEnrolledConsumer, OrderLineEnrolledConsumerDefinition>();
             x.AddConsumer<RefundOrderLineConsumer, RefundOrderLineConsumerDefinition>();
             x.AddConsumer<IssueLineRefundConsumer, IssueLineRefundConsumerDefinition>();
+            x.AddConsumer<ExecuteTransferConsumer, ExecuteTransferConsumerDefinition>();
 
             x.UsingRabbitMq((context, cfg) =>
             {

@@ -39,8 +39,10 @@ internal sealed class StripeTransferGateway(StripeClient stripeClient) : ITransf
         }
         // 400: Stripe refused the request itself (e.g. the destination can't receive transfers, or the balance
         // is short), including a key reused with different parameters (type idempotency_error); resending
-        // changes nothing. 409 (a parallel request with the same key still running), 429 and 5xx propagate so
-        // the consumer retries (D14).
+        // changes nothing. Everything else propagates: a network error, 409 (a parallel request with the same
+        // key still running) and 429 clear on the consumer's retry (D14); a 500 is saved under the key, so the
+        // retries replay it and the outcome stays unknown until the key expires and a manual redelivery from
+        // _error searches first (D11).
         catch (StripeException ex) when (ex.HttpStatusCode is HttpStatusCode.BadRequest)
         {
             return Result<string>.Failure(TransferErrors.Rejected(ex.StripeError?.Message ?? ex.Message));
