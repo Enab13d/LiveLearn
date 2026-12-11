@@ -75,6 +75,44 @@ public sealed class JournalEntry : AggregateRoot<Guid>
         return entry.EnsureBalanced();
     }
 
+    // A payout run item's transfer went through (D11): per paid line Dr TutorPayable:Available (the earning) /
+    // Cr PspClearing (the transfer amount).
+    public static JournalEntry ForTransfer(Guid payoutRunItemId, Guid tutorId, IReadOnlyCollection<TransferredEarning> earnings, DateTimeOffset occurredAt)
+    {
+        var entry = New(JournalEntryType.Transfer, $"transfer:{payoutRunItemId}", occurredAt);
+
+        foreach (var earning in earnings)
+            entry.Post(LedgerAccount.TutorPayableAvailable(tutorId), earning.Amount, earning.OrderId, earning.OrderLineId);
+
+        var total = earnings.Skip(1).Aggregate(earnings.First().Amount, (sum, e) => sum + e.Amount);
+        entry.Post(LedgerAccount.PspClearing, -total, orderId: null, orderLineId: null);
+
+        return entry.EnsureBalanced();
+    }
+
+    // The platform's commission reached LiveLearn's bank (D4): Dr PlatformBank / Cr PspClearing.
+    public static JournalEntry ForPlatformPayout(string payoutId, Money amount, DateTimeOffset occurredAt)
+    {
+        var entry = New(JournalEntryType.PlatformPayout, $"platform-payout:{payoutId}", occurredAt);
+
+        entry.Post(LedgerAccount.PlatformBank, amount, orderId: null, orderLineId: null);
+        entry.Post(LedgerAccount.PspClearing, -amount, orderId: null, orderLineId: null);
+
+        return entry.EnsureBalanced();
+    }
+
+    // A Stripe debit the ledger has no entry for, found by reconciliation (D8): Dr PspFees / Cr PspClearing.
+    // Keyed by the Stripe balance transaction, so a later reconciliation never records it again.
+    public static JournalEntry ForFeeAdjustment(string balanceTransactionId, Money amount, DateTimeOffset occurredAt)
+    {
+        var entry = New(JournalEntryType.FeeAdjustment, $"fee-adjustment:{balanceTransactionId}", occurredAt);
+
+        entry.Post(LedgerAccount.PspFees, amount, orderId: null, orderLineId: null);
+        entry.Post(LedgerAccount.PspClearing, -amount, orderId: null, orderLineId: null);
+
+        return entry.EnsureBalanced();
+    }
+
     private static JournalEntry New(JournalEntryType type, string sourceRef, DateTimeOffset occurredAt) => new()
     {
         Id = Guid.NewGuid(),
