@@ -69,12 +69,30 @@ internal sealed class StripePlatformBalanceGateway(StripeClient stripeClient) : 
         }
         // 400: Stripe refused the request itself (e.g. the balance is short or no bank account is on file),
         // including a key reused with a different amount (type idempotency_error); resending changes nothing.
-        // 409 (a parallel request with the same key still running), 429 and 5xx propagate so the consumer
-        // retries (D14).
+        // Everything else propagates: a network error, 409 (a parallel request with the same key still running)
+        // and 429 clear on the consumer's retry (D14); a 500 is saved under the key, so the retries replay it
+        // until a manual redelivery from _error finds the payout first (D4).
         catch (StripeException ex) when (ex.HttpStatusCode is HttpStatusCode.BadRequest)
         {
             return Result<string>.Failure(PlatformPayoutErrors.Rejected(ex.StripeError?.Message ?? ex.Message));
         }
+    }
+
+    // The payout list has no metadata filter; with the manual payout schedule the platform makes about one
+    // payout a month, so scanning the ones created since the run is cheap (D4).
+    public async Task<string?> FindPayoutByRunIdAsync(Guid payoutRunId, DateTimeOffset since, CancellationToken ct)
+    {
+        var listOptions = new PayoutListOptions
+        {
+            Created = new DateRangeOptions { GreaterThanOrEqual = since.UtcDateTime },
+            Limit = 100,
+        };
+
+        var runId = payoutRunId.ToString();
+        var payout = await _payouts.ListAutoPagingAsync(listOptions, cancellationToken: ct)
+            .FirstOrDefaultAsync(e => e.Metadata.TryGetValue(PayoutRunIdKey, out var value) && value == runId, ct);
+
+        return payout?.Id;
     }
 
     public async Task<Result<PlatformPayoutState>> GetPayoutAsync(string payoutId, CancellationToken ct)

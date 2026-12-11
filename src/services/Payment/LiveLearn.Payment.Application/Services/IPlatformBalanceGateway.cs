@@ -16,12 +16,18 @@ public interface IPlatformBalanceGateway
     Task<IReadOnlyList<PlatformBalanceTransaction>> ListBalanceTransactionsAsync(DateTimeOffset since, CancellationToken ct);
 
     // Pays the platform's commission out to LiveLearn's bank once per idempotency key (the PayoutRunId); a retry
-    // with the same request returns the same payout. A permanent rejection is a failure; transient errors
-    // throw so the caller's retry runs again (D4, D14). An idempotency conflict (a parallel request with the
-    // same key still running) is transient too; the key reused with different parameters is a failure, so the
-    // caller must send the same request (amount and run) on every retry. PayoutRunId goes into the payout's metadata, so it can be
-    // traced back to its run (C1). Returns the payout id.
+    // with the same request returns the same payout. A permanent rejection is a failure; anything else throws. A
+    // network error, an idempotency conflict (a parallel request with the same key still running) or a rate
+    // limit clears on the caller's retry (D14); a provider-side server error is replayed under the key, so its
+    // outcome stays unknown until the key expires and FindPayoutByRunIdAsync can tell. The key reused with
+    // different parameters is a failure, so the caller must send the same request (amount and run) on every
+    // retry. PayoutRunId goes into the payout's metadata, so it can be traced back to its run (C1) and found
+    // again. Returns the payout id.
     Task<Result<string>> CreatePayoutAsync(Money amount, Guid payoutRunId, string idempotencyKey, CancellationToken ct);
+
+    // The payout made for a payout run, created at or after `since`, or null. Covers a payout whose result was
+    // lost once the idempotency key may have expired (~24 h), so a late redelivery never pays twice (D4).
+    Task<string?> FindPayoutByRunIdAsync(Guid payoutRunId, DateTimeOffset since, CancellationToken ct);
 
     // Re-reads a platform payout for its webhook (D15). A payout that doesn't exist is a failure.
     Task<Result<PlatformPayoutState>> GetPayoutAsync(string payoutId, CancellationToken ct);

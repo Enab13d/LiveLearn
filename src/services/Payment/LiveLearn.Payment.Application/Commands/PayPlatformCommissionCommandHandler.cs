@@ -25,6 +25,12 @@ internal sealed class PayPlatformCommissionCommandHandler(
         if (amount.Amount <= 0)
             return Result.Success();
 
+        // Looked up on every delivery, not only after ~24 h like a transfer: the run doesn't record when it was
+        // completed, and the lookup is one cheap list call. A payout can't predate its run, but Stripe stamps it
+        // with its own clock, so the window opens a day early; the metadata match keeps other payouts out.
+        if (await platformBalanceGateway.FindPayoutByRunIdAsync(run.Id, run.CreatedAt - TimeSpan.FromDays(1), ct) is not null)
+            return Result.Success();
+
         // Idempotency key = PayoutRunId: a retry after a lost response gets the same payout back (D4).
         var payout = await platformBalanceGateway.CreatePayoutAsync(amount, run.Id, run.Id.ToString(), ct);
         if (payout.IsSuccess)
