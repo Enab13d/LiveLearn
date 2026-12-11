@@ -18,9 +18,10 @@ public interface IPlatformBalanceGateway
     // Pays the platform's commission out to LiveLearn's bank once per idempotency key (the PayoutRunId); a retry
     // with the same request returns the same payout. A permanent rejection is a failure; transient errors
     // throw so the caller's retry runs again (D4, D14). An idempotency conflict (a parallel request with the
-    // same key still running) is transient too; the key reused with a different amount is a failure, so the
-    // caller must send the same amount on every retry. Returns the payout id.
-    Task<Result<string>> CreatePayoutAsync(Money amount, string idempotencyKey, CancellationToken ct);
+    // same key still running) is transient too; the key reused with different parameters is a failure, so the
+    // caller must send the same request (amount and run) on every retry. PayoutRunId goes into the payout's metadata, so it can be
+    // traced back to its run (C1). Returns the payout id.
+    Task<Result<string>> CreatePayoutAsync(Money amount, Guid payoutRunId, string idempotencyKey, CancellationToken ct);
 
     // Re-reads a platform payout for its webhook (D15). A payout that doesn't exist is a failure.
     Task<Result<PlatformPayoutState>> GetPayoutAsync(string payoutId, CancellationToken ct);

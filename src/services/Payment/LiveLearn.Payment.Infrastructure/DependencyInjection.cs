@@ -158,6 +158,8 @@ public static class DependencyInjectionExtensions
         services.AddScoped<ICheckoutGateway, StripeCheckoutGateway>();
         services.AddScoped<IRefundGateway, StripeRefundGateway>();
         services.AddScoped<IPayeeOnboardingGateway, StripePayeeOnboardingGateway>();
+        services.AddScoped<ITransferGateway, StripeTransferGateway>();
+        services.AddScoped<IPlatformBalanceGateway, StripePlatformBalanceGateway>();
 
         services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(DependencyInjectionExtensions).Assembly));
 
