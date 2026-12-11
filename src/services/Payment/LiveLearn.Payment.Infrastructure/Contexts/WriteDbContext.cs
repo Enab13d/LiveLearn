@@ -17,6 +17,8 @@ public sealed class WriteDbContext(DbContextOptions<WriteDbContext> options) : D
 
     public DbSet<PayoutAccount> PayoutAccounts { get; set; } = null!;
 
+    public DbSet<PayoutRun> PayoutRuns { get; set; } = null!;
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

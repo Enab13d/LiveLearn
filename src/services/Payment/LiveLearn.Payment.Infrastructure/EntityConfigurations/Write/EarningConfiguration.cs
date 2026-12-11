@@ -21,6 +21,9 @@ internal sealed class EarningConfiguration : IEntityTypeConfiguration<Earning>
         // The daily release looks up Pending earnings whose window has closed (D14).
         builder.HasIndex(e => new { e.Status, e.RefundWindowEndsAt });
 
+        // A transfer's outcome looks up the earnings allocated to its payout run item (D11).
+        builder.HasIndex(e => e.PayoutRunItemId);
+
         builder.ComplexProperty(e => e.Amount, money =>
         {
             money.Property(m => m.Amount).IsRequired().HasPrecision(19, 4);
