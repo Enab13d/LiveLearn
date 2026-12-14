@@ -1,0 +1,36 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Service } from '@angular/core';
+import { environment } from '@shared/config';
+import { Observable } from 'rxjs';
+import { CatalogFilter } from '../model/course';
+import { CatalogItemDto, CategoryDto, CourseDetailDto, PagedResultDto } from './course.dto';
+
+const catalogUrl = `${environment.gatewayUrl}/catalog/api`;
+
+/** Catalog's course endpoints; returns the responses as sent, course.mapper.ts turns them into models. */
+@Service()
+export class CourseApi {
+  private readonly http = inject(HttpClient);
+
+  getCatalog(filter: CatalogFilter): Observable<PagedResultDto<CatalogItemDto>> {
+    // leave out filters that are unset or that Catalog's validator rejects (query under 2 characters,
+    // maxPrice of 0), so a half-typed search shows the full catalog instead of an error
+    let params = new HttpParams()
+      .set('pageNumber', filter.pageNumber)
+      .set('pageSize', filter.pageSize);
+    const query = filter.query?.trim();
+    if (query && query.length >= 2) params = params.set('query', query);
+    if (filter.categoryId) params = params.set('categoryId', filter.categoryId);
+    if (filter.maxPrice) params = params.set('maxPrice', filter.maxPrice);
+
+    return this.http.get<PagedResultDto<CatalogItemDto>>(`${catalogUrl}/courses`, { params });
+  }
+
+  getById(id: string): Observable<CourseDetailDto> {
+    return this.http.get<CourseDetailDto>(`${catalogUrl}/courses/${id}`);
+  }
+
+  getCategories(): Observable<CategoryDto[]> {
+    return this.http.get<CategoryDto[]>(`${catalogUrl}/categories`);
+  }
+}

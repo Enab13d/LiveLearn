@@ -1,0 +1,47 @@
+@use 'mixins';
+
+.card {
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+}
+
+.thumbnail {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.placeholder {
+  display: grid;
+  place-items: center;
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.body {
+  display: grid;
+  gap: var(--app-space-1);
+  padding: var(--app-space-3);
+}
+
+.title {
+  @include mixins.truncate;
+  @include mixins.focus-ring;
+  font: var(--mat-sys-title-small);
+  color: var(--mat-sys-on-surface);
+  text-decoration: none;
+
+  // stretch the link over the card, so the whole card is one click / tap target
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+}
+
+.price {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
