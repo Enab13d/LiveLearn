@@ -1,10 +1,39 @@
 import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { provideIcons } from '@ng-icons/core';
+import {
+  fluentBoard,
+  fluentCart,
+  fluentCertificate,
+  fluentLibrary,
+  fluentReceipt,
+} from '@ng-icons/fluent-ui';
+import {
+  fluentBoardFilled,
+  fluentCartFilled,
+  fluentCertificateFilled,
+  fluentLibraryFilled,
+  fluentReceiptFilled,
+} from '@ng-icons/fluent-ui/filled';
 import { AppShell, NavItem } from '@widgets/app-shell';
 
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, AppShell],
+  viewProviders: [
+    provideIcons({
+      fluentLibrary,
+      fluentLibraryFilled,
+      fluentCart,
+      fluentCartFilled,
+      fluentReceipt,
+      fluentReceiptFilled,
+      fluentCertificate,
+      fluentCertificateFilled,
+      fluentBoard,
+      fluentBoardFilled,
+    }),
+  ],
   template: `
     <app-shell [navItems]="navItems">
       <router-outlet />
@@ -12,6 +41,27 @@ import { AppShell, NavItem } from '@widgets/app-shell';
   `,
 })
 export class App {
-  // Filled with the pages when the lazy routes are added (US-FE01 point 4).
-  protected readonly navItems: readonly NavItem[] = [];
+  // One list for now; the learner / author switch (UiModeService, US-FE02) will split it.
+  protected readonly navItems: readonly NavItem[] = [
+    {
+      label: 'Catalog',
+      route: '/courses',
+      icon: 'fluentLibrary',
+      activeIcon: 'fluentLibraryFilled',
+    },
+    { label: 'Cart', route: '/cart', icon: 'fluentCart', activeIcon: 'fluentCartFilled' },
+    { label: 'Orders', route: '/orders', icon: 'fluentReceipt', activeIcon: 'fluentReceiptFilled' },
+    {
+      label: 'Certificates',
+      route: '/certificates',
+      icon: 'fluentCertificate',
+      activeIcon: 'fluentCertificateFilled',
+    },
+    {
+      label: 'Dashboard',
+      route: '/author/dashboard',
+      icon: 'fluentBoard',
+      activeIcon: 'fluentBoardFilled',
+    },
+  ];
 }
