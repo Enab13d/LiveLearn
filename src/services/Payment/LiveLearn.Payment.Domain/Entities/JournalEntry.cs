@@ -113,14 +113,16 @@ public sealed class JournalEntry : AggregateRoot<Guid>
         return entry.EnsureBalanced();
     }
 
-    // A Stripe debit the ledger has no entry for, found by reconciliation (D8): Dr PspFees / Cr PspClearing.
+    // A Stripe balance movement the ledger has no entry for, found by reconciliation (D8). A debit (fees, a lost
+    // dispute): Dr PspFees / Cr PspClearing; a credit (a won dispute, a fee returned): Dr PspClearing / Cr PspFees.
     // Keyed by the Stripe balance transaction, so a later reconciliation never records it again.
-    public static JournalEntry ForFeeAdjustment(string balanceTransactionId, Money amount, DateTimeOffset occurredAt)
+    public static JournalEntry ForFeeAdjustment(string balanceTransactionId, Money amount, bool isDebit, DateTimeOffset occurredAt)
     {
         var entry = New(JournalEntryType.FeeAdjustment, $"fee-adjustment:{balanceTransactionId}", occurredAt);
 
-        entry.Post(LedgerAccount.PspFees, amount, orderId: null, orderLineId: null);
-        entry.Post(LedgerAccount.PspClearing, -amount, orderId: null, orderLineId: null);
+        var fees = isDebit ? amount : -amount;
+        entry.Post(LedgerAccount.PspFees, fees, orderId: null, orderLineId: null);
+        entry.Post(LedgerAccount.PspClearing, -fees, orderId: null, orderLineId: null);
 
         return entry.EnsureBalanced();
     }

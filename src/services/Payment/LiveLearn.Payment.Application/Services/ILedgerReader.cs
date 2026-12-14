@@ -10,4 +10,7 @@ public interface ILedgerReader
     // Available), RefundPayable and the platform share of lines still inside the refund window. Transfers
     // don't change it, since they lower PspClearing and TutorPayable:Available by the same amount.
     Task<Money> GetPlatformFreeCashAsync(CancellationToken ct);
+
+    // The platform's money held by Stripe as the ledger sees it; reconciled against the Stripe balance (D8).
+    Task<Money> GetPspClearingAsync(CancellationToken ct);
 }

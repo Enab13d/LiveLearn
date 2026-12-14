@@ -41,4 +41,15 @@ internal sealed class LedgerReader(ReadDbContext dbContext) : ILedgerReader
 
         return Money.Create(freeCash, Currency).Value;
     }
+
+    public async Task<Money> GetPspClearingAsync(CancellationToken ct)
+    {
+        var pspClearing = LedgerAccount.PspClearing.Code;
+
+        var balance = await dbContext.JournalLines
+            .Where(e => e.AccountCode == pspClearing)
+            .SumAsync(e => e.Amount, ct);
+
+        return Money.Create(balance, Currency).Value;
+    }
 }
