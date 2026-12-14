@@ -66,6 +66,12 @@ export const routes: Routes = [
     title: 'Payout setup',
     loadComponent: () => import('@pages/payout-refresh').then((m) => m.PayoutRefreshPage),
   },
+  // Keycloak redirects here after login (authConfig.callbackPath).
+  {
+    path: 'auth/callback',
+    title: 'Signing in',
+    loadComponent: () => import('@pages/auth-callback').then((m) => m.AuthCallbackPage),
+  },
   {
     path: '**',
     title: 'Page not found',

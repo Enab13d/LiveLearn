@@ -21,6 +21,7 @@
     "@angular/router": "^22.3.0",
     "@ng-icons/core": "^36.2.0",
     "@ng-icons/fluent-ui": "^36.2.0",
+    "openid-client": "^6.9.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
