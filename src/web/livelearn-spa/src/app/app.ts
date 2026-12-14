@@ -15,11 +15,12 @@ import {
   fluentLibraryFilled,
   fluentReceiptFilled,
 } from '@ng-icons/fluent-ui/filled';
+import { UserMenu } from '@features/auth';
 import { AppShell, NavItem } from '@widgets/app-shell';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, AppShell],
+  imports: [RouterOutlet, AppShell, UserMenu],
   viewProviders: [
     provideIcons({
       fluentLibrary,
@@ -36,6 +37,7 @@ import { AppShell, NavItem } from '@widgets/app-shell';
   ],
   template: `
     <app-shell [navItems]="navItems">
+      <app-user-menu appHeaderEnd />
       <router-outlet />
     </app-shell>
   `,

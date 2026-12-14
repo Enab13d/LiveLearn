@@ -1,0 +1,18 @@
+@use 'mixins';
+
+// compact density shrinks buttons to 36px
+.touch-target {
+  min-height: var(--app-touch-target);
+}
+
+.avatar {
+  width: var(--app-icon-size);
+  height: var(--app-icon-size);
+  border-radius: var(--app-radius-round);
+  object-fit: cover;
+}
+
+.name {
+  @include mixins.truncate;
+  max-width: var(--app-user-name-max-width);
+}

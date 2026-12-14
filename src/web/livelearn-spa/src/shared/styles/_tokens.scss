@@ -16,6 +16,7 @@ $font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica 
 
   --app-radius-sm: 2px;
   --app-radius-md: 4px;
+  --app-radius-round: 50%;
 
   --app-shadow-sm: 0 0.3px 0.9px rgb(0 0 0 / 11%), 0 1.6px 3.6px rgb(0 0 0 / 13%);
   --app-shadow-md: 0 0.6px 1.8px rgb(0 0 0 / 11%), 0 3.2px 7.2px rgb(0 0 0 / 13%);
@@ -33,4 +34,5 @@ $font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica 
   // Icon-only nav: one 44px touch target plus padding.
   --app-nav-rail-width: 56px;
   --app-content-max-width: 1440px;
+  --app-user-name-max-width: 160px;
 }

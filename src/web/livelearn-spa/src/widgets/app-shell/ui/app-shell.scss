@@ -17,6 +17,10 @@
   font: var(--mat-sys-title-medium);
 }
 
+.spacer {
+  flex: 1;
+}
+
 .nav {
   width: var(--app-nav-width);
   border-right: 1px solid var(--mat-sys-outline-variant);

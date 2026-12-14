@@ -12,6 +12,7 @@ import { NavItem } from '../model/nav-item';
 
 // Header + collapsible left nav + content. Mobile: overlay nav, closed by default. Tablet: icon
 // rail. Laptop and wider: full nav. The header button opens the overlay or toggles rail / full.
+// Content marked `appHeaderEnd` goes to the header's right end; everything else to the content area.
 @Component({
   selector: 'app-shell',
   imports: [

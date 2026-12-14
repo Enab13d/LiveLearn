@@ -1,5 +1,6 @@
 import { DOCUMENT, inject, Service } from '@angular/core';
 import { SessionService } from '@entities/session';
+import { UserStore } from '@entities/user';
 import { authConfig } from '@shared/config';
 import * as oidc from 'openid-client';
 
@@ -19,6 +20,7 @@ const refreshLeadMs = 30_000;
 @Service()
 export class AuthService {
   private readonly session = inject(SessionService);
+  private readonly user = inject(UserStore);
   private readonly location = inject(DOCUMENT).location;
   private configuration?: Promise<oidc.Configuration>;
   private refreshTimer?: ReturnType<typeof setTimeout>;
@@ -90,6 +92,7 @@ export class AuthService {
     }
     this.startSession(claims.sub, tokens, tokens.id_token, tokens.refresh_token);
     sessionStorage.setItem(signedInKey, 'true');
+    void this.user.load(); // once per sign-in, not per refresh; the store keeps its own error state
     return pending.returnUrl;
   }
 
@@ -154,6 +157,7 @@ export class AuthService {
     clearTimeout(this.refreshTimer);
     sessionStorage.removeItem(signedInKey);
     this.session.clear();
+    this.user.clear();
   }
 
   private config(): Promise<oidc.Configuration> {
