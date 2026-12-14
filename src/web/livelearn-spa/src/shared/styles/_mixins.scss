@@ -1,0 +1,28 @@
+@use 'sass:map';
+@use 'breakpoints';
+
+// Styles for the named breakpoint and wider (mobile-first).
+@mixin media-up($bp) {
+  @if not map.has-key(breakpoints.$breakpoints, $bp) {
+    @error 'Unknown breakpoint `#{$bp}`; expected one of #{map.keys(breakpoints.$breakpoints)}.';
+  }
+
+  @media (min-width: map.get(breakpoints.$breakpoints, $bp)) {
+    @content;
+  }
+}
+
+// Visible keyboard focus in the accent color.
+@mixin focus-ring {
+  &:focus-visible {
+    outline: var(--app-focus-ring-width) solid var(--mat-sys-primary);
+    outline-offset: var(--app-focus-ring-offset);
+  }
+}
+
+// One line, cut with an ellipsis.
+@mixin truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

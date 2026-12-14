@@ -1,0 +1,6 @@
+// Mobile-first breakpoints: each value is where the named range starts; below `tablet` is mobile.
+$breakpoints: (
+  tablet: 600px,
+  laptop: 1024px,
+  widescreen: 1440px,
+);

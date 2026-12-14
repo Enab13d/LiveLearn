@@ -1,0 +1,32 @@
+// Design tokens that Material's --mat-sys-* tokens don't cover. Colors and type sizes come from
+// --mat-sys-*; everything else is an --app-* custom property emitted once by `root`.
+
+// Compile-time value: mat.theme takes it as a Sass value. The accent #0078d4 is the seed of the
+// generated palette in app/styles/_theme-colors.scss.
+$font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif;
+
+@mixin root {
+  // Spacing: 4px grid.
+  --app-space-1: 4px;
+  --app-space-2: 8px;
+  --app-space-3: 12px;
+  --app-space-4: 16px;
+  --app-space-6: 24px;
+  --app-space-8: 32px;
+
+  --app-radius-sm: 2px;
+  --app-radius-md: 4px;
+
+  --app-shadow-sm: 0 0.3px 0.9px rgb(0 0 0 / 11%), 0 1.6px 3.6px rgb(0 0 0 / 13%);
+  --app-shadow-md: 0 0.6px 1.8px rgb(0 0 0 / 11%), 0 3.2px 7.2px rgb(0 0 0 / 13%);
+
+  --app-z-nav: 100;
+  --app-z-header: 200;
+  --app-z-overlay: 1000;
+
+  --app-focus-ring-width: 2px;
+  --app-focus-ring-offset: 2px;
+
+  --app-touch-target: 44px;
+  --app-content-max-width: 1440px;
+}

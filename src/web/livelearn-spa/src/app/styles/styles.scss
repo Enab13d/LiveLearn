@@ -1,0 +1,66 @@
+// Global styles: the Material theme, applied once (M3, Fluent look).
+@use '@angular/material' as mat;
+@use 'tokens';
+@use './theme-colors';
+
+html {
+  color-scheme: light;
+
+  @include tokens.root;
+  @include mat.theme(
+    (
+      color: (
+        primary: theme-colors.$primary-palette,
+        tertiary: theme-colors.$tertiary-palette,
+        theme-type: light,
+      ),
+      typography: (
+        plain-family: tokens.$font-family,
+        brand-family: tokens.$font-family,
+      ),
+      // Compact, but buttons and fields stay usable (instructions allow -1 / -2).
+      density: -1,
+    )
+  );
+
+  // Primary stays the palette's tone 40 (#0060ab, generated from the Fluent accent #0078d4):
+  // #0078d4 as text fails WCAG AA on M3's neutral surfaces (decided with the author).
+  // Fluent radii (2–4px) instead of M3's rounded shapes; corner-full stays round for toggles.
+  @include mat.theme-overrides(
+    (
+      corner-extra-small: var(--app-radius-sm),
+      corner-small: var(--app-radius-md),
+      corner-medium: var(--app-radius-md),
+      corner-large: var(--app-radius-md),
+      corner-extra-large: var(--app-radius-md),
+    )
+  );
+
+  // M3 buttons use corner-full (pill); Fluent buttons are square-ish.
+  @include mat.button-overrides(
+    (
+      filled-container-shape: var(--app-radius-md),
+      outlined-container-shape: var(--app-radius-md),
+      protected-container-shape: var(--app-radius-md),
+      text-container-shape: var(--app-radius-md),
+      tonal-container-shape: var(--app-radius-md),
+    )
+  );
+
+  // Material shows keyboard focus only as a faint state layer; draw a visible ring instead.
+  @include mat.strong-focus-indicators(
+    (
+      border-color: var(--mat-sys-primary),
+      border-width: var(--app-focus-ring-width),
+      border-radius: var(--app-radius-md),
+    )
+  );
+}
+
+body {
+  margin: 0;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  // M3 body-medium is 14px, the Fluent body size.
+  font: var(--mat-sys-body-medium);
+}
