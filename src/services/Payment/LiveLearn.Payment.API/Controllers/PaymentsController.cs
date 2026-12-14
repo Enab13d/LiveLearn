@@ -12,7 +12,7 @@ namespace LiveLearn.Payment.API.Controllers;
 
 [Authorize]
 [ApiController]
-[Route("payments")]
+[Route("api/[controller]")]
 public sealed class PaymentsController(ISender mediator) : ControllerBase
 {
     [HttpGet("orders/{orderId:guid}/checkout")]

@@ -126,18 +126,18 @@ brew install stripe/stripe-cli/stripe
 
 stripe login
 
-*Forward events* (nginx :80 → gateway `/payment/...` → Payment `/webhooks/stripe`; connected accounts'
-events go to `/webhooks/stripe-connect`, otherwise they'd reach the platform endpoint)
+*Forward events* (nginx :80 → gateway `/payment/...` → Payment `/api/webhooks/stripe`; connected accounts'
+events go to `/api/webhooks/stripe-connect`, otherwise they'd reach the platform endpoint)
 stripe listen \
   --events checkout.session.completed,checkout.session.expired,charge.dispute.created,refund.created,refund.updated,refund.failed,payout.paid,payout.failed \
-  --forward-to http://localhost/payment/webhooks/stripe \
-  --forward-connect-to http://localhost/payment/webhooks/stripe-connect
+  --forward-to http://localhost/payment/api/webhooks/stripe \
+  --forward-connect-to http://localhost/payment/api/webhooks/stripe-connect
 
 *Forward thin events* (payout onboarding, in a second terminal; the endpoint lands with US-PA04) — `stripe listen` sends snapshot and
 thin events to the same `--forward-to` URL, so the thin endpoint needs its own process:
 stripe listen \
   --events 'v2.core.account[requirements].updated,v2.core.account[configuration.recipient].capability_status_updated' \
-  --forward-to http://localhost/payment/webhooks/stripe-thin
+  --forward-to http://localhost/payment/api/webhooks/stripe-thin
 
 *Set the signing secret*
 `stripe listen` prints `Your webhook signing secret is whsec_...` — it stays the same for this
@@ -163,7 +163,7 @@ STRIPE_THIN_WEBHOOK_SECRET=whsec_... *(same value locally)*
   commission out, after each monthly payout run.
 - Trigger an event without paying: `stripe trigger checkout.session.completed`.
 - A permanent destination (Dashboard / Workbench) needs a public HTTPS URL, e.g.
-  `https://<ngrok-host>/payment/webhooks/stripe`, and has its own signing secret.
+  `https://<ngrok-host>/payment/api/webhooks/stripe`, and has its own signing secret.
 
 ## Public HTTPS origin (ngrok)
 Stripe's payout onboarding sends the tutor back to `return_url` / `refresh_url`, which must be HTTPS.

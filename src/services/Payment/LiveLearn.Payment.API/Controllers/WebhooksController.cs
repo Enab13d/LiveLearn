@@ -17,7 +17,7 @@ namespace LiveLearn.Payment.API.Controllers;
 // a failure returns 5xx and Stripe redelivers, so every command must be idempotent (D15).
 [Authorize]
 [ApiController]
-[Route("webhooks")]
+[Route("api/[controller]")]
 public sealed class WebhooksController(
     ISender mediator,
     StripeClient stripeClient,

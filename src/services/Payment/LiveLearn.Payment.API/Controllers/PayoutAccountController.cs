@@ -11,7 +11,7 @@ namespace LiveLearn.Payment.API.Controllers;
 // The caller's own payout account as a tutor; the tutor is always the token's sub (D3).
 [Authorize]
 [ApiController]
-[Route("payout-account")]
+[Route("api/payout-account")]
 public sealed class PayoutAccountController(ISender mediator) : ControllerBase
 {
     [HttpGet]
