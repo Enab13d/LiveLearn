@@ -1,4 +1,5 @@
 // Global styles: the Material theme, applied once (M3, Fluent look).
+@use '@angular/cdk';
 @use '@angular/material' as mat;
 @use 'tokens';
 @use './theme-colors';
@@ -56,6 +57,9 @@ html {
     )
   );
 }
+
+// .cdk-visually-hidden: text kept for screen readers only (e.g. nav labels in the icon rail).
+@include cdk.a11y-visually-hidden();
 
 body {
   margin: 0;

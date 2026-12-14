@@ -1,12 +1,17 @@
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { AppShell, NavItem } from '@widgets/app-shell';
 
 @Component({
-  imports: [RouterOutlet],
   selector: 'app-root',
-  styleUrl: './app.scss',
-  templateUrl: './app.html',
+  imports: [RouterOutlet, AppShell],
+  template: `
+    <app-shell [navItems]="navItems">
+      <router-outlet />
+    </app-shell>
+  `,
 })
 export class App {
-  protected readonly title = signal('livelearn-spa');
+  // Filled with the pages when the lazy routes are added (US-FE01 point 4).
+  protected readonly navItems: readonly NavItem[] = [];
 }

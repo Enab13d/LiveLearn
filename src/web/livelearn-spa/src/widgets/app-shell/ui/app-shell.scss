@@ -1,0 +1,40 @@
+@use 'mixins';
+
+:host {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100dvh;
+}
+
+.header {
+  gap: var(--app-space-2);
+  position: relative;
+  z-index: var(--app-z-header);
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.brand {
+  font: var(--mat-sys-title-medium);
+}
+
+.nav {
+  width: var(--app-nav-width);
+  border-right: 1px solid var(--mat-sys-outline-variant);
+}
+
+.nav.rail {
+  width: var(--app-nav-rail-width);
+}
+
+.content {
+  padding: var(--app-space-4);
+
+  @include mixins.media-up(laptop) {
+    padding: var(--app-space-6);
+  }
+
+  @include mixins.media-up(widescreen) {
+    max-width: var(--app-content-max-width);
+    margin-inline: auto;
+  }
+}
