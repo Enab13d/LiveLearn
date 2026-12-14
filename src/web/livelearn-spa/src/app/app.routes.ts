@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
+import { authGuard } from '@features/auth';
 
-// Every page is lazy-loaded. Guards come with US-FE02.
+// Every page is lazy-loaded. The catalog and course detail are public; every other page needs sign-in.
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'courses' },
   {
@@ -15,54 +16,64 @@ export const routes: Routes = [
   },
   {
     path: 'cart',
+    canMatch: [authGuard],
     title: 'Cart',
     loadComponent: () => import('@pages/cart').then((m) => m.CartPage),
   },
   // Stripe Checkout redirects here (Payment's Stripe:CheckoutSuccessUrl / CheckoutCancelUrl).
   {
     path: 'checkout/success',
+    canMatch: [authGuard],
     title: 'Payment received',
     loadComponent: () => import('@pages/checkout-success').then((m) => m.CheckoutSuccessPage),
   },
   { path: 'checkout/cancel', redirectTo: 'cart' },
   {
     path: 'orders',
+    canMatch: [authGuard],
     title: 'Orders',
     loadComponent: () => import('@pages/orders').then((m) => m.OrdersPage),
   },
   {
     path: 'learn/:courseId',
+    canMatch: [authGuard],
     title: 'Learn',
     loadComponent: () => import('@pages/learn').then((m) => m.LearnPage),
   },
   {
     path: 'live/:sessionId',
+    canMatch: [authGuard],
     title: 'Live session',
     loadComponent: () => import('@pages/live').then((m) => m.LivePage),
   },
   {
     path: 'certificates',
+    canMatch: [authGuard],
     title: 'Certificates',
     loadComponent: () => import('@pages/certificates').then((m) => m.CertificatesPage),
   },
   {
     path: 'author/dashboard',
+    canMatch: [authGuard],
     title: 'Dashboard',
     loadComponent: () => import('@pages/dashboard').then((m) => m.DashboardPage),
   },
   {
     path: 'author/courses/:courseId/live',
+    canMatch: [authGuard],
     title: 'Host a live session',
     loadComponent: () => import('@pages/host-live').then((m) => m.HostLivePage),
   },
   // Stripe payout onboarding redirects here (Payment's Stripe:PayoutOnboardingReturnUrl / RefreshUrl).
   {
     path: 'payouts/return',
+    canMatch: [authGuard],
     title: 'Payout setup',
     loadComponent: () => import('@pages/payout-return').then((m) => m.PayoutReturnPage),
   },
   {
     path: 'payouts/refresh',
+    canMatch: [authGuard],
     title: 'Payout setup',
     loadComponent: () => import('@pages/payout-refresh').then((m) => m.PayoutRefreshPage),
   },
