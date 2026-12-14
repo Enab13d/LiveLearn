@@ -1,5 +1,4 @@
-﻿using System.Net;
-using System.Reflection;
+﻿using System.Reflection;
 using System.Threading.RateLimiting;
 using LiveLearn.Gateway.Infrastructure.Authentication;
 using LiveLearn.Gateway.Infrastructure.Health;
@@ -84,10 +83,9 @@ try
     builder.Services.Configure<ForwardedHeadersOptions>(options =>
     {
         options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        // trust nginx whatever Docker network address it gets; the gateway publishes no ports, so nginx is the only way in
         options.KnownIPNetworks.Clear();
         options.KnownProxies.Clear();
-        options.KnownProxies.Add(IPAddress.Parse("172.20.0.1"));
-
     });
     builder.Services.AddRateLimiter(options =>
     {

@@ -241,6 +241,14 @@ services:
       - livelearn-private-network
       - livelearn-public-network
 
+  spa:
+    image: ${DOCKER_REGISTRY-}spa
+    build:
+      context: src/web/livelearn-spa
+    restart: unless-stopped
+    networks:
+      - livelearn-private-network
+
   nginx:
     image: nginx:1.30-alpine
     restart: unless-stopped
@@ -252,6 +260,7 @@ services:
       - ./src/infrastructure/nginx/certs:/etc/nginx/certs:ro
     depends_on:
       - gateway
+      - spa
     networks:
       - livelearn-public-network
       - livelearn-private-network
