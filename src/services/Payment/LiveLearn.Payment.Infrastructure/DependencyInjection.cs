@@ -124,6 +124,24 @@ public static class DependencyInjectionExtensions
                 .WithCronSchedule("0 30 0 * * ?", c => c
                     .InTimeZone(TimeZoneInfo.Utc)
                     .WithMisfireHandlingInstructionFireAndProceed()));
+
+            q.AddJob<StartPayoutRunJob>(j => j.WithIdentity(StartPayoutRunJob.Key));
+            q.AddTrigger(t => t
+                .ForJob(StartPayoutRunJob.Key)
+                .WithIdentity("start-payout-run-daily")
+                // Daily at 03:00 UTC, after the release; pays on the 1st, later days retry a failed run (D11).
+                .WithCronSchedule("0 0 3 * * ?", c => c
+                    .InTimeZone(TimeZoneInfo.Utc)
+                    .WithMisfireHandlingInstructionFireAndProceed()));
+
+            q.AddJob<ReconcileBalanceJob>(j => j.WithIdentity(ReconcileBalanceJob.Key));
+            q.AddTrigger(t => t
+                .ForJob(ReconcileBalanceJob.Key)
+                .WithIdentity("reconcile-balance-daily")
+                // Daily at 04:00 UTC, after the release and the monthly payout run (D8, D14).
+                .WithCronSchedule("0 0 4 * * ?", c => c
+                    .InTimeZone(TimeZoneInfo.Utc)
+                    .WithMisfireHandlingInstructionFireAndProceed()));
         });
         services.AddQuartzHostedService(o => o.WaitForJobsToComplete = true);
 
