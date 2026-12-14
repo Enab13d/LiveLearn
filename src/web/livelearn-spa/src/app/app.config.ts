@@ -15,7 +15,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideAppInitializer(() => inject(AuthService).restore()),
     provideRouter(routes),
-    provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
+    provideHttpClient( withInterceptors([authInterceptor])),
     provideNgIconsConfig({ size: 'var(--app-icon-size)' }),
   ],
 };

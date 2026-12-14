@@ -1,6 +1,7 @@
 ﻿using System.Reflection;
 using System.Threading.RateLimiting;
 using LiveLearn.Gateway.Infrastructure.Authentication;
+using LiveLearn.Gateway.Infrastructure.Cors;
 using LiveLearn.Gateway.Infrastructure.Health;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -104,6 +105,13 @@ try
         );
 
     });
+    var corsPolicyOptions = builder.Configuration.GetSection(nameof(CorsPolicyOptions)).Get<CorsPolicyOptions>()
+        ?? new CorsPolicyOptions();
+    builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
+        .WithOrigins(corsPolicyOptions.AllowedOrigins)
+        .AllowAnyHeader()
+        .AllowAnyMethod()));
+
     var jwtOptions = builder.Configuration.GetRequiredSection(nameof(JwtOptions)).Get<JwtOptions>()
            ?? throw new InvalidOperationException("JWT options not defined");
 
@@ -163,6 +171,7 @@ try
     }
     app.UseForwardedHeaders();
     app.UseHttpsRedirection();
+    app.UseCors();
     app.UseRateLimiter();
     app.UseAuthentication();
     app.UseAuthorization();
