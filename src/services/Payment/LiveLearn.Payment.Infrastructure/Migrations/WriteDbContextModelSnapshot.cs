@@ -828,6 +828,9 @@ namespace LiveLearn.Payment.Infrastructure.Migrations
                     b.Property<Guid>("OrderLineId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("PayoutRunItemId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("RefundWindowEndsAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -867,6 +870,8 @@ namespace LiveLearn.Payment.Infrastructure.Migrations
 
                     b.HasIndex("OrderLineId")
                         .IsUnique();
+
+                    b.HasIndex("PayoutRunItemId");
 
                     b.HasIndex("TutorId");
 
@@ -1123,6 +1128,93 @@ namespace LiveLearn.Payment.Infrastructure.Migrations
                     b.ToTable("payout_accounts", (string)null);
                 });
 
+            modelBuilder.Entity("LiveLearn.Payment.Domain.Entities.PayoutRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Period")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "PlatformPayoutAmount", "LiveLearn.Payment.Domain.Entities.PayoutRun.PlatformPayoutAmount#Money", b1 =>
+                        {
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("numeric(19,4)");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)");
+                        });
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Period")
+                        .IsUnique();
+
+                    b.ToTable("payout_runs", (string)null);
+                });
+
+            modelBuilder.Entity("LiveLearn.Payment.Domain.Entities.PayoutRunItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<Guid[]>("OrderLineIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
+                    b.Property<Guid>("PayoutRunId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("StripeTransferId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<Guid>("TutorId")
+                        .HasColumnType("uuid");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Amount", "LiveLearn.Payment.Domain.Entities.PayoutRunItem.Amount#Money", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("numeric(19,4)");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)");
+                        });
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PayoutRunId");
+
+                    b.ToTable("payout_run_items", (string)null);
+                });
+
             modelBuilder.Entity("MassTransit.EntityFrameworkCoreIntegration.InboxState", b =>
                 {
                     b.Property<long>("Id")
@@ -1364,6 +1456,15 @@ namespace LiveLearn.Payment.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("LiveLearn.Payment.Domain.Entities.PayoutRunItem", b =>
+                {
+                    b.HasOne("LiveLearn.Payment.Domain.Entities.PayoutRun", null)
+                        .WithMany("Items")
+                        .HasForeignKey("PayoutRunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("MassTransit.EntityFrameworkCoreIntegration.OutboxMessage", b =>
                 {
                     b.HasOne("MassTransit.EntityFrameworkCoreIntegration.OutboxState", null)
@@ -1400,6 +1501,11 @@ namespace LiveLearn.Payment.Infrastructure.Migrations
             modelBuilder.Entity("LiveLearn.Payment.Domain.Entities.OrderPayment", b =>
                 {
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("LiveLearn.Payment.Domain.Entities.PayoutRun", b =>
+                {
+                    b.Navigation("Items");
                 });
 #pragma warning restore 612, 618
         }
