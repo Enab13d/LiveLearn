@@ -30,3 +30,15 @@ ng-icon {
   padding-inline: var(--app-space-3) var(--app-space-1);
   color: var(--mat-sys-on-surface-variant);
 }
+
+// A price is typed, not stepped: hide the browser's spin buttons (type="number" stays for the
+// numeric value, the min check and the mobile keypad).
+.max-price input {
+  appearance: textfield;
+
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+}

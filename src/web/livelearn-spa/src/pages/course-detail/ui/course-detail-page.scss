@@ -1,0 +1,153 @@
+@use '@angular/material' as mat;
+@use 'mixins';
+
+:host {
+  display: block;
+}
+
+.course {
+  display: grid;
+  gap: var(--app-space-6);
+}
+
+// Thumbnail above the summary on mobile, beside it from tablet up.
+.hero {
+  display: grid;
+  gap: var(--app-space-4);
+
+  @include mixins.media-up(tablet) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: start;
+  }
+}
+
+.thumbnail {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--app-radius-md);
+}
+
+.placeholder {
+  display: grid;
+  place-items: center;
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.summary {
+  display: grid;
+  gap: var(--app-space-2);
+  align-content: start;
+}
+
+.category {
+  @include mixins.focus-ring;
+  // 44px touch target around the one-line label
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  justify-self: start;
+  font: var(--mat-sys-label-large);
+  color: var(--mat-sys-primary);
+}
+
+.title {
+  margin: 0;
+  font: var(--mat-sys-headline-small);
+}
+
+.price {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+}
+
+// authors write plain text; keep their line breaks
+.description {
+  margin: 0;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+  white-space: pre-line;
+}
+
+.outline {
+  display: grid;
+  gap: var(--app-space-3);
+}
+
+.outline-title {
+  margin: 0;
+  font: var(--mat-sys-title-large);
+}
+
+// Headers grow with section titles that wrap (their fixed height would clip them); the count keeps
+// its width so the title gets the rest of the row.
+mat-accordion {
+  @include mat.expansion-overrides(
+    (
+      header-collapsed-state-height: auto,
+      header-expanded-state-height: auto,
+    )
+  );
+}
+
+// no token covers the header's vertical padding, which the auto height above needs
+mat-expansion-panel-header {
+  padding-block: var(--app-space-3);
+}
+
+mat-panel-description {
+  flex-grow: 0;
+  white-space: nowrap;
+}
+
+.lectures {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lecture {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-3);
+  padding-block: var(--app-space-2);
+  font: var(--mat-sys-body-medium);
+
+  & + & {
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+}
+
+// flex: ng-icon is inline-block with its svg on the text baseline, which would sink it
+.lecture-icon {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.lecture-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.duration {
+  color: var(--mat-sys-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.message {
+  display: grid;
+  gap: var(--app-space-3);
+  justify-items: start;
+
+  p {
+    margin: 0;
+  }
+}

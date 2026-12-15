@@ -1,0 +1,108 @@
+<!-- always rendered, so screen readers announce loading; the error uses role="alert" -->
+<p class="cdk-visually-hidden" role="status">
+  {{ store.status() === 'loading' ? 'Loading course' : '' }}
+</p>
+
+@switch (store.status()) {
+  @case ('error') {
+    <div class="message" role="alert">
+      <p>We couldn't load this course.</p>
+      <button matButton="outlined" type="button" (click)="retry()">Try again</button>
+    </div>
+  }
+  @case ('loaded') {
+    @if (store.detail(); as course) {
+      <article class="course">
+        <header class="hero">
+          @if (course.thumbnailUrl; as thumbnailUrl) {
+            <img class="thumbnail" [src]="thumbnailUrl" alt="" />
+          } @else {
+            <div class="thumbnail placeholder">
+              <ng-icon name="fluentImage" aria-hidden="true" />
+            </div>
+          }
+          <div class="summary">
+            <a
+              class="category"
+              routerLink="/courses"
+              [queryParams]="{ category: course.categoryId }"
+            >
+              {{ course.categoryName }}
+            </a>
+            <h1 class="title">{{ course.title }}</h1>
+            <p class="price">
+              @if (course.price === 0) {
+                Free
+              } @else {
+                {{ course.price | currency: 'USD' }}
+              }
+            </p>
+            @if (course.description) {
+              <p class="description">{{ course.description }}</p>
+            }
+          </div>
+        </header>
+
+        <section class="outline" aria-labelledby="outline-heading">
+          <h2 id="outline-heading" class="outline-title">Course content</h2>
+          @if (course.sections.length === 0) {
+            <p class="empty">The outline isn't available yet.</p>
+          } @else {
+            <mat-accordion multi>
+              @for (section of course.sections; track section.id; let first = $first) {
+                <mat-expansion-panel [expanded]="first">
+                  <mat-expansion-panel-header>
+                    <mat-panel-title>{{ section.title }}</mat-panel-title>
+                    <mat-panel-description>
+                      {{ section.lectures.length }}
+                      {{ section.lectures.length === 1 ? 'lecture' : 'lectures' }}
+                      @if (totalSeconds(section); as total) {
+                        · {{ formatTotal(total) }}
+                      }
+                    </mat-panel-description>
+                  </mat-expansion-panel-header>
+
+                  @if (section.lectures.length === 0) {
+                    <p class="empty">No lectures yet.</p>
+                  } @else {
+                    <ul class="lectures">
+                      @for (lecture of section.lectures; track lecture.id) {
+                        <li class="lecture">
+                          <ng-icon
+                            class="lecture-icon"
+                            [name]="lecture.type === 'Video' ? 'fluentVideo' : 'fluentDocumentText'"
+                            aria-hidden="true"
+                          />
+                          <span class="lecture-title">
+                            {{ lecture.title }}
+                            <span class="cdk-visually-hidden"
+                              >({{ lecture.type === 'Video' ? 'video' : 'article' }})</span
+                            >
+                          </span>
+                          @if (lecture.durationInSeconds; as seconds) {
+                            <time class="duration" [attr.datetime]="toIsoDuration(seconds)">
+                              {{ formatClock(seconds) }}
+                            </time>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                </mat-expansion-panel>
+              }
+            </mat-accordion>
+          }
+        </section>
+      </article>
+    } @else {
+      <div class="message">
+        <h1 class="title">Course not found</h1>
+        <p>This course doesn't exist or isn't available.</p>
+        <a matButton="outlined" routerLink="/courses">Browse courses</a>
+      </div>
+    }
+  }
+  @default {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading course" />
+  }
+}
