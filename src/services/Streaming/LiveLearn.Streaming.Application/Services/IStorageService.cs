@@ -1,0 +1,12 @@
+﻿namespace LiveLearn.Streaming.Application.Services;
+
+
+// Raw keys are relative to the raw-videos bucket, HLS keys to the HLS bucket.
+public interface IStorageService
+{
+    Task<Stream> OpenRawVideoAsync(string objectKey, CancellationToken ct = default);
+
+    Task UploadHlsFileAsync(string objectKey, Stream content, string contentType, CancellationToken ct = default);
+
+    string GetHlsFileUrl(string objectKey, DateTimeOffset expiresAt);
+}
