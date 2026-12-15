@@ -14,10 +14,12 @@ internal sealed class GetLearningOutlineQueryHandler(ICourseAccess courseAccess,
 {
     public async Task<Result<CourseDetailDto>> Handle(GetLearningOutlineQuery request, CancellationToken ct)
     {
-        //this query assume that only enrolled user can see the course outline in specific revision regardless of the course status
+        // An enrolled student sees the revision they enrolled at, whatever the course status; the owner or an admin
+        // previews the whole current structure (archived items flagged), so they can check their own lectures.
         var access = await courseAccess.GetLearningAccessAsync(request.CourseId, ct);
         if (access is null) return Result<CourseDetailDto>.Failure(CourseErrors.NotFound);
-        if (access.Mode != CourseAccessMode.EnrolledRevision) return Result<CourseDetailDto>.Failure(CourseErrors.NotEnrolled);
+        if (access.Mode is not (CourseAccessMode.EnrolledRevision or CourseAccessMode.Full))
+            return Result<CourseDetailDto>.Failure(CourseErrors.NotEnrolled);
 
         var courseDetail = await dbContext.Courses
             .Where(c => c.Id == request.CourseId)
