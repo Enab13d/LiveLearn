@@ -31,7 +31,7 @@ public sealed class Video : AggregateRoot<Guid>
 
     public static Video Create(Guid videoId, Guid lectureId, Guid courseId, string rawObjectKey)
     {
-        return new Video()
+        var video = new Video()
         {
             Id = videoId,
             LectureId = lectureId,
@@ -39,6 +39,10 @@ public sealed class Video : AggregateRoot<Guid>
             RawObjectKey = rawObjectKey,
             Status = VideoStatus.Processing,
         };
+
+        video.RaiseDomainEvent(new VideoCreatedDomainEvent(videoId));
+
+        return video;
     }
 
     // Only from Processing; a repeated call is a no-op.

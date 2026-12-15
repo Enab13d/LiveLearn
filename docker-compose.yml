@@ -129,23 +129,41 @@ services:
     networks:
       - livelearn-private-network
 
-  # mongo:
-  #   image: mongo:8.0
-  #   restart: unless-stopped
-  #   environment:
-  #     MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
-  #     MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
-  #   volumes:
-  #     - mongo-data:/data/db
-  #     - mongo-configdb:/data/configdb
-  #   healthcheck:
-  #     test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping').ok", "--quiet"]
-  #     interval: 10s
-  #     timeout: 5s
-  #     retries: 5
-  #     start_period: 10s
-  #   networks:
-  #     - livelearn-private-network
+  # Single-node replica set: MassTransit's MongoDB outbox needs transactions. A replica set with auth needs an
+  # internal keyfile; it is regenerated on every start (one member, nothing to share it with).
+  # 8.0.30+: older 8.0 images refuse to start on kernels >= 6.19 (SERVER-121912); 8.0.30 allows 7.0.14+ (SERVER-125742).
+  mongo:
+    image: mongo:8.0.40
+    restart: unless-stopped
+    entrypoint:
+      - bash
+      - -c
+      - |
+        head -c 756 /dev/urandom | base64 > /data/keyfile
+        chmod 400 /data/keyfile && chown mongodb:mongodb /data/keyfile
+        exec docker-entrypoint.sh mongod --replSet rs0 --bind_ip_all --keyFile /data/keyfile
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
+    volumes:
+      - mongo-data:/data/db
+      - mongo-configdb:/data/configdb
+    # Initiates the replica set on the first check; healthy once this node is primary.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >
+          mongosh -u "$${MONGO_INITDB_ROOT_USERNAME}" -p "$${MONGO_INITDB_ROOT_PASSWORD}" --quiet --eval
+          "try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }) }; db.hello().isWritablePrimary"
+          | grep -q true
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+    ports:
+      - "27017:27017"
+    networks:
+      - livelearn-private-network
 
   redis:
     image: redis:7-alpine
@@ -267,8 +285,8 @@ services:
 
 volumes:
   pgdata:
-  # mongo-data:
-  # mongo-configdb:
+  mongo-data:
+  mongo-configdb:
   redis-data:
   rabbitmq-data:
   minio-data:
