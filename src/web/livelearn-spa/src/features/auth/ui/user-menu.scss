@@ -5,6 +5,15 @@
   min-height: var(--app-touch-target);
 }
 
+// Material spaces only mat-icon in its icon slots; ng-icon and the avatar get the same tokens. flex:
+// ng-icon is inline-block with its svg on the text baseline, which would leave a gap and sink it.
+.button-icon {
+  display: flex;
+  flex-shrink: 0;
+  margin-inline: var(--mat-button-text-icon-offset, calc(-1 * var(--app-space-1)))
+    var(--mat-button-text-icon-spacing, var(--app-space-2));
+}
+
 .avatar {
   width: var(--app-icon-size);
   height: var(--app-icon-size);
@@ -15,4 +24,11 @@
 .name {
   @include mixins.truncate;
   max-width: var(--app-user-name-max-width);
+}
+
+.menu-icon {
+  display: flex;
+  flex-shrink: 0;
+  margin-inline-end: var(--mat-menu-item-spacing, var(--app-space-3));
+  color: var(--mat-menu-item-icon-color, var(--mat-sys-on-surface-variant));
 }

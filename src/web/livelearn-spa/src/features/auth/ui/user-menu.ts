@@ -16,16 +16,17 @@ import { AuthService } from '../model/auth.service';
   template: `
     @if (isAuthenticated()) {
       <button matButton class="touch-target" type="button" [matMenuTriggerFor]="menu">
+        <!-- matButtonIcon / matMenuItemIcon: Material's icon slots, centred beside the label -->
         @if (user()?.avatarUrl; as avatarUrl) {
-          <img class="avatar" [src]="avatarUrl" alt="" />
+          <img matButtonIcon class="button-icon avatar" [src]="avatarUrl" alt="" />
         } @else {
-          <ng-icon name="fluentPersonCircle" aria-hidden="true" />
+          <ng-icon matButtonIcon class="button-icon" name="fluentPersonCircle" aria-hidden="true" />
         }
         <span class="name">{{ displayName() }}</span>
       </button>
       <mat-menu #menu="matMenu" xPosition="before">
         <button mat-menu-item type="button" (click)="signOut()">
-          <ng-icon name="fluentSignOut" aria-hidden="true" />
+          <ng-icon matMenuItemIcon class="menu-icon" name="fluentSignOut" aria-hidden="true" />
           <span>Sign out</span>
         </button>
       </mat-menu>
