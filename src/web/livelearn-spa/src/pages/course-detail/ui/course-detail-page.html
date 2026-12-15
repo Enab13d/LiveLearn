@@ -30,13 +30,7 @@
               {{ course.categoryName }}
             </a>
             <h1 class="title">{{ course.title }}</h1>
-            <p class="price">
-              @if (course.price === 0) {
-                Free
-              } @else {
-                {{ course.price | currency: 'USD' }}
-              }
-            </p>
+            <p class="price">{{ course.price | coursePrice }}</p>
             @if (course.description) {
               <p class="description">{{ course.description }}</p>
             }

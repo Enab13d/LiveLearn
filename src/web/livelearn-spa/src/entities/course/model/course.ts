@@ -98,6 +98,24 @@ export interface CatalogFilter {
   maxPrice?: number;
 }
 
+export type CourseStatus = 'Draft' | 'Published' | 'Archived';
+
+// One of the signed-in author's own courses, in any status.
+export interface AuthoredCourse {
+  id: string;
+  title: string;
+  // USD; 0 is a free course
+  price: number;
+  status: CourseStatus;
+}
+
+export interface AuthoredCoursePage {
+  courses: readonly AuthoredCourse[];
+  pageNumber: number;
+  pageSize: number;
+  totalCount: number;
+}
+
 export interface CatalogPage {
   courses: readonly CatalogCourse[];
   pageNumber: number;

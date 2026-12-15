@@ -7,6 +7,7 @@ import {
   CatalogItemDto,
   CategoryDto,
   CourseDetailDto,
+  CourseDto,
   LectureContentDto,
   PagedResultDto,
 } from './course.dto';
@@ -30,6 +31,12 @@ export class CourseApi {
     if (filter.maxPrice) params = params.set('maxPrice', filter.maxPrice);
 
     return this.http.get<PagedResultDto<CatalogItemDto>>(`${catalogUrl}/courses`, { params });
+  }
+
+  /** The signed-in author's courses in any status, ordered by title. */
+  getMine(pageNumber: number, pageSize: number): Observable<PagedResultDto<CourseDto>> {
+    const params = new HttpParams().set('pageNumber', pageNumber).set('pageSize', pageSize);
+    return this.http.get<PagedResultDto<CourseDto>>(`${catalogUrl}/courses/mine`, { params });
   }
 
   getById(id: string): Observable<CourseDetailDto> {

@@ -1,4 +1,3 @@
-import { CurrencyPipe } from '@angular/common';
 import { Component, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
@@ -15,7 +14,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { fluentDocumentText, fluentImage, fluentVideo } from '@ng-icons/fluent-ui';
 import { map } from 'rxjs';
-import { CourseSection, CourseStore } from '@entities/course';
+import { CoursePricePipe, CourseSection, CourseStore } from '@entities/course';
 import { formatClock, formatTotal, toIsoDuration } from '../lib/format-duration';
 
 // Public course page: hero (thumbnail, title, category, price, description) and the outline as an
@@ -24,7 +23,7 @@ import { formatClock, formatTotal, toIsoDuration } from '../lib/format-duration'
 @Component({
   selector: 'app-course-detail-page',
   imports: [
-    CurrencyPipe,
+    CoursePricePipe,
     MatAccordion,
     MatButton,
     MatExpansionPanel,

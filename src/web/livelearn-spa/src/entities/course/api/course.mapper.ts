@@ -1,4 +1,5 @@
 import {
+  AuthoredCoursePage,
   CatalogPage,
   Category,
   CourseDetail,
@@ -11,6 +12,7 @@ import {
   CatalogItemDto,
   CategoryDto,
   CourseDetailDto,
+  CourseDto,
   LectureContentDto,
   LectureDto,
   PagedResultDto,
@@ -26,6 +28,20 @@ export function toCatalogPage(dto: PagedResultDto<CatalogItemDto>): CatalogPage 
       title: item.title,
       thumbnailUrl: item.thumbnailUrl || null,
       price: item.price,
+    })),
+    pageNumber: dto.currentPage,
+    pageSize: dto.pageSize,
+    totalCount: dto.totalCount,
+  };
+}
+
+export function toAuthoredCoursePage(dto: PagedResultDto<CourseDto>): AuthoredCoursePage {
+  return {
+    courses: dto.items.map((item) => ({
+      id: item.id,
+      title: item.title,
+      price: item.price,
+      status: item.status,
     })),
     pageNumber: dto.currentPage,
     pageSize: dto.pageSize,

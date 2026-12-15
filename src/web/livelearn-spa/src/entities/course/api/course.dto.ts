@@ -8,6 +8,18 @@ export interface CatalogItemDto {
   price: number;
 }
 
+// A course as its owner sees it (`GET courses/mine`), any status.
+export interface CourseDto {
+  id: string;
+  tutorId: string;
+  categoryId: string;
+  title: string;
+  description: string;
+  thumbnailUrl: string;
+  price: number;
+  status: 'Draft' | 'Published' | 'Archived';
+}
+
 export interface PagedResultDto<T> {
   items: T[];
   currentPage: number;
