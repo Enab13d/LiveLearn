@@ -1,6 +1,7 @@
 ﻿using LiveLearn.BuildingBlocks;
 using LiveLearn.Catalog.Application.Dto;
 using LiveLearn.Catalog.Application.Queries;
+using LiveLearn.Catalog.Domain.Enums;
 using LiveLearn.Catalog.Infrastructure.Contexts;
 using Microsoft.EntityFrameworkCore;
 using NpgsqlTypes;
@@ -25,7 +26,8 @@ internal sealed class GetCatalogQueryHandler(ReadDbContext dbContext, ICacheServ
 
     private async ValueTask<PagedResult<CatalogItemDto>> QueryAsync(GetCatalogQuery request, CancellationToken ct)
     {
-        var query = dbContext.Courses.AsQueryable();
+        // the public catalog lists only published courses; drafts and archived ones stay hidden
+        var query = dbContext.Courses.Where(e => e.Status == nameof(CourseStatus.Published));
 
         if (request.CategoryId is not null)
             query = query.Where(e => e.CategoryId == request.CategoryId);
