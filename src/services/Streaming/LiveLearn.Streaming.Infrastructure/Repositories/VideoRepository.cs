@@ -1,5 +1,6 @@
 ﻿using LiveLearn.Streaming.Application.Repositories;
 using LiveLearn.Streaming.Domain.Entities;
+using LiveLearn.Streaming.Domain.Enums;
 using MassTransit.MongoDbIntegration;
 using MediatR;
 using MongoDB.Driver;
@@ -17,6 +18,11 @@ internal sealed class VideoRepository(IMongoCollection<Video> collection, MongoD
     public async Task<Video?> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
         return await collection.Find(v => v.Id == id).FirstOrDefaultAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<Guid>> GetProcessingIdsAsync(CancellationToken ct = default)
+    {
+        return await collection.Find(v => v.Status == VideoStatus.Processing).Project(v => v.Id).ToListAsync(ct);
     }
 
     public Task AddAsync(Video video, CancellationToken ct = default)

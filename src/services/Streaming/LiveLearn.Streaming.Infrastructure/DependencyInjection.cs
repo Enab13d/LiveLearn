@@ -10,6 +10,7 @@ using LiveLearn.Streaming.Infrastructure.Messaging.Consumers;
 using LiveLearn.Streaming.Infrastructure.Persistence;
 using LiveLearn.Streaming.Infrastructure.Repositories;
 using LiveLearn.Streaming.Infrastructure.Services;
+using LiveLearn.Streaming.Infrastructure.Transcoding;
 using MassTransit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -73,6 +74,10 @@ public static class DependencyInjectionExtensions
         services.AddSingleton<IAmazonS3>(_ => CreateS3Client(storageOptions.ServiceUrl));
         services.AddKeyedSingleton<IAmazonS3>(MinioStorageService.PublicClientKey, (_, _) => CreateS3Client(storageOptions.PublicServiceUrl));
         services.AddSingleton<IStorageService, MinioStorageService>();
+
+        services.AddSingleton<ITranscodeQueue, InMemoryTranscodeQueue>();
+        services.AddSingleton<FfmpegTranscoder>();
+        services.AddHostedService<TranscodingWorker>();
 
         services.AddOptions<WatchTicketOptions>()
             .Bind(configuration.GetRequiredSection(WatchTicketOptions.SectionName))

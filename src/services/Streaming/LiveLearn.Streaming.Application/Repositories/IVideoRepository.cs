@@ -8,6 +8,9 @@ public interface IVideoRepository
 {
     Task<Video?> GetByIdAsync(Guid id, CancellationToken ct = default);
 
+    // Used on startup: the in-memory transcode queue loses its jobs on restart.
+    Task<IReadOnlyList<Guid>> GetProcessingIdsAsync(CancellationToken ct = default);
+
     Task AddAsync(Video video, CancellationToken ct = default);
 
     Task UpdateAsync(Video video, CancellationToken ct = default);
