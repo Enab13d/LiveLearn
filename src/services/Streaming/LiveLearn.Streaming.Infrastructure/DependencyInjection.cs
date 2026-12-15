@@ -1,4 +1,5 @@
-﻿using Amazon.Runtime;
+﻿using System.Security.Cryptography;
+using Amazon.Runtime;
 using Amazon.S3;
 using LiveLearn.BuildingBlocks;
 using LiveLearn.Streaming.Application.Repositories;
@@ -12,6 +13,7 @@ using LiveLearn.Streaming.Infrastructure.Repositories;
 using LiveLearn.Streaming.Infrastructure.Services;
 using LiveLearn.Streaming.Infrastructure.Transcoding;
 using MassTransit;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MongoDB.Driver;
@@ -23,9 +25,33 @@ public static class DependencyInjectionExtensions
 {
     private const string VideosCollectionName = "videos";
 
-    public static IServiceCollection AddStreamingInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddStreamingInfrastructure(this IServiceCollection services, IConfiguration configuration, bool isDevelopment)
     {
         services.AddSingleton(TimeProvider.System);
+
+        services.Configure<JwtOptions>(configuration.GetSection(nameof(JwtOptions)));
+        var jwtOptions = configuration.GetRequiredSection(nameof(JwtOptions)).Get<JwtOptions>()
+            ?? throw new InvalidOperationException("JWT options not defined");
+
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+        .AddJwtBearer(options =>
+        {
+            options.Authority = jwtOptions.Authority;
+            options.MetadataAddress = jwtOptions.MetadataAddress ?? throw new InvalidOperationException("Metadata address not specified");
+            options.MapInboundClaims = false;
+            options.RequireHttpsMetadata = !isDevelopment;
+            options.TokenValidationParameters = new()
+            {
+                RoleClaimType = "role",
+                ValidateIssuer = true,
+                ValidateAudience = true,
+                ValidateLifetime = true,
+                ValidateIssuerSigningKey = true,
+                ValidIssuer = jwtOptions.ValidIssuer,
+                ValidAudience = jwtOptions.ValidAudience,
+            };
+        });
+        services.AddAuthorization();
 
         var mongoDbOptions = configuration.GetRequiredSection(MongoDbOptions.SectionName).Get<MongoDbOptions>()
             ?? throw new InvalidOperationException("MongoDb options not defined");
@@ -66,7 +92,13 @@ public static class DependencyInjectionExtensions
 
         services.AddScoped<IVideoRepository, VideoRepository>();
 
-        services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
+        services.AddOptions<StorageOptions>()
+            .Bind(configuration.GetRequiredSection(StorageOptions.SectionName))
+            .Validate(o => IsAbsoluteUrl(o.ServiceUrl) && IsAbsoluteUrl(o.PublicServiceUrl),
+                "Storage:ServiceUrl and Storage:PublicServiceUrl must be absolute URLs")
+            .Validate(o => !string.IsNullOrWhiteSpace(o.RawVideosBucket) && !string.IsNullOrWhiteSpace(o.HlsBucket),
+                "Storage buckets are not configured")
+            .ValidateOnStart();
         var storageOptions = configuration.GetRequiredSection(StorageOptions.SectionName).Get<StorageOptions>()
             ?? throw new InvalidOperationException("StorageOptions options not defined");
 
@@ -81,13 +113,34 @@ public static class DependencyInjectionExtensions
 
         services.AddOptions<WatchTicketOptions>()
             .Bind(configuration.GetRequiredSection(WatchTicketOptions.SectionName))
-            .Validate(o => !string.IsNullOrWhiteSpace(o.PublicKey), "WatchTicket:PublicKey is not configured")
+            .Validate(o => IsEcPublicKey(o.PublicKey), "WatchTicket:PublicKey is not a base64 SubjectPublicKeyInfo EC key")
             .ValidateOnStart();
         services.AddSingleton<IWatchTicketValidator, JwtWatchTicketValidator>();
 
         services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(DependencyInjectionExtensions).Assembly));
 
+        // RabbitMQ is covered by MassTransit's own bus health check, registered by AddMassTransit.
+        services.AddHealthChecks()
+            .AddMongoDb(sp => sp.GetRequiredService<IMongoClient>());
+
         return services;
+    }
+
+    private static bool IsAbsoluteUrl(string url) => Uri.TryCreate(url, UriKind.Absolute, out _);
+
+    // A malformed key would otherwise only fail on the first stream-url request.
+    private static bool IsEcPublicKey(string publicKey)
+    {
+        try
+        {
+            using var key = ECDsa.Create();
+            key.ImportSubjectPublicKeyInfo(Convert.FromBase64String(publicKey), out _);
+            return true;
+        }
+        catch (Exception ex) when (ex is FormatException or CryptographicException)
+        {
+            return false;
+        }
     }
 
     private static AmazonS3Client CreateS3Client(string serviceUrl) => new(new AmazonS3Config
