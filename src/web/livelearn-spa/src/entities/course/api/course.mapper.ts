@@ -1,8 +1,17 @@
-import { CatalogPage, Category, CourseDetail, CourseSection, Lecture } from '../model/course';
+import {
+  CatalogPage,
+  Category,
+  CourseDetail,
+  CourseSection,
+  Lecture,
+  LearningOutline,
+  LectureContent,
+} from '../model/course';
 import {
   CatalogItemDto,
   CategoryDto,
   CourseDetailDto,
+  LectureContentDto,
   LectureDto,
   PagedResultDto,
   SectionDto,
@@ -38,6 +47,41 @@ export function toCourseDetail(dto: CourseDetailDto): CourseDetail {
       .filter((section) => !section.isArchived)
       .sort((a, b) => a.order - b.order)
       .map(toSection),
+  };
+}
+
+// No archived filter here, unlike toCourseDetail: for a student Catalog returns exactly the enrolled
+// revision, which can include items archived since (flagged), and those stay part of the course.
+export function toLearningOutline(dto: CourseDetailDto): LearningOutline {
+  return {
+    id: dto.id,
+    title: dto.title,
+    sections: [...dto.sections]
+      .sort((a, b) => a.order - b.order)
+      .map((section) => ({
+        id: section.id,
+        title: section.title,
+        isArchived: section.isArchived,
+        lectures: [...section.lectures]
+          .sort((a, b) => a.order - b.order)
+          .map((lecture) => ({ ...toLecture(lecture), isArchived: lecture.isArchived })),
+        tasks: section.sectionTasks.map((task) => ({
+          id: task.taskId,
+          type: task.taskType,
+          isArchived: task.isArchived,
+        })),
+      })),
+  };
+}
+
+export function toLectureContent(dto: LectureContentDto): LectureContent {
+  return {
+    id: dto.id,
+    title: dto.title,
+    description: dto.description,
+    type: dto.type,
+    durationInSeconds: dto.durationInSeconds,
+    hasVideo: dto.videoId !== null,
   };
 }
 

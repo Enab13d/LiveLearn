@@ -37,6 +37,53 @@ export interface Lecture {
   durationInSeconds: number | null;
 }
 
+// A course as its learner (or its owner, as a preview) works through it. Catalog already picks what
+// the user may see: for a student that includes items archived after they enrolled, so `isArchived`
+// is only meaningful in the owner's preview.
+export interface LearningOutline {
+  id: string;
+  title: string;
+  // in display order
+  sections: readonly LearningSection[];
+}
+
+export interface LearningSection {
+  id: string;
+  title: string;
+  isArchived: boolean;
+  lectures: readonly LearningLecture[];
+  // tasks have no order of their own, they follow the section's lectures
+  tasks: readonly SectionTask[];
+}
+
+export interface LearningLecture extends Lecture {
+  isArchived: boolean;
+}
+
+// Tasks carry no title in Catalog; Assessment owns their content.
+export interface SectionTask {
+  id: string;
+  type: 'Quiz' | 'Homework';
+  isArchived: boolean;
+}
+
+export interface LectureRef {
+  courseId: string;
+  sectionId: string;
+  lectureId: string;
+}
+
+export interface LectureContent {
+  id: string;
+  title: string;
+  // the article body for articles, a summary for videos
+  description: string;
+  type: 'Video' | 'Article';
+  durationInSeconds: number | null;
+  // false for a video lecture whose owner hasn't requested an upload yet
+  hasVideo: boolean;
+}
+
 export interface Category {
   id: string;
   name: string;

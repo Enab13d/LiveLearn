@@ -24,11 +24,20 @@ export interface LectureDto {
   isArchived: boolean;
 }
 
+export interface SectionTaskDto {
+  sectionId: string;
+  courseId: string;
+  taskId: string;
+  taskType: 'Quiz' | 'Homework';
+  isArchived: boolean;
+}
+
 export interface SectionDto {
   id: string;
   title: string;
   order: number;
   lectures: LectureDto[];
+  sectionTasks: SectionTaskDto[];
   isArchived: boolean;
 }
 
@@ -42,6 +51,17 @@ export interface CourseDetailDto {
   thumbnailUrl: string;
   price: number;
   sections: SectionDto[];
+}
+
+export interface LectureContentDto {
+  id: string;
+  title: string;
+  description: string;
+  type: 'Video' | 'Article';
+  order: number;
+  durationInSeconds: number | null;
+  // null until the owner has requested an upload
+  videoId: string | null;
 }
 
 export interface CategoryDto {

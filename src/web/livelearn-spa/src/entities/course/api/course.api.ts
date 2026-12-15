@@ -2,8 +2,14 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { environment } from '@shared/config';
 import { Observable } from 'rxjs';
-import { CatalogFilter } from '../model/course';
-import { CatalogItemDto, CategoryDto, CourseDetailDto, PagedResultDto } from './course.dto';
+import { CatalogFilter, LectureRef } from '../model/course';
+import {
+  CatalogItemDto,
+  CategoryDto,
+  CourseDetailDto,
+  LectureContentDto,
+  PagedResultDto,
+} from './course.dto';
 
 const catalogUrl = `${environment.gatewayUrl}/catalog/api`;
 
@@ -28,6 +34,17 @@ export class CourseApi {
 
   getById(id: string): Observable<CourseDetailDto> {
     return this.http.get<CourseDetailDto>(`${catalogUrl}/courses/${id}`);
+  }
+
+  /** Structure at the learner's enrolled revision; the owner or an admin gets the current one. */
+  getLearningOutline(courseId: string): Observable<CourseDetailDto> {
+    return this.http.get<CourseDetailDto>(`${catalogUrl}/courses/${courseId}/outline`);
+  }
+
+  getLectureContent({ courseId, sectionId, lectureId }: LectureRef): Observable<LectureContentDto> {
+    return this.http.get<LectureContentDto>(
+      `${catalogUrl}/courses/${courseId}/sections/${sectionId}/lectures/${lectureId}/content`,
+    );
   }
 
   getCategories(): Observable<CategoryDto[]> {
