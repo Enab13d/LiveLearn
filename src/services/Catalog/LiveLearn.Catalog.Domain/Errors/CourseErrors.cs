@@ -20,5 +20,9 @@ public static class CourseErrors
 
     public static readonly Error NoActiveContent = Error.Conflict("Course.NoActiveContent", "Course must have at least one active lecture or task to be published");
 
+    public static readonly Error ThumbnailNotUploaded = Error.Validation("Course.ThumbnailNotUploaded", "No thumbnail was uploaded for this course under the given key");
+
+    public static readonly Error ThumbnailInvalid = Error.Validation("Course.ThumbnailInvalid", "The thumbnail must be a JPEG, PNG or WebP image of at most 5 MB");
+
     public static readonly Error LastActiveItem = Error.Conflict("Course.LastActiveItem", "A published course must keep at least one active lecture or task");
 }

@@ -14,8 +14,12 @@ echo "Creating buckets..."
 /usr/bin/mc mb localminio/certificates --ignore-existing
 /usr/bin/mc mb localminio/media --ignore-existing
 
-# Optional: Make a bucket public for downloads/assets if required
-# /usr/bin/mc anonymous set download localminio/videos-raw
+# Course thumbnails are shown on public catalog pages: anonymous read of that folder only
+/usr/bin/mc anonymous set download localminio/media/course-thumbnails
+# Thumbnail uploads are private until Catalog checks and copies them; drop leftovers after a day.
+# Replacing the bucket's rules keeps reruns from adding duplicates (the mc image has no grep).
+/usr/bin/mc ilm rule rm --all --force localminio/media >/dev/null 2>&1
+/usr/bin/mc ilm rule add --expire-days 1 --prefix "thumbnail-uploads/" localminio/media
 
 echo "MinIO initialization complete!"
 exit 0
