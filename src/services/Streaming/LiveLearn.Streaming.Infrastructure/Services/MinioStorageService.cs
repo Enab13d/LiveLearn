@@ -1,3 +1,4 @@
+using System.Net;
 using Amazon.S3;
 using Amazon.S3.Model;
 using LiveLearn.Streaming.Application.Services;
@@ -34,6 +35,20 @@ internal sealed class MinioStorageService(
             AutoCloseStream = false,
         };
         await s3Client.PutObjectAsync(request, ct);
+    }
+
+    public async Task<string?> ReadHlsTextFileAsync(string objectKey, CancellationToken ct = default)
+    {
+        try
+        {
+            using var response = await s3Client.GetObjectAsync(options.Value.HlsBucket, objectKey, ct);
+            using var reader = new StreamReader(response.ResponseStream);
+            return await reader.ReadToEndAsync(ct);
+        }
+        catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
     }
 
     public string GetHlsFileUrl(string objectKey, DateTimeOffset expiresAt)

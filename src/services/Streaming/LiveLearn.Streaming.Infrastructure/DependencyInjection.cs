@@ -117,6 +117,13 @@ public static class DependencyInjectionExtensions
             .ValidateOnStart();
         services.AddSingleton<IWatchTicketValidator, JwtWatchTicketValidator>();
 
+        services.AddOptions<PlaybackOptions>()
+            .Bind(configuration.GetRequiredSection(PlaybackOptions.SectionName))
+            .Validate(o => Uri.TryCreate(o.PlaylistBaseUrl, UriKind.RelativeOrAbsolute, out _)
+                    && o.PlaylistBaseUrl.Length > 0 && !o.PlaylistBaseUrl.EndsWith('/'),
+                "Playback:PlaylistBaseUrl must be a URL without a trailing slash")
+            .ValidateOnStart();
+
         services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(DependencyInjectionExtensions).Assembly));
 
         // RabbitMQ is covered by MassTransit's own bus health check, registered by AddMassTransit.

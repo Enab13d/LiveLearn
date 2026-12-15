@@ -39,6 +39,7 @@ try
             .Enrich.FromLogContext()
             // LoggingBehavior logs every request's properties; the watch ticket is a credential.
             .Destructure.ByTransforming<GetStreamUrlQuery>(q => new { q.VideoId, WatchTicket = "***" })
+            .Destructure.ByTransforming<GetPlaylistQuery>(q => new { q.VideoId, q.Rendition, WatchTicket = "***" })
             .Enrich.WithProperty("Service", builder.Environment.ApplicationName)
             .WriteTo.OpenTelemetry(options =>
             {

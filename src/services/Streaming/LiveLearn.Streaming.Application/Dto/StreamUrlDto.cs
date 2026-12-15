@@ -1,5 +1,5 @@
 ﻿namespace LiveLearn.Streaming.Application.Dto;
 
 
-// Presigned GET URL for the master playlist; it expires no later than the watch ticket.
+// URL of the master playlist; it works until ExpiresAt (the ticket's expiry plus the video's duration).
 public sealed record StreamUrlDto(string Url, DateTimeOffset ExpiresAt);

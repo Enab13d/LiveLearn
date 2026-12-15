@@ -8,5 +8,8 @@ public interface IStorageService
 
     Task UploadHlsFileAsync(string objectKey, Stream content, string contentType, CancellationToken ct = default);
 
+    // Null when the object does not exist.
+    Task<string?> ReadHlsTextFileAsync(string objectKey, CancellationToken ct = default);
+
     string GetHlsFileUrl(string objectKey, DateTimeOffset expiresAt);
 }

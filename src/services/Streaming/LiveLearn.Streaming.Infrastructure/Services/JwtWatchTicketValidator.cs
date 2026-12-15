@@ -26,8 +26,8 @@ internal sealed class JwtWatchTicketValidator : IWatchTicketValidator, IDisposab
             ValidAudience = options.Value.Audience,
             IssuerSigningKey = new ECDsaSecurityKey(_key),
             ValidAlgorithms = [SecurityAlgorithms.EcdsaSha256],
-            // The ticket lives only minutes; without skew an expired ticket never gets a (dead) stream URL.
-            ClockSkew = TimeSpan.Zero,
+            // The handlers check expiry against their own deadlines (see IWatchTicketValidator).
+            ValidateLifetime = false,
         };
     }
 
@@ -36,6 +36,10 @@ internal sealed class JwtWatchTicketValidator : IWatchTicketValidator, IDisposab
         try
         {
             var principal = _tokenHandler.ValidateToken(ticket, _validationParameters, out var token);
+
+            // With lifetime validation off, a ticket without "exp" would otherwise never expire.
+            if (token.ValidTo == DateTime.MinValue)
+                return null;
 
             if (!Guid.TryParse(principal.FindFirst("videoId")?.Value, out var ticketVideoId) || ticketVideoId != videoId)
                 return null;

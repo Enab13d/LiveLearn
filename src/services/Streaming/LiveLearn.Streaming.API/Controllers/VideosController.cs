@@ -21,4 +21,22 @@ public sealed class VideosController(ISender mediator) : ControllerBase
 
         return result.IsSuccess ? Ok(result.Value) : this.ToProblemResult(result.Errors);
     }
+
+    // hls.js requests playlists by plain URL without the bearer token, so the watch ticket is the credential here.
+    [AllowAnonymous]
+    [HttpGet("{id:guid}/hls/master.m3u8")]
+    public Task<IActionResult> GetMasterPlaylist(Guid id, [FromQuery] string ticket, CancellationToken ct) =>
+        GetPlaylist(new GetPlaylistQuery(id, null, ticket), ct);
+
+    [AllowAnonymous]
+    [HttpGet("{id:guid}/hls/{rendition}/index.m3u8")]
+    public Task<IActionResult> GetRenditionPlaylist(Guid id, string rendition, [FromQuery] string ticket, CancellationToken ct) =>
+        GetPlaylist(new GetPlaylistQuery(id, rendition, ticket), ct);
+
+    private async Task<IActionResult> GetPlaylist(GetPlaylistQuery query, CancellationToken ct)
+    {
+        var result = await mediator.Send(query, ct);
+
+        return result.IsSuccess ? Content(result.Value, "application/vnd.apple.mpegurl") : this.ToProblemResult(result.Errors);
+    }
 }

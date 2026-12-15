@@ -57,6 +57,9 @@ public sealed class Video : AggregateRoot<Guid>
         RaiseDomainEvent(new VideoTranscodingCompletedDomainEvent(Id, LectureId, CourseId, duration, completedAt));
     }
 
+    // A viewer who starts before the watch ticket expires can watch the video to the end.
+    public DateTimeOffset GetPlaybackDeadline(DateTimeOffset ticketExpiresAt) => ticketExpiresAt + (Duration ?? TimeSpan.Zero);
+
     // Only from Processing; a repeated call is a no-op.
     public void MarkFailed(DateTimeOffset failedAt)
     {
