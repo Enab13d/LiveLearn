@@ -1,0 +1,107 @@
+<!-- always rendered, so screen readers announce loading; errors use role="alert" -->
+<p class="cdk-visually-hidden" role="status">
+  {{ status() === 'loading' ? 'Loading course' : '' }}
+</p>
+
+@switch (status()) {
+  @case ('error') {
+    <div class="message" role="alert">
+      <p>We couldn't load this course.</p>
+      <button matButton="outlined" type="button" (click)="retryOutline()">Try again</button>
+    </div>
+  }
+  @case ('loaded') {
+    @if (outline(); as outline) {
+      <header class="header">
+        <h1 class="course-title">{{ outline.title }}</h1>
+        @if (collapsibleNav()) {
+          <button
+            matButton="outlined"
+            type="button"
+            aria-controls="course-content"
+            [attr.aria-expanded]="navOpen()"
+            (click)="navOpen.set(!navOpen())"
+          >
+            <ng-icon name="fluentTextBulletList" aria-hidden="true" />
+            Course content
+          </button>
+        }
+      </header>
+
+      @if (preview()) {
+        <p class="notice">
+          Preview: you aren't enrolled in this course, so progress isn't tracked.
+        </p>
+      }
+
+      <div class="layout">
+        <nav
+          id="course-content"
+          class="nav"
+          aria-label="Course content"
+          [hidden]="collapsibleNav() && !navOpen()"
+        >
+          @if (enrollment.status() === 'error') {
+            <div class="nav-error" role="alert">
+              <p>We couldn't load your progress.</p>
+              <button matButton type="button" (click)="retryEnrollment()">Try again</button>
+            </div>
+          }
+          <app-learning-outline
+            [outline]="outline"
+            [completedItemIds]="enrollment.enrollment()?.completedItemIds ?? null"
+            [selectedLectureId]="selection()?.lecture?.id ?? null"
+            (navigate)="navOpen.set(false)"
+          />
+        </nav>
+
+        <div class="main">
+          @if (selection(); as selection) {
+            <article class="lecture">
+              <h2 class="lecture-title">{{ selection.lecture.title }}</h2>
+              @switch (learning.contentStatus()) {
+                @case ('error') {
+                  <div class="message" role="alert">
+                    <p>We couldn't load this lecture.</p>
+                    <button matButton="outlined" type="button" (click)="retryContent()">
+                      Try again
+                    </button>
+                  </div>
+                }
+                @case ('loaded') {
+                  @if (learning.content(); as content) {
+                    @if (content.type === 'Video') {
+                      @if (content.hasVideo && lectureRef(); as lecture) {
+                        <app-video-player [lecture]="lecture" [label]="content.title" />
+                      } @else {
+                        <p class="message">This lecture has no video yet.</p>
+                      }
+                    }
+                    @if (content.description) {
+                      <p class="description">{{ content.description }}</p>
+                    }
+                  } @else {
+                    <p class="message">This lecture isn't available.</p>
+                  }
+                }
+                @default {
+                  <mat-progress-bar mode="indeterminate" aria-label="Loading the lecture" />
+                }
+              }
+            </article>
+          } @else {
+            <p class="message">This course has no lectures yet.</p>
+          }
+        </div>
+      </div>
+    } @else {
+      <div class="message">
+        <p>This course isn't available to you. You may not be enrolled in it.</p>
+        <a matButton="outlined" [routerLink]="['/courses', courseId()]">View the course</a>
+      </div>
+    }
+  }
+  @default {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading the course" />
+  }
+}

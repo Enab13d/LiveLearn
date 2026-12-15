@@ -1,0 +1,81 @@
+@use 'mixins';
+
+:host {
+  display: grid;
+  gap: var(--app-space-3);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-2);
+}
+
+.course-title {
+  margin: 0;
+  font: var(--mat-sys-title-large);
+}
+
+.notice {
+  margin: 0;
+  padding: var(--app-space-2) var(--app-space-3);
+  border-radius: var(--app-radius-md);
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+  font: var(--mat-sys-body-medium);
+}
+
+// Outline above the lecture on mobile (shown on demand), beside it from tablet up.
+.layout {
+  display: grid;
+  gap: var(--app-space-4);
+  align-items: start;
+
+  @include mixins.media-up(tablet) {
+    grid-template-columns: var(--app-nav-width) minmax(0, 1fr);
+  }
+}
+
+.nav {
+  padding-block: var(--app-space-2);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--app-radius-md);
+}
+
+.nav-error {
+  display: grid;
+  gap: var(--app-space-1);
+  padding: var(--app-space-2) var(--app-space-3);
+  font: var(--mat-sys-body-small);
+}
+
+.lecture {
+  display: grid;
+  gap: var(--app-space-4);
+}
+
+.lecture-title {
+  margin: 0;
+  font: var(--mat-sys-headline-small);
+}
+
+.description {
+  margin: 0;
+  white-space: pre-line;
+  font: var(--mat-sys-body-large);
+}
+
+.message {
+  display: grid;
+  justify-items: start;
+  gap: var(--app-space-3);
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+
+  p {
+    margin: 0;
+  }
+}
