@@ -1,0 +1,40 @@
+@use 'mixins';
+
+:host {
+  display: grid;
+  gap: var(--app-space-4);
+}
+
+.title {
+  margin: 0;
+  font: var(--mat-sys-title-large);
+  @include mixins.focus-ring;
+}
+
+p {
+  margin: 0;
+}
+
+.preview {
+  width: 100%;
+  max-width: var(--app-thumbnail-preview-width);
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--app-radius-md);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--app-space-3);
+}
+
+// compact density shrinks buttons to 36px
+.touch-target {
+  min-height: var(--app-touch-target);
+}
+
+.error {
+  color: var(--mat-sys-error);
+}

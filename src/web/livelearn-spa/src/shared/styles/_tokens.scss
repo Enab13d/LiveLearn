@@ -3,7 +3,13 @@
 
 // Compile-time value: mat.theme takes it as a Sass value. The accent #0078d4 is the seed of the
 // generated palette in app/styles/_theme-colors.scss.
-$font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif;
+$font-family:
+  'Segoe UI',
+  -apple-system,
+  BlinkMacSystemFont,
+  Roboto,
+  'Helvetica Neue',
+  sans-serif;
 
 @mixin root {
   // Spacing: 4px grid.
@@ -36,4 +42,7 @@ $font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica 
   --app-content-max-width: 1440px;
   --app-user-name-max-width: 160px;
   --app-quality-select-width: 128px;
+  --app-form-max-width: 640px;
+  --app-price-field-width: 160px;
+  --app-thumbnail-preview-width: 320px;
 }

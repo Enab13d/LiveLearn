@@ -1,0 +1,59 @@
+:host {
+  display: block;
+  max-width: var(--app-form-max-width);
+}
+
+.step {
+  display: grid;
+  gap: var(--app-space-4);
+  padding-block: var(--app-space-4);
+}
+
+.price {
+  max-width: var(--app-price-field-width);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--app-space-3);
+}
+
+// compact density shrinks buttons to 36px
+.touch-target {
+  min-height: var(--app-touch-target);
+}
+
+.message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-3);
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--app-space-2) var(--app-space-4);
+  margin: 0;
+
+  dt {
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+// keep the author's line breaks
+.description {
+  white-space: pre-line;
+}
+
+.error {
+  margin: 0;
+  color: var(--mat-sys-error);
+}

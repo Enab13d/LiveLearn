@@ -1,0 +1,129 @@
+@if (store.courseId(); as courseId) {
+  <app-course-thumbnail-upload [courseId]="courseId" />
+} @else {
+  <!-- linear: a step opens only once the ones before it are valid -->
+  <mat-stepper linear [orientation]="orientation()" aria-label="New course steps">
+    <mat-step label="Details" [completed]="detailsValid()">
+      <div class="step">
+        <mat-form-field>
+          <mat-label>Title</mat-label>
+          <input matInput [formField]="courseForm.title" autocomplete="off" />
+          <mat-hint align="end"
+            >{{ courseForm.title().value().length }} / {{ titleMaxLength }}</mat-hint
+          >
+          <mat-error>{{ courseForm.title().errors()[0]?.message }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>Description</mat-label>
+          <textarea matInput rows="6" [formField]="courseForm.description"></textarea>
+          <mat-hint align="end">
+            {{ courseForm.description().value().length }} / {{ descriptionMaxLength }}
+          </mat-hint>
+          <mat-error>{{ courseForm.description().errors()[0]?.message }}</mat-error>
+        </mat-form-field>
+
+        @switch (courseStore.categoriesStatus()) {
+          @case ('error') {
+            <div class="message" role="alert">
+              <p>We couldn't load the categories.</p>
+              <button matButton="outlined" type="button" (click)="courseStore.loadCategories()">
+                Try again
+              </button>
+            </div>
+          }
+          @case ('loaded') {
+            <mat-form-field>
+              <mat-label>Category</mat-label>
+              <mat-select [formField]="courseForm.categoryId">
+                @for (category of courseStore.categories(); track category.id) {
+                  <mat-option [value]="category.id">{{ category.name }}</mat-option>
+                }
+              </mat-select>
+              <mat-error>{{ courseForm.categoryId().errors()[0]?.message }}</mat-error>
+            </mat-form-field>
+          }
+          @default {
+            <mat-progress-bar mode="indeterminate" aria-label="Loading the categories" />
+          }
+        }
+
+        <div class="actions">
+          <!-- disabledInteractive: stays focusable (aria-disabled) instead of dropping focus -->
+          <button
+            matButton="filled"
+            class="touch-target"
+            type="button"
+            disabledInteractive
+            [disabled]="courseStore.categoriesStatus() !== 'loaded'"
+            (click)="nextFromDetails()"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    </mat-step>
+
+    <mat-step label="Pricing" [completed]="pricingValid()">
+      <div class="step">
+        <mat-form-field class="price">
+          <mat-label>Price</mat-label>
+          <span matTextPrefix>$&nbsp;</span>
+          <input
+            matInput
+            type="number"
+            inputmode="decimal"
+            step="0.01"
+            [formField]="courseForm.price"
+          />
+          <mat-hint>USD. 0 makes the course free.</mat-hint>
+          <mat-error>{{ priceError() }}</mat-error>
+        </mat-form-field>
+
+        <div class="actions">
+          <button matButton="outlined" class="touch-target" type="button" matStepperPrevious>
+            Back
+          </button>
+          <button matButton="filled" class="touch-target" type="button" (click)="nextFromPricing()">
+            Next
+          </button>
+        </div>
+      </div>
+    </mat-step>
+
+    <mat-step label="Review">
+      <div class="step">
+        <dl class="summary">
+          <dt>Title</dt>
+          <dd>{{ review().title }}</dd>
+          <dt>Category</dt>
+          <dd>{{ categoryName() }}</dd>
+          <dt>Price</dt>
+          <dd>{{ review().price ?? 0 | coursePrice }}</dd>
+          <dt>Description</dt>
+          <dd class="description">{{ review().description }}</dd>
+        </dl>
+
+        @if (store.createStatus() === 'error') {
+          <p class="error" role="alert">We couldn't create the course. Try again.</p>
+        }
+
+        <div class="actions">
+          <button matButton="outlined" class="touch-target" type="button" matStepperPrevious>
+            Back
+          </button>
+          <button
+            matButton="filled"
+            class="touch-target"
+            type="button"
+            disabledInteractive
+            [disabled]="store.createStatus() === 'loading'"
+            (click)="createCourse()"
+          >
+            {{ store.createStatus() === 'loading' ? 'Creating…' : 'Create course' }}
+          </button>
+        </div>
+      </div>
+    </mat-step>
+  </mat-stepper>
+}

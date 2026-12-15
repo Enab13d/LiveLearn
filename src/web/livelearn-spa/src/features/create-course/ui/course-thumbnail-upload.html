@@ -1,0 +1,63 @@
+<h2 #heading class="title" tabindex="-1">Course created</h2>
+<p>
+  Add a thumbnail for the course card, or skip it for now. Use a JPEG, PNG or WebP image of at most
+  5 MB.
+</p>
+
+@if (store.thumbnailUrl(); as thumbnailUrl) {
+  <img class="preview" [src]="thumbnailUrl" alt="Course thumbnail" />
+}
+
+<!-- always rendered, so screen readers announce each stage; errors use role="alert" -->
+<p class="cdk-visually-hidden" role="status">
+  @switch (store.thumbnailStatus()) {
+    @case ('uploading') {
+      Uploading the thumbnail
+    }
+    @case ('saving') {
+      Saving the thumbnail
+    }
+    @case ('loaded') {
+      Thumbnail saved
+    }
+  }
+</p>
+
+@if (store.thumbnailStatus() === 'uploading') {
+  <mat-progress-bar
+    mode="determinate"
+    [value]="store.thumbnailProgress()"
+    aria-label="Uploading the thumbnail"
+  />
+} @else if (store.thumbnailStatus() === 'saving') {
+  <mat-progress-bar mode="indeterminate" aria-label="Saving the thumbnail" />
+}
+
+@if (invalidFile() || store.thumbnailError() === 'rejected') {
+  <p class="error" role="alert">Choose a JPEG, PNG or WebP image of at most 5 MB.</p>
+} @else if (store.thumbnailError() === 'failed') {
+  <p class="error" role="alert">We couldn't upload the thumbnail.</p>
+}
+
+<div class="actions">
+  <input #picker type="file" hidden [accept]="accept" (change)="onFileSelected($event)" />
+  @if (canRetry()) {
+    <button matButton="outlined" class="touch-target" type="button" (click)="retry()">
+      Try again
+    </button>
+  }
+  <button
+    matButton="outlined"
+    class="touch-target"
+    type="button"
+    disabledInteractive
+    [disabled]="busy()"
+    (click)="picker.click()"
+  >
+    {{ store.thumbnailUrl() ? 'Replace image' : 'Choose image' }}
+  </button>
+  <a matButton="filled" class="touch-target" [routerLink]="['/author/courses', courseId()]">
+    <!-- leaving cancels an upload in flight; the label says so -->
+    {{ busy() ? 'Skip and continue' : 'Continue to course' }}
+  </a>
+</div>
