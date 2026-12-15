@@ -108,6 +108,26 @@ services:
     networks:
       - livelearn-private-network
 
+  streaming-service:
+    image: ${DOCKER_REGISTRY-}streaming-service
+    build:
+      context: .
+      dockerfile: src/services/Streaming/LiveLearn.Streaming.API/Dockerfile
+    # The transcoding worker re-queues processing videos on start and stops the host if mongo is unreachable.
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    environment:
+      - ASPNETCORE_URLS=http://0.0.0.0:8080
+      - MongoDb__ConnectionString=mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@mongo:27017/?replicaSet=rs0&authSource=admin
+    networks:
+      - livelearn-private-network
+
   postgres:
     image: postgres
     restart: unless-stopped

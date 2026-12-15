@@ -55,6 +55,15 @@ services:
         # validation passing when ngrok isn't configured.
         - Stripe__PayoutOnboardingReturnUrl=https://${NGROK_DOMAIN:-localhost}/payouts/return
         - Stripe__PayoutOnboardingRefreshUrl=https://${NGROK_DOMAIN:-localhost}/payouts/refresh
+  streaming-service:
+      environment:
+        - ASPNETCORE_ENVIRONMENT=Development
+        - RabbitMQ__Username=${RABBITMQ_DEFAULT_USER}
+        - RabbitMQ__Password=${RABBITMQ_DEFAULT_PASS}
+        - OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889
+        - AWS_ACCESS_KEY_ID=${MINIO_ROOT_USER}
+        - AWS_SECRET_ACCESS_KEY=${MINIO_ROOT_PASSWORD}
+        - WatchTicket__PublicKey=${WATCH_TICKET_PUBLIC_KEY}
   # Public HTTPS origin for local dev (Stripe Account Link return_url / refresh_url must be HTTPS):
   # tunnels the account's static ngrok domain to nginx, TLS terminated by ngrok.
   # Opt-in (`--profile ngrok`): it exposes the whole stack publicly and needs NGROK_* in .env.
