@@ -1,0 +1,45 @@
+<h1 #heading class="title" tabindex="-1">Course catalog</h1>
+
+<div class="filters" role="search">
+  <mat-form-field class="query" subscriptSizing="dynamic">
+    <mat-label>Search courses</mat-label>
+    <ng-icon matPrefix name="fluentSearch" aria-hidden="true" />
+    <input matInput type="search" [formField]="searchForm.query" />
+  </mat-form-field>
+
+  <mat-form-field class="max-price" subscriptSizing="dynamic">
+    <mat-label>Max price (USD)</mat-label>
+    <input matInput type="number" inputmode="decimal" [formField]="searchForm.maxPrice" />
+    <mat-error>Enter 0 or more</mat-error>
+  </mat-form-field>
+
+  @if (store.categories().length > 0) {
+    <mat-chip-listbox
+      class="categories"
+      aria-label="Category"
+      [value]="filter().categoryId"
+      (change)="onCategoryChange($event)"
+    >
+      @for (category of store.categories(); track category.id) {
+        <mat-chip-option [value]="category.id">{{ category.name }}</mat-chip-option>
+      }
+    </mat-chip-listbox>
+  }
+</div>
+
+@defer {
+  <app-course-grid [courses]="store.entities()" [status]="store.status()" (retry)="retry()" />
+} @placeholder {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading courses" />
+}
+
+@if (store.totalCount() > 0) {
+  <mat-paginator
+    [length]="store.totalCount()"
+    [pageIndex]="filter().pageNumber - 1"
+    [pageSize]="filter().pageSize"
+    [pageSizeOptions]="pageSizes"
+    (page)="onPage($event)"
+    aria-label="Catalog pages"
+  />
+}

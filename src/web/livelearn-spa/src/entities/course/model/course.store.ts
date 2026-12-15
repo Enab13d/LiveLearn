@@ -5,8 +5,8 @@ import { setAllEntities, withEntities } from '@ngrx/signals/entities';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { catchError, EMPTY, map, pipe, switchMap, tap } from 'rxjs';
 import { CourseApi } from '../api/course.api';
-import { toCatalogPage, toCourseDetail } from '../api/course.mapper';
-import { CatalogCourse, CatalogFilter, CourseDetail } from './course';
+import { toCatalogPage, toCategory, toCourseDetail } from '../api/course.mapper';
+import { CatalogCourse, CatalogFilter, Category, CourseDetail } from './course';
 
 interface CourseState {
   // the catalog page currently shown
@@ -16,9 +16,12 @@ interface CourseState {
   // null after loading means the course doesn't exist (404)
   detail: CourseDetail | null;
   status: 'idle' | 'loading' | 'loaded' | 'error';
+  // the catalog's filter chips; stays empty when loading them fails
+  categories: readonly Category[];
 }
 
-// Courses of one page: the catalog page uses the entities and pagination, the detail page `detail`.
+// Courses of one page: the catalog page uses the entities, pagination and categories, the detail
+// page `detail`.
 // Provide it at the page.
 export const CourseStore = signalStore(
   withEntities<CatalogCourse>(),
@@ -28,6 +31,7 @@ export const CourseStore = signalStore(
     totalCount: 0,
     detail: null,
     status: 'idle',
+    categories: [],
   }),
   withMethods((store, api = inject(CourseApi)) => ({
     // switchMap: a newer filter (e.g. while typing) cancels the request still in flight
@@ -51,6 +55,17 @@ export const CourseStore = signalStore(
               return EMPTY;
             }),
           ),
+        ),
+      ),
+    ),
+    loadCategories: rxMethod<void>(
+      switchMap(() =>
+        api.getCategories().pipe(
+          tap((dtos) => patchState(store, { categories: dtos.map(toCategory) })),
+          catchError((error: unknown) => {
+            console.error('Loading the categories failed', error);
+            return EMPTY;
+          }),
         ),
       ),
     ),
