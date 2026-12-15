@@ -1,21 +1,26 @@
 import {
+  afterNextRender,
   Component,
   computed,
   effect,
+  ElementRef,
   inject,
+  Injector,
   linkedSignal,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { Title } from '@angular/platform-browser';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { fluentTextBulletList } from '@ng-icons/fluent-ui';
 import { LearningOutline, LearningStore, LectureRef } from '@entities/course';
 import { EnrollmentStore } from '@entities/enrollment';
+import { CompleteLectureButton, CompleteLectureStore } from '@features/complete-lecture';
 import { BreakpointService } from '@shared/lib';
 import { VideoPlayer } from '@widgets/video-player';
 import { map } from 'rxjs';
@@ -25,10 +30,19 @@ import { LearningOutlineNav } from './learning-outline';
 // lecture) and the selected lecture (`?lecture=`, else the first one), a video or an article. The owner
 // gets the same page as a preview, without an enrollment and so without progress or archived items.
 // The page waits for both the outline and the enrollment, so the items shown never change underfoot.
+// Completing a lecture (its button, or a video playing to the end) moves on to the next one.
 @Component({
   selector: 'app-learn-page',
-  imports: [LearningOutlineNav, MatButton, MatProgressBar, NgIcon, RouterLink, VideoPlayer],
-  providers: [LearningStore, EnrollmentStore],
+  imports: [
+    CompleteLectureButton,
+    LearningOutlineNav,
+    MatButton,
+    MatProgressBar,
+    NgIcon,
+    RouterLink,
+    VideoPlayer,
+  ],
+  providers: [LearningStore, EnrollmentStore, CompleteLectureStore],
   viewProviders: [provideIcons({ fluentTextBulletList })],
   templateUrl: './learn-page.html',
   styleUrl: './learn-page.scss',
@@ -36,6 +50,10 @@ import { LearningOutlineNav } from './learning-outline';
 export class LearnPage {
   protected readonly learning = inject(LearningStore);
   protected readonly enrollment = inject(EnrollmentStore);
+  private readonly completion = inject(CompleteLectureStore);
+  private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
+  private readonly lectureTitle = viewChild<ElementRef<HTMLElement>>('lectureTitle');
   private readonly breakpoint = inject(BreakpointService);
 
   private readonly route = inject(ActivatedRoute);
@@ -73,6 +91,16 @@ export class LearnPage {
     () => this.enrollment.status() === 'loaded' && this.enrollment.enrollment() === null,
   );
 
+  // a revoked enrollment (refunded) can't record progress any more
+  protected readonly canComplete = computed(() => {
+    const status = this.enrollment.enrollment()?.status;
+    return status === 'Active' || status === 'Completed';
+  });
+
+  protected readonly courseCompleted = computed(
+    () => this.enrollment.enrollment()?.status === 'Completed',
+  );
+
   // A learner keeps archived items that were part of the revision they enrolled at (Catalog returns
   // exactly that revision); the preview shows the course as it is now.
   protected readonly outline = computed(() => {
@@ -80,14 +108,17 @@ export class LearnPage {
     return outline && this.preview() ? withoutArchived(outline) : outline;
   });
 
+  // every lecture in outline order, with its section
+  private readonly lectures = computed(() =>
+    (this.outline()?.sections ?? []).flatMap((section) =>
+      section.lectures.map((lecture) => ({ section, lecture })),
+    ),
+  );
+
   // the lecture from the URL, or the first one when it's missing or not in this outline
   protected readonly selection = computed(() => {
-    const outline = this.outline();
-    if (!outline) return null;
     const lectureId = this.lectureParam();
-    const all = outline.sections.flatMap((section) =>
-      section.lectures.map((lecture) => ({ section, lecture })),
-    );
+    const all = this.lectures();
     return all.find(({ lecture }) => lecture.id === lectureId) ?? all[0] ?? null;
   });
 
@@ -121,6 +152,28 @@ export class LearnPage {
       const lecture = this.selection()?.lecture.title;
       title.setTitle(lecture ? `${lecture} · ${course}` : course);
     });
+  }
+
+  // the video played to the end: complete the lecture as its button would
+  protected onEnded(): void {
+    const ref = this.lectureRef();
+    if (!ref || !this.canComplete()) return;
+    this.completion.complete({ courseId: ref.courseId, lectureId: ref.lectureId });
+    this.goToNextLecture();
+  }
+
+  // Stays on the last lecture, where the course-completed notice shows once Enrollment confirms it.
+  // Focus moves to the next lecture's title, as the focused button or video is gone.
+  protected goToNextLecture(): void {
+    const all = this.lectures();
+    const current = this.selection();
+    const next = current ? all[all.indexOf(current) + 1] : undefined;
+    if (!next) return;
+    void this.router.navigate([], { queryParams: { lecture: next.lecture.id } }).then(() =>
+      afterNextRender(() => this.lectureTitle()?.nativeElement.focus(), {
+        injector: this.injector,
+      }),
+    );
   }
 
   protected retryOutline(): void {

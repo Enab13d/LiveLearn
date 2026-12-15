@@ -37,5 +37,44 @@ export const EnrollmentStore = signalStore(
         ),
       ),
     ),
+
+    // Ticks or unticks one item locally: an optimistic update while its completion is being saved.
+    setItemCompleted(itemId: string, completed: boolean): void {
+      const enrollment = store.enrollment();
+      if (!enrollment || enrollment.completedItemIds.has(itemId) === completed) return;
+      const completedItemIds = new Set(enrollment.completedItemIds);
+      if (completed) completedItemIds.add(itemId);
+      else completedItemIds.delete(itemId);
+      patchState(store, {
+        enrollment: {
+          ...enrollment,
+          completedItemIds,
+          completedCount: enrollment.completedCount + (completed ? 1 : -1),
+        },
+      });
+    },
+
+    // Re-reads only the status (Enrollment decides when the course is Completed), so ticks still
+    // being saved are kept; a failure keeps the status shown.
+    refreshStatus: rxMethod<void>(
+      pipe(
+        switchMap(() => {
+          const courseId = store.enrollment()?.courseId;
+          if (!courseId) return EMPTY;
+          return api.getMyStatus(courseId).pipe(
+            tap(({ status }) => {
+              const enrollment = store.enrollment();
+              if (enrollment?.courseId === courseId) {
+                patchState(store, { enrollment: { ...enrollment, status } });
+              }
+            }),
+            catchError((error: unknown) => {
+              console.error('Refreshing the enrollment status failed', error);
+              return EMPTY;
+            }),
+          );
+        }),
+      ),
+    ),
   })),
 );

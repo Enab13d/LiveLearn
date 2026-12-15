@@ -34,6 +34,13 @@
         </p>
       }
 
+      <!-- an always-present live region, so screen readers announce the course turning completed -->
+      <div role="status">
+        @if (courseCompleted()) {
+          <p class="notice">You've completed this course. You can still go back to any lecture.</p>
+        }
+      </div>
+
       <div class="layout">
         <nav
           id="course-content"
@@ -58,7 +65,9 @@
         <div class="main">
           @if (selection(); as selection) {
             <article class="lecture">
-              <h2 class="lecture-title">{{ selection.lecture.title }}</h2>
+              <h2 #lectureTitle class="lecture-title" tabindex="-1">
+                {{ selection.lecture.title }}
+              </h2>
               @switch (learning.contentStatus()) {
                 @case ('error') {
                   <div class="message" role="alert">
@@ -72,13 +81,24 @@
                   @if (learning.content(); as content) {
                     @if (content.type === 'Video') {
                       @if (content.hasVideo && lectureRef(); as lecture) {
-                        <app-video-player [lecture]="lecture" [label]="content.title" />
+                        <app-video-player
+                          [lecture]="lecture"
+                          [label]="content.title"
+                          (ended)="onEnded()"
+                        />
                       } @else {
                         <p class="message">This lecture has no video yet.</p>
                       }
                     }
                     @if (content.description) {
                       <p class="description">{{ content.description }}</p>
+                    }
+                    @if (canComplete()) {
+                      <app-complete-lecture-button
+                        [courseId]="courseId()"
+                        [lectureId]="content.id"
+                        (completed)="goToNextLecture()"
+                      />
                     }
                   } @else {
                     <p class="message">This lecture isn't available.</p>
