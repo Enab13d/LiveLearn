@@ -17,6 +17,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { CourseStatusBadge } from '@entities/course';
+import { UploadLectureVideoDialog, UploadLectureVideoDialogData } from '@features/upload-lecture';
 import { NewLecture } from '../api/course-manager.api';
 import { CourseManagerStore } from '../model/course-manager.store';
 import { LectureForm } from './lecture-form';
@@ -163,6 +164,17 @@ export class CourseManager {
       .subscribe((publish) => {
         if (publish) this.store.publish();
       });
+  }
+
+  // MatDialog returns focus to the button that opened it
+  protected openVideo(lectureId: string, lectureTitle: string): void {
+    this.dialog.open<UploadLectureVideoDialog, UploadLectureVideoDialogData>(
+      UploadLectureVideoDialog,
+      {
+        data: { courseId: this.courseId(), lectureId, lectureTitle },
+        width: 'var(--app-form-max-width)',
+      },
+    );
   }
 
   protected retry(): void {

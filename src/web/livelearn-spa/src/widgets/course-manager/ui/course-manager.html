@@ -171,6 +171,17 @@
                       >
                         Edit
                       </button>
+                      @if (lecture.type === 'Video' && !lecture.isArchived) {
+                        <button
+                          matButton
+                          class="touch-target"
+                          type="button"
+                          [attr.aria-label]="'Video for ' + lecture.title"
+                          (click)="openVideo(lecture.id, lecture.title)"
+                        >
+                          Video
+                        </button>
+                      }
                     }
                   </li>
                 }

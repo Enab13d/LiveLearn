@@ -1,0 +1,28 @@
+@use 'mixins';
+
+.title {
+  @include mixins.focus-ring;
+}
+
+.content {
+  display: grid;
+  gap: var(--app-space-3);
+}
+
+p {
+  margin: 0;
+}
+
+.hint {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.error {
+  color: var(--mat-sys-error);
+}
+
+// compact density shrinks buttons to 36px
+.touch-target {
+  min-height: var(--app-touch-target);
+}

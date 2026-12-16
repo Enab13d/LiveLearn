@@ -1,4 +1,5 @@
 ﻿using LiveLearn.BuildingBlocks;
+using LiveLearn.Catalog.Application.Dto;
 using LiveLearn.Catalog.Application.Queries;
 using LiveLearn.Catalog.Application.Services;
 using LiveLearn.Catalog.Domain.Errors;
@@ -8,9 +9,9 @@ using Microsoft.EntityFrameworkCore;
 namespace LiveLearn.Catalog.Infrastructure.Queries.Handlers;
 
 
-internal sealed class GetLectureVideoStatusQueryHandler(ICurrentUser currentUser, ReadDbContext dbContext) : IQueryHandler<GetLectureVideoStatusQuery, string>
+internal sealed class GetLectureVideoStatusQueryHandler(ICurrentUser currentUser, ReadDbContext dbContext) : IQueryHandler<GetLectureVideoStatusQuery, LectureVideoStatusDto>
 {
-    public async Task<Result<string>> Handle(GetLectureVideoStatusQuery request, CancellationToken ct)
+    public async Task<Result<LectureVideoStatusDto>> Handle(GetLectureVideoStatusQuery request, CancellationToken ct)
     {
         var tutorId = currentUser.UserId;
 
@@ -22,6 +23,8 @@ internal sealed class GetLectureVideoStatusQueryHandler(ICurrentUser currentUser
             .Select(l => l.VideoStatus)
             .FirstOrDefaultAsync(ct);
 
-        return status is null ? Result<string>.Failure(LectureErrors.NotFound) : Result<string>.Success(status);
+        return status is null
+            ? Result<LectureVideoStatusDto>.Failure(LectureErrors.NotFound)
+            : new LectureVideoStatusDto(status);
     }
 }

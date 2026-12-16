@@ -1,0 +1,84 @@
+<h2 #title mat-dialog-title class="title" tabindex="-1">Video for “{{ data.lectureTitle }}”</h2>
+
+<mat-dialog-content class="content">
+  <!-- always rendered, so screen readers announce each stage; errors use role="alert" -->
+  <p class="cdk-visually-hidden" role="status">{{ announcement() }}</p>
+
+  @switch (store.status()) {
+    @case ('error') {
+      <p class="error" role="alert">We couldn't load the video's status.</p>
+    }
+    @case ('loaded') {
+      @switch (store.videoStatus()) {
+        @case ('Ready') {
+          <p>The video is processed and ready to watch.</p>
+        }
+        @case ('Processing') {
+          <p>Processing the video. You can close this window; processing carries on.</p>
+          @if (store.transcodingProgress(); as progress) {
+            <mat-progress-bar
+              mode="determinate"
+              [value]="progress"
+              aria-label="Processing the video"
+            />
+            <p class="hint">{{ progress }}% processed</p>
+          } @else {
+            <mat-progress-bar mode="indeterminate" aria-label="Processing the video" />
+          }
+        }
+        @default {
+          @if (store.videoStatus() === 'Failed') {
+            <p class="error" role="alert">
+              We couldn't process the last upload. Upload the video again.
+            </p>
+          }
+          <p>Upload an MP4, MOV or WebM file of at most 4 GB.</p>
+
+          @if (store.uploadStatus() === 'uploading') {
+            <mat-progress-bar
+              mode="determinate"
+              [value]="store.uploadProgress()"
+              aria-label="Uploading the video"
+            />
+            <p class="hint">{{ store.uploadProgress() }}% uploaded</p>
+          } @else if (store.uploadStatus() === 'saving') {
+            <mat-progress-bar mode="indeterminate" aria-label="Saving the video" />
+          }
+
+          @if (invalidFile()) {
+            <p class="error" role="alert">Choose an MP4, MOV or WebM file of at most 4 GB.</p>
+          } @else if (store.uploadStatus() === 'error') {
+            <p class="error" role="alert">We couldn't upload the video. Try again.</p>
+          }
+        }
+      }
+    }
+    @default {
+      <mat-progress-bar mode="indeterminate" aria-label="Loading the video status" />
+    }
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button matButton class="touch-target" type="button" mat-dialog-close>
+    <!-- once saving, the file is stored: closing no longer cancels anything -->
+    {{ store.uploadStatus() === 'uploading' ? 'Cancel upload' : 'Close' }}
+  </button>
+  @if (store.status() === 'error') {
+    <button matButton="filled" class="touch-target" type="button" (click)="retry()">
+      Try again
+    </button>
+  } @else if (store.status() === 'loaded' && canUpload()) {
+    <input #picker type="file" hidden [accept]="accept" (change)="onFileSelected($event)" />
+    <button
+      matButton="filled"
+      class="touch-target"
+      type="button"
+      disabledInteractive
+      [disabled]="store.uploading()"
+      (click)="picker.click()"
+    >
+      Choose video
+    </button>
+  }
+</mat-dialog-actions>
