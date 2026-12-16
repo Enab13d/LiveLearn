@@ -3,6 +3,7 @@ export { toLectureContent, toManagedCourse } from './api/course.mapper';
 export { AuthoredCourseStore } from './model/authored-course.store';
 export { CourseStore } from './model/course.store';
 export { LearningStore } from './model/learning.store';
+export { PublishedCourseCountStore } from './model/published-course-count.store';
 export type {
   AuthoredCourse,
   CatalogCourse,

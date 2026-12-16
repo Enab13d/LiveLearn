@@ -96,6 +96,8 @@ export interface CatalogFilter {
   query?: string;
   categoryId?: string;
   maxPrice?: number;
+  /** Only this author's courses. */
+  tutorId?: string;
 }
 
 export type CourseStatus = 'Draft' | 'Published' | 'Archived';

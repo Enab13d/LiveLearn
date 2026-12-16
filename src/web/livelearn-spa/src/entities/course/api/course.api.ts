@@ -29,6 +29,7 @@ export class CourseApi {
     if (query && query.length >= 2) params = params.set('query', query);
     if (filter.categoryId) params = params.set('categoryId', filter.categoryId);
     if (filter.maxPrice) params = params.set('maxPrice', filter.maxPrice);
+    if (filter.tutorId) params = params.set('tutorId', filter.tutorId);
 
     return this.http.get<PagedResultDto<CatalogItemDto>>(`${catalogUrl}/courses`, { params });
   }

@@ -20,12 +20,15 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { fluentAdd, fluentMoreVertical } from '@ng-icons/fluent-ui';
 import { AuthoredCourseStore, CoursePricePipe, CourseStatusBadge } from '@entities/course';
 import { BreakpointService } from '@shared/lib';
+import { AuthorSummary } from './author-summary';
 
-// The author's home: their courses in any status, with links to manage or preview each one, and the
-// way to create a new one. On mobile the table becomes cards with the actions in a menu.
+// The author's home: a summary of published courses and earnings, then their courses in any status
+// with links to manage or preview each one, and the way to create a new one. On mobile the table
+// becomes cards with the actions in a menu.
 @Component({
   selector: 'app-dashboard-page',
   imports: [
+    AuthorSummary,
     CoursePricePipe,
     CourseStatusBadge,
     MatButton,
