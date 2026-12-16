@@ -15,6 +15,14 @@ namespace LiveLearn.Payment.API.Controllers;
 [Route("api/[controller]")]
 public sealed class PaymentsController(ISender mediator) : ControllerBase
 {
+    [HttpGet("orders/{orderId:guid}")]
+    public async Task<IActionResult> GetOrderPayment(Guid orderId, CancellationToken ct)
+    {
+        var result = await mediator.Send(new GetOrderPaymentQuery(orderId), ct);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblemResult(result.Errors);
+    }
+
     [HttpGet("orders/{orderId:guid}/checkout")]
     public async Task<IActionResult> GetCheckout(Guid orderId, CancellationToken ct)
     {

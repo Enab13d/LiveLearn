@@ -11,5 +11,6 @@ internal sealed class OrderPaymentReadModelConfiguration : IEntityTypeConfigurat
     {
         builder.ToTable("order_payments");
         builder.HasKey(e => e.Id);
+        builder.HasMany(e => e.Lines).WithOne().HasForeignKey(e => e.OrderPaymentId);
     }
 }
