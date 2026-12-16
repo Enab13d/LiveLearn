@@ -98,18 +98,17 @@ public static class DependencyInjectionExtensions
         services.AddDbContext<ReadDbContext>(options =>
             options.UseNpgsql(connectionString).UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking));
 
-        services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
+        services.AddOptions<StorageOptions>()
+            .Bind(configuration.GetRequiredSection(StorageOptions.SectionName))
+            .Validate(o => IsAbsoluteUrl(o.ServiceUrl) && IsAbsoluteUrl(o.PublicServiceUrl),
+                "Storage:ServiceUrl and Storage:PublicServiceUrl must be absolute URLs")
+            .ValidateOnStart();
         var storageOptions = configuration.GetRequiredSection(StorageOptions.SectionName).Get<StorageOptions>()
             ?? throw new InvalidOperationException("StorageOptions options not defined");
 
-        services.AddSingleton<IAmazonS3>(_ => new AmazonS3Client(new AmazonS3Config
-        {
-            ServiceURL = storageOptions.ServiceUrl,
-            ForcePathStyle = true,
-            AuthenticationRegion = "us-east-1",
-            RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
-            ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED,
-        }));
+        // Server-side calls go through the internal endpoint; presigned URLs must be signed for the one the browser reaches.
+        services.AddSingleton<IAmazonS3>(_ => CreateS3Client(storageOptions.ServiceUrl));
+        services.AddKeyedSingleton<IAmazonS3>(MinioStorageService.PublicClientKey, (_, _) => CreateS3Client(storageOptions.PublicServiceUrl));
 
         services.AddOptions<WatchTicketOptions>()
             .Bind(configuration.GetRequiredSection(WatchTicketOptions.SectionName))
@@ -154,4 +153,15 @@ public static class DependencyInjectionExtensions
 
         return services;
     }
+
+    private static bool IsAbsoluteUrl(string url) => Uri.TryCreate(url, UriKind.Absolute, out _);
+
+    private static AmazonS3Client CreateS3Client(string serviceUrl) => new(new AmazonS3Config
+    {
+        ServiceURL = serviceUrl,
+        ForcePathStyle = true,
+        AuthenticationRegion = "us-east-1",
+        RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
+        ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED,
+    });
 }
