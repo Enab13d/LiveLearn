@@ -4,8 +4,10 @@ import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import {
   catchError,
+  concatMap,
   EMPTY,
   exhaustMap,
+  filter,
   ignoreElements,
   map,
   Observable,
@@ -24,6 +26,33 @@ import {
 } from '@entities/course';
 import { CourseManagerApi, NewLecture } from '../api/course-manager.api';
 
+// One drag: the item moves at once, then Catalog is told its new neighbours.
+interface Reorder {
+  // the moved item; the section that holds it for a lecture
+  id: string;
+  sectionId?: string;
+  toIndex: number;
+  // sends the neighbours (null at either end) once the move shows
+  send: (courseId: string, previousId: string | null, nextId: string | null) => Observable<unknown>;
+}
+
+// A copy of items with one moved; null when it doesn't move.
+function moveItem<T extends { id: string }>(
+  items: readonly T[],
+  id: string,
+  toIndex: number,
+): { items: T[]; previousId: string | null; nextId: string | null } | null {
+  const fromIndex = items.findIndex((item) => item.id === id);
+  if (fromIndex < 0 || fromIndex === toIndex) return null;
+  const moved = [...items];
+  moved.splice(toIndex, 0, ...moved.splice(fromIndex, 1));
+  return {
+    items: moved,
+    previousId: moved[toIndex - 1]?.id ?? null,
+    nextId: moved[toIndex + 1]?.id ?? null,
+  };
+}
+
 interface CourseManagerState {
   // null after loading means the course doesn't exist or isn't the user's (Catalog answers 404)
   course: ManagedCourse | null;
@@ -33,6 +62,9 @@ interface CourseManagerState {
   publishStatus: 'idle' | 'loading' | 'loaded' | 'error';
   // 'no-content': Catalog needs at least one active lecture or task
   publishError: 'no-content' | 'failed' | null;
+  // 'saving' while moves are queued; 'reloading' after one failed, until the saved order shows;
+  // 'error' then
+  reorderStatus: 'idle' | 'saving' | 'reloading' | 'error';
   // the lecture being edited; the outline has no description
   lectureDraft: LectureContent | null;
   lectureDraftStatus: 'idle' | 'loading' | 'loaded' | 'error';
@@ -47,6 +79,7 @@ export const CourseManagerStore = signalStore(
     saveStatus: 'idle',
     publishStatus: 'idle',
     publishError: null,
+    reorderStatus: 'idle',
     lectureDraft: null,
     lectureDraftStatus: 'idle',
   }),
@@ -90,10 +123,72 @@ export const CourseManagerStore = signalStore(
         ),
       );
 
+    // Moves the item in the shown course; null when it didn't move.
+    const applyMove = ({ id, sectionId, toIndex }: Reorder) => {
+      const course = store.course();
+      if (!course) return null;
+      if (!sectionId) {
+        const move = moveItem(course.sections, id, toIndex);
+        if (!move) return null;
+        patchState(store, { course: { ...course, sections: move.items } });
+        return { courseId: course.id, ...move };
+      }
+      const section = course.sections.find((s) => s.id === sectionId);
+      const move = section && moveItem(section.lectures, id, toIndex);
+      if (!move) return null;
+      const sections = course.sections.map((s) =>
+        s.id === sectionId ? { ...s, lectures: move.items } : s,
+      );
+      patchState(store, { course: { ...course, sections } });
+      return { courseId: course.id, ...move };
+    };
+
+    // The new order shows at once and needs no reload: it is what Catalog saves. concatMap: drags
+    // are sent one at a time, in order, each with the neighbours it had when it was made. If any
+    // fails, the course is reloaded once the queue is empty, so the screen ends on the saved order
+    // (a reload sooner would hide queued moves that still succeed).
+    let pending = 0;
+    let failed = false;
+    const reorder = rxMethod<Reorder>(
+      pipe(
+        map((request) => {
+          const move = applyMove(request);
+          return move && { ...move, send: request.send };
+        }),
+        filter((move) => move !== null),
+        tap(() => {
+          pending += 1;
+          patchState(store, { reorderStatus: 'saving' });
+        }),
+        concatMap(({ courseId, previousId, nextId, send }) =>
+          send(courseId, previousId, nextId).pipe(
+            catchError((error: unknown) => {
+              console.error('Saving the new order failed', error);
+              failed = true;
+              return of(null);
+            }),
+            switchMap(() => {
+              pending -= 1;
+              if (pending > 0) return EMPTY;
+              if (!failed) {
+                patchState(store, { reorderStatus: 'idle' });
+                return EMPTY;
+              }
+              failed = false;
+              patchState(store, { reorderStatus: 'reloading' });
+              return reloadAfterChange(courseId).pipe(
+                tap(() => patchState(store, { reorderStatus: 'error' })),
+              );
+            }),
+          ),
+        ),
+      ),
+    );
+
     return {
       load: rxMethod<string>(
         pipe(
-          tap(() => patchState(store, { course: null, status: 'loading' })),
+          tap(() => patchState(store, { course: null, status: 'loading', reorderStatus: 'idle' })),
           switchMap((courseId) =>
             reload(courseId).pipe(
               tap(() => patchState(store, { status: 'loaded' })),
@@ -126,6 +221,23 @@ export const CourseManagerStore = signalStore(
       }>((courseId, { sectionId, lectureId, title, description }) =>
         api.updateLecture(courseId, sectionId, lectureId, title, description),
       ),
+      reorderSection(sectionId: string, toIndex: number): void {
+        reorder({
+          id: sectionId,
+          toIndex,
+          send: (courseId, previousId, nextId) =>
+            api.reorderSection(courseId, sectionId, previousId, nextId),
+        });
+      },
+      reorderLecture(sectionId: string, lectureId: string, toIndex: number): void {
+        reorder({
+          id: lectureId,
+          sectionId,
+          toIndex,
+          send: (courseId, previousId, nextId) =>
+            api.reorderLecture(courseId, sectionId, lectureId, previousId, nextId),
+        });
+      },
       loadLectureDraft: rxMethod<LectureRef>(
         pipe(
           tap(() => patchState(store, { lectureDraft: null, lectureDraftStatus: 'loading' })),

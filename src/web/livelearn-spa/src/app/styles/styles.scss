@@ -68,3 +68,9 @@ body {
   // M3 body-medium is 14px, the Fluent body size.
   font: var(--mat-sys-body-medium);
 }
+
+// Material sets dialog action buttons back to back; space them like every other button row. An
+// element selector, as no Material token covers it.
+mat-dialog-actions {
+  gap: var(--app-space-2);
+}

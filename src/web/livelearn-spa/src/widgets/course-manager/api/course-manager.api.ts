@@ -13,7 +13,7 @@ export interface NewLecture {
 }
 
 // Catalog's owner-only structure changes. Each returns once the change is saved; the widget then
-// reloads the course.
+// reloads the course, except after a reorder, whose new order it already shows.
 @Service()
 export class CourseManagerApi {
   private readonly http = inject(HttpClient);
@@ -47,6 +47,34 @@ export class CourseManagerApi {
     return this.http.put<void>(
       `${coursesUrl}/${courseId}/sections/${sectionId}/lectures/${lectureId}`,
       { title, description },
+    );
+  }
+
+  // Positions a section between its new neighbours, archived ones included (null at either end).
+  // Catalog checks that the two are adjacent.
+  reorderSection(
+    courseId: string,
+    sectionId: string,
+    previousSectionId: string | null,
+    nextSectionId: string | null,
+  ): Observable<unknown> {
+    return this.http.patch(`${coursesUrl}/${courseId}/sections/${sectionId}/order`, {
+      previousSectionId,
+      nextSectionId,
+    });
+  }
+
+  // the same, for a lecture within its section
+  reorderLecture(
+    courseId: string,
+    sectionId: string,
+    lectureId: string,
+    previousLectureId: string | null,
+    nextLectureId: string | null,
+  ): Observable<unknown> {
+    return this.http.patch(
+      `${coursesUrl}/${courseId}/sections/${sectionId}/lectures/${lectureId}/order`,
+      { previousLectureId, nextLectureId },
     );
   }
 

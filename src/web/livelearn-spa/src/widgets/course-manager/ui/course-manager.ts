@@ -12,10 +12,20 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { MatButton } from '@angular/material/button';
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
+import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBar } from '@angular/material/progress-bar';
+import { MatTooltip } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  fluentDocumentText,
+  fluentEdit,
+  fluentReOrderDotsVertical,
+  fluentVideo,
+  fluentVideoClip,
+} from '@ng-icons/fluent-ui';
 import { CourseStatusBadge } from '@entities/course';
 import { UploadLectureVideoDialog, UploadLectureVideoDialogData } from '@features/upload-lecture';
 import { NewLecture } from '../api/course-manager.api';
@@ -53,13 +63,37 @@ function openerIdOf(editor: Editor): string {
   }
 }
 
-// A course's sections and lectures as its owner edits them: add and rename sections, add and edit
-// lectures, and publish the draft. Archived items stay listed, greyed out, since students enrolled
-// earlier still see them.
+// A course's sections and lectures as its owner edits them: add, rename and reorder sections, add,
+// edit and reorder lectures, and publish the draft. Reordering is by drag and drop, or by the arrow
+// keys on an item's handle. Dragging is off while an editor is open: an item being edited has no
+// handle, and CDK would make the whole form draggable. Archived items stay listed, greyed out, since
+// students enrolled earlier still see them.
 @Component({
   selector: 'app-course-manager',
-  imports: [CourseStatusBadge, LectureForm, MatButton, MatProgressBar, RouterLink, SectionForm],
+  imports: [
+    CdkDrag,
+    CdkDragHandle,
+    CdkDropList,
+    CourseStatusBadge,
+    LectureForm,
+    MatButton,
+    MatIconButton,
+    MatProgressBar,
+    MatTooltip,
+    NgIcon,
+    RouterLink,
+    SectionForm,
+  ],
   providers: [CourseManagerStore],
+  viewProviders: [
+    provideIcons({
+      fluentDocumentText,
+      fluentEdit,
+      fluentReOrderDotsVertical,
+      fluentVideo,
+      fluentVideoClip,
+    }),
+  ],
   templateUrl: './course-manager.html',
   styleUrl: './course-manager.scss',
 })
@@ -76,7 +110,16 @@ export class CourseManager {
     const editor = this.editor();
     return editor ? keyOf(editor) : null;
   });
-  // announced once an editor's change is saved
+  // Moves wait while an editor is open, and while a reload is coming that would overwrite the
+  // shown order (an editor's save, a publish, or a failed move's reload).
+  protected readonly canReorder = computed(
+    () =>
+      this.editor() === null &&
+      this.store.saveStatus() !== 'loading' &&
+      this.store.publishStatus() !== 'loading' &&
+      this.store.reorderStatus() !== 'reloading',
+  );
+  // announced once an editor's change is saved, or an item has moved
   protected readonly savedMessage = signal('');
 
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
@@ -101,6 +144,7 @@ export class CourseManager {
     // the Publish button is gone once published; focus moves to the heading the badge sits by
     effect(() => {
       if (this.store.publishStatus() === 'loaded') {
+        untracked(() => this.savedMessage.set('Course published'));
         afterNextRender(() => this.heading()?.nativeElement.focus(), { injector: this.injector });
       }
     });
@@ -111,8 +155,9 @@ export class CourseManager {
   }
 
   protected openEditor(editor: Editor): void {
-    // one change at a time: a save in flight would close the next editor when it finishes
-    if (this.store.saveStatus() === 'loading') return;
+    // one change at a time: a save in flight would close the next editor when it finishes, and
+    // a move in flight could be hidden by the reload after the editor's save
+    if (this.store.saveStatus() === 'loading' || this.store.reorderStatus() === 'saving') return;
     this.savedMessage.set('');
     this.store.resetSave();
     this.editor.set(editor);
@@ -175,6 +220,60 @@ export class CourseManager {
         width: 'var(--app-form-max-width)',
       },
     );
+  }
+
+  // Editors, in turn, wait while moves are saving (see openEditor).
+  protected dropSection(event: CdkDragDrop<unknown, unknown, string>): void {
+    if (event.previousIndex !== event.currentIndex) {
+      this.reorderSection(event.item.data, event.currentIndex);
+    }
+  }
+
+  protected dropLecture(sectionId: string, event: CdkDragDrop<unknown, unknown, string>): void {
+    if (event.previousIndex !== event.currentIndex) {
+      this.reorderLecture(sectionId, event.item.data, event.currentIndex);
+    }
+  }
+
+  // Arrow keys on a handle; preventDefault keeps the page from scrolling.
+  protected moveSection(event: Event, sectionId: string, toIndex: number): void {
+    event.preventDefault();
+    if (this.reorderSection(sectionId, toIndex)) this.refocus(`move-${sectionId}`);
+  }
+
+  protected moveLecture(event: Event, sectionId: string, lectureId: string, toIndex: number): void {
+    event.preventDefault();
+    if (this.reorderLecture(sectionId, lectureId, toIndex)) this.refocus(`move-${lectureId}`);
+  }
+
+  // false when blocked, past either end, or the item is gone
+  private reorderSection(sectionId: string, toIndex: number): boolean {
+    if (!this.canReorder()) return false;
+    const sections = this.store.course()?.sections ?? [];
+    const section = sections.find((s) => s.id === sectionId);
+    if (!section || toIndex < 0 || toIndex >= sections.length) return false;
+    this.store.reorderSection(sectionId, toIndex);
+    this.announceMove(section.title, toIndex, sections.length);
+    return true;
+  }
+
+  private reorderLecture(sectionId: string, lectureId: string, toIndex: number): boolean {
+    if (!this.canReorder()) return false;
+    const lectures = this.store.course()?.sections.find((s) => s.id === sectionId)?.lectures ?? [];
+    const lecture = lectures.find((l) => l.id === lectureId);
+    if (!lecture || toIndex < 0 || toIndex >= lectures.length) return false;
+    this.store.reorderLecture(sectionId, lectureId, toIndex);
+    this.announceMove(lecture.title, toIndex, lectures.length);
+    return true;
+  }
+
+  private announceMove(title: string, toIndex: number, count: number): void {
+    this.savedMessage.set(`${title} moved to position ${toIndex + 1} of ${count}`);
+  }
+
+  // the moved row is re-inserted in the DOM, which can drop its focus
+  private refocus(id: string): void {
+    afterNextRender(() => this.document.getElementById(id)?.focus(), { injector: this.injector });
   }
 
   protected retry(): void {

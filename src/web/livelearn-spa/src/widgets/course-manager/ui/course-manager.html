@@ -4,8 +4,6 @@
     Loading the course
   } @else if (store.status() === 'loaded' && !store.course()) {
     Course not found
-  } @else if (store.publishStatus() === 'loaded') {
-    Course published
   } @else {
     {{ savedMessage() }}
   }
@@ -51,157 +49,225 @@
 
       <section class="content" aria-labelledby="content-heading">
         <h2 id="content-heading" class="content-title">Content</h2>
+        @if (store.reorderStatus() === 'error') {
+          <p class="error" role="alert">
+            We couldn't save the new order. The saved order is shown.
+          </p>
+        }
 
-        @for (section of course.sections; track section.id) {
-          <section
-            class="section"
-            [class.archived]="section.isArchived"
-            [attr.aria-label]="section.title"
-          >
-            @if (isEditing('section', section.id)) {
-              <app-section-form
-                [title]="section.title"
-                [saving]="store.saveStatus() === 'loading'"
-                [failed]="store.saveStatus() === 'error'"
-                (saved)="renameSection(section.id, $event)"
-                (cancelled)="closeEditor()"
-              />
-            } @else {
-              <div class="section-header">
-                <h3 class="section-title">
-                  {{ section.title }}
-                  @if (section.isArchived) {
-                    <span class="archived-label">(archived)</span>
-                  }
-                </h3>
-                <div class="actions">
+        <div class="sections" cdkDropList (cdkDropListDropped)="dropSection($event)">
+          @for (section of course.sections; track section.id; let sectionIndex = $index) {
+            <section
+              class="section"
+              cdkDrag
+              cdkDragPreviewContainer="parent"
+              [cdkDragData]="section.id"
+              [cdkDragDisabled]="!canReorder()"
+              [class.archived]="section.isArchived"
+              [attr.aria-label]="section.title"
+            >
+              @if (isEditing('section', section.id)) {
+                <app-section-form
+                  [title]="section.title"
+                  [saving]="store.saveStatus() === 'loading'"
+                  [failed]="store.saveStatus() === 'error'"
+                  (saved)="renameSection(section.id, $event)"
+                  (cancelled)="closeEditor()"
+                />
+              } @else {
+                <div class="section-header">
+                  <!-- drag with a pointer; with the keyboard, focus it and press the up and down arrow keys -->
                   <button
-                    matButton
-                    class="touch-target"
+                    matIconButton
+                    cdkDragHandle
+                    class="drag-handle"
                     type="button"
-                    [attr.aria-label]="'Rename section ' + section.title"
-                    [id]="'rename-' + section.id"
-                    (click)="openEditor({ kind: 'section', sectionId: section.id })"
+                    aria-keyshortcuts="ArrowUp ArrowDown"
+                    [attr.aria-label]="'Reorder section ' + section.title"
+                    [attr.aria-disabled]="!canReorder()"
+                    [id]="'move-' + section.id"
+                    (keydown.arrowup)="moveSection($event, section.id, sectionIndex - 1)"
+                    (keydown.arrowdown)="moveSection($event, section.id, sectionIndex + 1)"
                   >
-                    Rename
+                    <ng-icon name="fluentReOrderDotsVertical" aria-hidden="true" />
                   </button>
-                  @if (!section.isArchived) {
+                  <h3 class="section-title">
+                    {{ section.title }}
+                    @if (section.isArchived) {
+                      <span class="archived-label">(archived)</span>
+                    }
+                  </h3>
+                  <div class="actions">
                     <button
                       matButton
                       class="touch-target"
                       type="button"
-                      [attr.aria-label]="'Add lecture to ' + section.title"
-                      [id]="'add-lecture-' + section.id"
-                      (click)="openEditor({ kind: 'new-lecture', sectionId: section.id })"
+                      [attr.aria-label]="'Rename section ' + section.title"
+                      [id]="'rename-' + section.id"
+                      (click)="openEditor({ kind: 'section', sectionId: section.id })"
                     >
-                      Add lecture
+                      Rename
                     </button>
-                  }
-                </div>
-              </div>
-            }
-
-            @if (section.lectures.length > 0) {
-              <ul class="lectures">
-                @for (lecture of section.lectures; track lecture.id) {
-                  <li class="lecture" [class.archived]="lecture.isArchived">
-                    @if (isEditing('lecture', section.id, lecture.id)) {
-                      @switch (store.lectureDraftStatus()) {
-                        @case ('loaded') {
-                          @if (store.lectureDraft(); as draft) {
-                            <app-lecture-form
-                              [lecture]="{
-                                title: draft.title,
-                                type: draft.type,
-                                description: draft.description,
-                              }"
-                              [saving]="store.saveStatus() === 'loading'"
-                              [failed]="store.saveStatus() === 'error'"
-                              (saved)="updateLecture(section.id, lecture.id, $event)"
-                              (cancelled)="closeEditor()"
-                            />
-                          }
-                        }
-                        @case ('error') {
-                          <div class="message" role="alert">
-                            <p>We couldn't load the lecture.</p>
-                            <button
-                              matButton="outlined"
-                              class="touch-target"
-                              type="button"
-                              (click)="loadLectureDraft(section.id, lecture.id)"
-                            >
-                              Try again
-                            </button>
-                            <button
-                              matButton
-                              class="touch-target"
-                              type="button"
-                              (click)="closeEditor()"
-                            >
-                              Cancel
-                            </button>
-                          </div>
-                        }
-                        @default {
-                          <mat-progress-bar mode="indeterminate" aria-label="Loading the lecture" />
-                        }
-                      }
-                    } @else {
-                      <span class="lecture-title">{{ lecture.title }}</span>
-                      <span class="lecture-meta">
-                        {{ lecture.type }}
-                        @if (lecture.isArchived) {
-                          · archived
-                        }
-                      </span>
+                    @if (!section.isArchived) {
                       <button
                         matButton
                         class="touch-target"
                         type="button"
-                        [attr.aria-label]="'Edit ' + lecture.title"
-                        [id]="'edit-' + lecture.id"
-                        (click)="
-                          openEditor({
-                            kind: 'lecture',
-                            sectionId: section.id,
-                            lectureId: lecture.id,
-                          })
-                        "
+                        [attr.aria-label]="'Add lecture to ' + section.title"
+                        [id]="'add-lecture-' + section.id"
+                        (click)="openEditor({ kind: 'new-lecture', sectionId: section.id })"
                       >
-                        Edit
+                        Add lecture
                       </button>
-                      @if (lecture.type === 'Video' && !lecture.isArchived) {
-                        <button
-                          matButton
-                          class="touch-target"
-                          type="button"
-                          [attr.aria-label]="'Video for ' + lecture.title"
-                          (click)="openVideo(lecture.id, lecture.title)"
-                        >
-                          Video
-                        </button>
-                      }
                     }
-                  </li>
-                }
-              </ul>
-            } @else if (!isEditing('new-lecture', section.id)) {
-              <p class="empty">No lectures yet.</p>
-            }
+                  </div>
+                </div>
+              }
 
-            @if (isEditing('new-lecture', section.id)) {
-              <app-lecture-form
-                [saving]="store.saveStatus() === 'loading'"
-                [failed]="store.saveStatus() === 'error'"
-                (saved)="addLecture(section.id, $event)"
-                (cancelled)="closeEditor()"
-              />
-            }
-          </section>
-        } @empty {
-          <p class="empty">No sections yet. Add one to start building the course.</p>
-        }
+              @if (section.lectures.length > 0) {
+                <ul
+                  class="lectures"
+                  cdkDropList
+                  (cdkDropListDropped)="dropLecture(section.id, $event)"
+                >
+                  @for (lecture of section.lectures; track lecture.id; let lectureIndex = $index) {
+                    <li
+                      class="lecture"
+                      cdkDrag
+                      cdkDragPreviewContainer="parent"
+                      [cdkDragData]="lecture.id"
+                      [cdkDragDisabled]="!canReorder()"
+                      [class.archived]="lecture.isArchived"
+                    >
+                      @if (isEditing('lecture', section.id, lecture.id)) {
+                        @switch (store.lectureDraftStatus()) {
+                          @case ('loaded') {
+                            @if (store.lectureDraft(); as draft) {
+                              <app-lecture-form
+                                [lecture]="{
+                                  title: draft.title,
+                                  type: draft.type,
+                                  description: draft.description,
+                                }"
+                                [saving]="store.saveStatus() === 'loading'"
+                                [failed]="store.saveStatus() === 'error'"
+                                (saved)="updateLecture(section.id, lecture.id, $event)"
+                                (cancelled)="closeEditor()"
+                              />
+                            }
+                          }
+                          @case ('error') {
+                            <div class="message" role="alert">
+                              <p>We couldn't load the lecture.</p>
+                              <button
+                                matButton="outlined"
+                                class="touch-target"
+                                type="button"
+                                (click)="loadLectureDraft(section.id, lecture.id)"
+                              >
+                                Try again
+                              </button>
+                              <button
+                                matButton
+                                class="touch-target"
+                                type="button"
+                                (click)="closeEditor()"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          }
+                          @default {
+                            <mat-progress-bar
+                              mode="indeterminate"
+                              aria-label="Loading the lecture"
+                            />
+                          }
+                        }
+                      } @else {
+                        <button
+                          matIconButton
+                          cdkDragHandle
+                          class="drag-handle"
+                          type="button"
+                          aria-keyshortcuts="ArrowUp ArrowDown"
+                          [attr.aria-label]="'Reorder lecture ' + lecture.title"
+                          [attr.aria-disabled]="!canReorder()"
+                          [id]="'move-' + lecture.id"
+                          (keydown.arrowup)="
+                            moveLecture($event, section.id, lecture.id, lectureIndex - 1)
+                          "
+                          (keydown.arrowdown)="
+                            moveLecture($event, section.id, lecture.id, lectureIndex + 1)
+                          "
+                        >
+                          <ng-icon name="fluentReOrderDotsVertical" aria-hidden="true" />
+                        </button>
+                        <!-- the tooltip is for pointers; screen readers get the hidden text -->
+                        <span class="lecture-type" [matTooltip]="lecture.type">
+                          <ng-icon
+                            [name]="lecture.type === 'Video' ? 'fluentVideo' : 'fluentDocumentText'"
+                            aria-hidden="true"
+                          />
+                          <span class="cdk-visually-hidden">{{ lecture.type }}:</span>
+                        </span>
+                        <span class="lecture-title">
+                          {{ lecture.title }}
+                          @if (lecture.isArchived) {
+                            <span class="archived-label">(archived)</span>
+                          }
+                        </span>
+                        <!-- a fixed slot per control, so every row lines up whichever it has -->
+                        <span class="lecture-controls">
+                          <button
+                            matIconButton
+                            type="button"
+                            matTooltip="Edit lecture"
+                            [attr.aria-label]="'Edit ' + lecture.title"
+                            [id]="'edit-' + lecture.id"
+                            (click)="
+                              openEditor({
+                                kind: 'lecture',
+                                sectionId: section.id,
+                                lectureId: lecture.id,
+                              })
+                            "
+                          >
+                            <ng-icon name="fluentEdit" aria-hidden="true" />
+                          </button>
+                          @if (lecture.type === 'Video' && !lecture.isArchived) {
+                            <button
+                              matIconButton
+                              type="button"
+                              matTooltip="Upload or check the video"
+                              [attr.aria-label]="'Video for ' + lecture.title"
+                              (click)="openVideo(lecture.id, lecture.title)"
+                            >
+                              <ng-icon name="fluentVideoClip" aria-hidden="true" />
+                            </button>
+                          }
+                        </span>
+                      }
+                    </li>
+                  }
+                </ul>
+              } @else if (!isEditing('new-lecture', section.id)) {
+                <p class="empty">No lectures yet.</p>
+              }
+
+              @if (isEditing('new-lecture', section.id)) {
+                <app-lecture-form
+                  [saving]="store.saveStatus() === 'loading'"
+                  [failed]="store.saveStatus() === 'error'"
+                  (saved)="addLecture(section.id, $event)"
+                  (cancelled)="closeEditor()"
+                />
+              }
+            </section>
+          } @empty {
+            <p class="empty">No sections yet. Add one to start building the course.</p>
+          }
+        </div>
 
         @if (isEditing('new-section')) {
           <app-section-form

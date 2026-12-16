@@ -3,7 +3,6 @@
 :host {
   display: grid;
   gap: var(--app-space-6);
-  max-width: var(--app-form-max-width);
 }
 
 .header {
@@ -39,8 +38,14 @@
   font: var(--mat-sys-title-medium);
 }
 
+.sections {
+  display: grid;
+  gap: var(--app-space-4);
+}
+
 .section {
   display: grid;
+  background: var(--mat-sys-surface);
   gap: var(--app-space-2);
   padding: var(--app-space-3) var(--app-space-4);
   border: 1px solid var(--mat-sys-outline-variant);
@@ -51,8 +56,44 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--app-space-2);
+
+  .actions {
+    margin-inline-start: auto;
+  }
+}
+
+.drag-handle {
+  cursor: grab;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.cdk-drag-disabled .drag-handle {
+  cursor: default;
+}
+
+// the dragged copy; cdkDragPreviewContainer="parent" keeps it inside these styles
+.cdk-drag-preview {
+  box-shadow: var(--app-shadow-md);
+  background: var(--mat-sys-surface);
+}
+
+// where the item will land
+.cdk-drag-placeholder {
+  opacity: 0.4;
+}
+
+// the other items make room smoothly
+.cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder),
+.cdk-drag-animating {
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder),
+  .cdk-drag-animating {
+    transition: none;
+  }
 }
 
 .section-title {
@@ -70,6 +111,7 @@
 
 .lecture {
   display: flex;
+  background: var(--mat-sys-surface);
   flex-wrap: wrap;
   align-items: center;
   gap: var(--app-space-2) var(--app-space-3);
@@ -89,9 +131,17 @@
   overflow-wrap: anywhere;
 }
 
-.lecture-meta {
+.lecture-type {
+  display: flex;
   color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-small);
+}
+
+// Edit and Video, each in a slot of its own: an article's empty Video slot keeps its Edit button
+// in line with the video lectures' ones
+.lecture-controls {
+  display: grid;
+  grid-template-columns: repeat(2, var(--app-touch-target));
+  justify-items: center;
 }
 
 // greyed out with text that still meets contrast: on-surface-variant, never opacity
