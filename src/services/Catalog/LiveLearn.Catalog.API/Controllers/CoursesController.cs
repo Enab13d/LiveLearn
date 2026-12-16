@@ -84,4 +84,14 @@ public sealed class CoursesController(ISender mediator) : ControllerBase
         return result.IsSuccess ? Ok() : this.ToProblemResult(result.Errors);
     }
 
+    // One-way, from Published only (409 otherwise). The course leaves the catalog and can't be bought
+    // (Ordering's projection); enrolled students and the owner keep their access.
+    [HttpPost("{courseId:guid}/archive")]
+    public async Task<IActionResult> ArchiveCourse(Guid courseId, CancellationToken ct)
+    {
+        var result = await mediator.Send(new ArchiveCourseCommand(courseId), ct);
+
+        return result.IsSuccess ? Ok() : this.ToProblemResult(result.Errors);
+    }
+
 }
