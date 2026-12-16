@@ -8,35 +8,48 @@ import {
   MatDialogTitle,
 } from '@angular/material/dialog';
 
-export interface ArchiveItemDialogData {
-  kind: 'section' | 'lecture';
-  title: string;
-}
+export type ArchiveItemDialogData =
+  | { kind: 'section' | 'lecture'; title: string }
+  // tasks have no title in Catalog: the section's title, and the task's type
+  | { kind: 'task'; title: string; taskType: 'Quiz' | 'Homework' };
 
-// Asks before archiving a section or lecture, since it can't be undone. Closes with true to archive.
+// Asks before archiving a section or lecture, since it can't be undone, or unassigning a task. Closes
+// with true to go ahead.
 @Component({
   selector: 'app-archive-item-dialog',
   imports: [MatButton, MatDialogActions, MatDialogClose, MatDialogContent, MatDialogTitle],
   template: `
-    <h2 mat-dialog-title>Archive {{ data.kind }} “{{ data.title }}”?</h2>
-    <mat-dialog-content>
-      <p>
-        @if (data.kind === 'section') {
-          The section, its lectures and its tasks are hidden from students who enroll from now on.
-          Students already enrolled keep them.
-        } @else {
-          The lecture is hidden from students who enroll from now on. Students already enrolled keep
-          it.
-        }
-        Archiving can't be undone.
-      </p>
-    </mat-dialog-content>
+    @if (data.kind === 'task') {
+      <h2 mat-dialog-title>
+        Unassign the {{ data.taskType.toLowerCase() }} from “{{ data.title }}”?
+      </h2>
+      <mat-dialog-content>
+        <p>
+          Students who enroll from now on won't see it in this section. Students already enrolled
+          keep it.
+        </p>
+      </mat-dialog-content>
+    } @else {
+      <h2 mat-dialog-title>Archive {{ data.kind }} “{{ data.title }}”?</h2>
+      <mat-dialog-content>
+        <p>
+          @if (data.kind === 'section') {
+            The section, its lectures and its tasks are hidden from students who enroll from now on.
+            Students already enrolled keep them.
+          } @else {
+            The lecture is hidden from students who enroll from now on. Students already enrolled
+            keep it.
+          }
+          Archiving can't be undone.
+        </p>
+      </mat-dialog-content>
+    }
     <mat-dialog-actions align="end">
       <button matButton class="touch-target" type="button" [mat-dialog-close]="false">
         Cancel
       </button>
       <button matButton="filled" class="touch-target" type="button" [mat-dialog-close]="true">
-        Archive
+        {{ data.kind === 'task' ? 'Unassign' : 'Archive' }}
       </button>
     </mat-dialog-actions>
   `,

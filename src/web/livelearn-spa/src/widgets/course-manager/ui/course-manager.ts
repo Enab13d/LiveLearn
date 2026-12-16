@@ -21,7 +21,10 @@ import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   fluentArchive,
+  fluentClipboardTask,
   fluentDocumentText,
+  fluentLinkDismiss,
+  fluentQuizNew,
   fluentEdit,
   fluentReOrderDotsVertical,
   fluentVideo,
@@ -65,10 +68,11 @@ function openerIdOf(editor: Editor): string {
   }
 }
 
-// A course's sections and lectures as its owner edits them: add, rename and reorder sections, add,
-// edit, reorder and move lectures between sections, archive either, and publish the draft. Reordering is by drag
-// and drop, or by the arrow keys on an item's handle. Dragging is off while an editor is open: an
-// item being edited has no handle, and CDK would make the whole form draggable. Archived items stay listed, greyed out, since
+// A course's sections, lectures and tasks as its owner edits them: add, rename and reorder sections,
+// add, edit, reorder and move lectures between sections, archive either, unassign tasks, and
+// publish the draft. Reordering is by drag and drop, or by the arrow keys on an item's handle.
+// Dragging is off while an editor is open: an item being edited has no handle, and CDK would make
+// the whole form draggable. Archived items and unassigned tasks stay listed, greyed out, since
 // students enrolled earlier still see them.
 @Component({
   selector: 'app-course-manager',
@@ -90,7 +94,10 @@ function openerIdOf(editor: Editor): string {
   viewProviders: [
     provideIcons({
       fluentArchive,
+      fluentClipboardTask,
       fluentDocumentText,
+      fluentLinkDismiss,
+      fluentQuizNew,
       fluentEdit,
       fluentReOrderDotsVertical,
       fluentVideo,
@@ -133,7 +140,11 @@ export class CourseManager {
       (this.store.reorderStatus() === 'idle' || this.store.reorderStatus() === 'error'),
   );
   // the item whose archive is being saved, to move focus once its Archive button is gone
-  private readonly archiving = signal<{ target: ArchiveTarget; title: string } | null>(null);
+  // and what to announce then
+  private readonly archiving = signal<{ target: ArchiveTarget; doneMessage: string } | null>(null);
+  protected readonly archiveVerb = computed(() =>
+    this.archiving()?.target.taskId ? 'unassign' : 'archive',
+  );
   // Every lecture list is connected to all of them (CDK skips itself), so a lecture can be dropped
   // in another section. Explicit ids, not cdkDropListGroup: the lists sit inside the sections' own
   // drop list, which hides any outer group from them.
@@ -148,15 +159,17 @@ export class CourseManager {
   constructor() {
     this.store.load(this.courseId);
 
-    // the Archive button is gone once archived; focus moves to the item's drag handle
+    // The Archive or Unassign button is gone once done; focus moves to the item's drag handle, or
+    // to the section's task list for a task (task rows have no handle, and the section's may be
+    // hidden by its rename form).
     effect(() => {
       if (this.store.archiveStatus() !== 'loaded') return;
       untracked(() => {
         const archived = this.archiving();
         if (!archived) return;
-        const { sectionId, lectureId } = archived.target;
-        this.savedMessage.set(`${archived.title} archived`);
-        this.refocus(`move-${lectureId ?? sectionId}`);
+        const { sectionId, lectureId, taskId } = archived.target;
+        this.savedMessage.set(archived.doneMessage);
+        this.refocus(taskId ? `tasks-${sectionId}` : `move-${lectureId ?? sectionId}`);
       });
     });
 
@@ -251,17 +264,39 @@ export class CourseManager {
   }
 
   protected confirmArchive(target: ArchiveTarget, title: string): void {
+    this.confirmThenArchive(
+      target,
+      { kind: target.lectureId ? 'lecture' : 'section', title },
+      `${title} archived`,
+    );
+  }
+
+  protected confirmUnassign(
+    sectionId: string,
+    sectionTitle: string,
+    task: { id: string; type: 'Quiz' | 'Homework' },
+  ): void {
+    this.confirmThenArchive(
+      { sectionId, taskId: task.id },
+      { kind: 'task', title: sectionTitle, taskType: task.type },
+      `${task.type} unassigned from ${sectionTitle}`,
+    );
+  }
+
+  private confirmThenArchive(
+    target: ArchiveTarget,
+    data: ArchiveItemDialogData,
+    doneMessage: string,
+  ): void {
     if (!this.canArchive()) return;
     this.store.resetArchive();
     this.dialog
-      .open<ArchiveItemDialog, ArchiveItemDialogData, boolean>(ArchiveItemDialog, {
-        data: { kind: target.lectureId ? 'lecture' : 'section', title },
-      })
+      .open<ArchiveItemDialog, ArchiveItemDialogData, boolean>(ArchiveItemDialog, { data })
       .afterClosed()
-      .subscribe((archive) => {
-        if (!archive) return;
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
         this.savedMessage.set('');
-        this.archiving.set({ target, title });
+        this.archiving.set({ target, doneMessage });
         this.store.archive(target);
       });
   }

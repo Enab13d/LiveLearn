@@ -8,6 +8,7 @@ import {
   LearningOutline,
   LectureContent,
   ManagedCourse,
+  SectionTask,
 } from '../model/course';
 import {
   CatalogItemDto,
@@ -18,6 +19,7 @@ import {
   LectureDto,
   PagedResultDto,
   SectionDto,
+  SectionTaskDto,
 } from './course.dto';
 
 export function toCatalogPage(dto: PagedResultDto<CatalogItemDto>): CatalogPage {
@@ -82,11 +84,7 @@ export function toLearningOutline(dto: CourseDetailDto): LearningOutline {
         lectures: [...section.lectures]
           .sort((a, b) => a.order - b.order)
           .map((lecture) => ({ ...toLecture(lecture), isArchived: lecture.isArchived })),
-        tasks: section.sectionTasks.map((task) => ({
-          id: task.taskId,
-          type: task.taskType,
-          isArchived: task.isArchived,
-        })),
+        tasks: section.sectionTasks.map(toSectionTask),
       })),
   };
 }
@@ -106,8 +104,13 @@ export function toManagedCourse(dto: CourseDetailDto): ManagedCourse {
         lectures: [...section.lectures]
           .sort((a, b) => a.order - b.order)
           .map((lecture) => ({ ...toLecture(lecture), isArchived: lecture.isArchived })),
+        tasks: section.sectionTasks.map(toSectionTask),
       })),
   };
+}
+
+function toSectionTask(dto: SectionTaskDto): SectionTask {
+  return { id: dto.taskId, type: dto.taskType, isArchived: dto.isArchived };
 }
 
 export function toLectureContent(dto: LectureContentDto): LectureContent {

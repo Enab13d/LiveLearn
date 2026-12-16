@@ -102,11 +102,16 @@
   overflow-wrap: anywhere;
 }
 
-.lectures {
+.lectures,
+.tasks {
   display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.tasks {
+  @include mixins.focus-ring;
 }
 
 .lectures > .empty {
@@ -118,7 +123,8 @@
   display: none;
 }
 
-.lecture {
+.lecture,
+.task {
   display: flex;
   background: var(--mat-sys-surface);
   flex-wrap: wrap;
@@ -134,20 +140,26 @@
   }
 }
 
-.lecture-title {
+// a task row's empty drag handle slot; its height keeps the row as tall as a lecture's
+.handle-slot {
+  inline-size: var(--app-touch-target);
+  block-size: var(--app-touch-target);
+}
+
+.item-title {
   flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.lecture-type {
+.item-type {
   display: flex;
   color: var(--mat-sys-on-surface-variant);
 }
 
-// Edit, Video and Archive, each in a slot of its own: an article's empty Video slot, or an archived
-// lecture's empty ones, keep the other buttons in line with every other row's
-.lecture-controls {
+// Edit, Video and Archive (Unassign for a task), each in a slot of its own: empty slots keep the
+// other buttons in line with every other row's
+.item-controls {
   display: grid;
   grid-template-columns: repeat(3, var(--app-touch-target));
   justify-items: center;
@@ -163,7 +175,7 @@
 
 // greyed out with text that still meets contrast: on-surface-variant, never opacity
 .archived .section-title,
-.archived .lecture-title,
+.archived .item-title,
 .archived-label {
   color: var(--mat-sys-on-surface-variant);
 }

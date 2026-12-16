@@ -74,10 +74,11 @@ function transferItem<T extends { id: string }>(
   };
 }
 
-// a section, or one of its lectures
+// a section, one of its lectures, or a task's link to it (unassigning)
 export interface ArchiveTarget {
   sectionId: string;
   lectureId?: string;
+  taskId?: string;
 }
 
 // a Catalog ProblemDetails title, such as 'Course.LastActiveItem'
@@ -351,20 +352,27 @@ export const CourseManagerStore = signalStore(
       },
       archive: rxMethod<ArchiveTarget>(
         pipe(
-          exhaustMap(({ sectionId, lectureId }) => {
+          exhaustMap(({ sectionId, lectureId, taskId }) => {
             const courseId = store.course()?.id;
             if (!courseId) return EMPTY;
             patchState(store, { archiveStatus: 'loading', archiveError: null });
-            const archived = lectureId
-              ? api.archiveLecture(courseId, sectionId, lectureId)
-              : api.archiveSection(courseId, sectionId);
+            const archived = taskId
+              ? api.unassignTask(courseId, sectionId, taskId)
+              : lectureId
+                ? api.archiveLecture(courseId, sectionId, lectureId)
+                : api.archiveSection(courseId, sectionId);
             return archived.pipe(
               switchMap(() => reloadAfterChange(courseId)),
               tap(() => patchState(store, { archiveStatus: 'loaded' })),
               catchError((error: unknown) => {
                 const title = errorTitle(error);
-                // archived meanwhile (another tab): done all the same; reload, so it shows greyed out
-                if (title === 'Section.Archived' || title === 'Lecture.Archived') {
+                // archived or unassigned meanwhile (another tab): done all the same; reload, so it
+                // shows greyed out
+                if (
+                  title === 'Section.Archived' ||
+                  title === 'Lecture.Archived' ||
+                  title === 'Section.TaskNotFound'
+                ) {
                   return reloadAfterChange(courseId).pipe(
                     tap(() => patchState(store, { archiveStatus: 'loaded' })),
                     ignoreElements(),

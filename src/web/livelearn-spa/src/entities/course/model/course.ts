@@ -117,6 +117,8 @@ export interface ManagedSection {
   isArchived: boolean;
   // in display order
   lectures: readonly LearningLecture[];
+  // Every link ever made, unassigned ones flagged: a task unassigned and assigned again shows twice
+  tasks: readonly SectionTask[];
 }
 
 // One of the signed-in author's own courses, in any status.

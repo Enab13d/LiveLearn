@@ -47,6 +47,9 @@ internal static class CourseProjections
                 .ToList(),
             s.SectionTasks.AsQueryable()
                 .Where(taskVisible)
+                // tasks have no order of their own; this keeps them stable across reloads
+                .OrderBy(t => t.CreatedRevision)
+                .ThenBy(t => t.TaskId)
                 .Select(t => new SectionTaskDto(t.SectionId, t.CourseId, t.TaskId, t.TaskType, t.ArchivedRevision != null))
                 .ToList(),
             s.ArchivedRevision != null);

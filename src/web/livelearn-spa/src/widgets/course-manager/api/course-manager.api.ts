@@ -105,6 +105,14 @@ export class CourseManagerApi {
     );
   }
 
+  // Archives the task's active link to the section, with the same rule. Assigning it again makes a
+  // new link.
+  unassignTask(courseId: string, sectionId: string, taskId: string): Observable<unknown> {
+    return this.http.delete(
+      `${coursesUrl}/${courseId}/sections/${sectionId}/sectiontasks/${taskId}`,
+    );
+  }
+
   // one-way: Draft → Published
   publish(courseId: string): Observable<void> {
     return this.http.post<void>(`${coursesUrl}/${courseId}/publish`, null);

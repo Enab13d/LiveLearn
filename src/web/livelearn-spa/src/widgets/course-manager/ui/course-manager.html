@@ -54,7 +54,7 @@
             A published course needs at least one lecture or task that isn't archived.
           </p>
         } @else if (store.archiveError() === 'failed') {
-          <p class="error" role="alert">We couldn't archive it. Try again.</p>
+          <p class="error" role="alert">We couldn't {{ archiveVerb() }} it. Try again.</p>
         }
         @if (store.reorderStatus() === 'error') {
           <p class="error" role="alert">
@@ -222,21 +222,21 @@
                         <ng-icon name="fluentReOrderDotsVertical" aria-hidden="true" />
                       </button>
                       <!-- the tooltip is for pointers; screen readers get the hidden text -->
-                      <span class="lecture-type" [matTooltip]="lecture.type">
+                      <span class="item-type" [matTooltip]="lecture.type">
                         <ng-icon
                           [name]="lecture.type === 'Video' ? 'fluentVideo' : 'fluentDocumentText'"
                           aria-hidden="true"
                         />
                         <span class="cdk-visually-hidden">{{ lecture.type }}:</span>
                       </span>
-                      <span class="lecture-title">
+                      <span class="item-title">
                         {{ lecture.title }}
                         @if (lecture.isArchived) {
                           <span class="archived-label">(archived)</span>
                         }
                       </span>
                       <!-- a fixed slot per control, so every row lines up whichever it has -->
-                      <span class="lecture-controls">
+                      <span class="item-controls">
                         <button
                           matIconButton
                           type="button"
@@ -299,6 +299,53 @@
                   (saved)="addLecture(section.id, $event)"
                   (cancelled)="closeEditor()"
                 />
+              }
+
+              <!-- Tasks follow the lectures and have no order or title of their own (Assessment
+                   owns their content). $index: a task unassigned and assigned again shows twice. -->
+              @if (section.tasks.length > 0) {
+                <!-- focusable from code: it takes the focus after an unassign -->
+                <ul
+                  class="tasks"
+                  tabindex="-1"
+                  [id]="'tasks-' + section.id"
+                  [attr.aria-label]="'Tasks in ' + section.title"
+                >
+                  @for (task of section.tasks; track $index) {
+                    <li class="task" [class.archived]="task.isArchived">
+                      <!-- the drag handle's slot, so tasks line up with the lectures -->
+                      <span class="handle-slot"></span>
+                      <span class="item-type">
+                        <ng-icon
+                          [name]="task.type === 'Quiz' ? 'fluentQuizNew' : 'fluentClipboardTask'"
+                          aria-hidden="true"
+                        />
+                      </span>
+                      <span class="item-title">
+                        {{ task.type }}
+                        @if (section.isArchived) {
+                          <span class="archived-label">(archived)</span>
+                        } @else if (task.isArchived) {
+                          <span class="archived-label">(unassigned)</span>
+                        }
+                      </span>
+                      <span class="item-controls">
+                        @if (!task.isArchived) {
+                          <button
+                            matIconButton
+                            class="archive-slot"
+                            type="button"
+                            matTooltip="Unassign task"
+                            [attr.aria-label]="'Unassign ' + task.type + ' from ' + section.title"
+                            (click)="confirmUnassign(section.id, section.title, task)"
+                          >
+                            <ng-icon name="fluentLinkDismiss" aria-hidden="true" />
+                          </button>
+                        }
+                      </span>
+                    </li>
+                  }
+                </ul>
               }
             </section>
           } @empty {
