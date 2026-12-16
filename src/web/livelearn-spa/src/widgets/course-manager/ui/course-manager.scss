@@ -109,6 +109,15 @@
   list-style: none;
 }
 
+.lectures > .empty {
+  padding-block: var(--app-space-1);
+}
+
+// a lecture dragged into an empty section takes the message's place
+.cdk-drop-list-dragging > .empty {
+  display: none;
+}
+
 .lecture {
   display: flex;
   background: var(--mat-sys-surface);

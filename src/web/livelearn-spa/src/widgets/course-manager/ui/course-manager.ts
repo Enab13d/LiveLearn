@@ -64,9 +64,9 @@ function openerIdOf(editor: Editor): string {
 }
 
 // A course's sections and lectures as its owner edits them: add, rename and reorder sections, add,
-// edit and reorder lectures, and publish the draft. Reordering is by drag and drop, or by the arrow
-// keys on an item's handle. Dragging is off while an editor is open: an item being edited has no
-// handle, and CDK would make the whole form draggable. Archived items stay listed, greyed out, since
+// edit, reorder and move lectures between sections, and publish the draft. Reordering is by drag
+// and drop, or by the arrow keys on an item's handle. Dragging is off while an editor is open: an
+// item being edited has no handle, and CDK would make the whole form draggable. Archived items stay listed, greyed out, since
 // students enrolled earlier still see them.
 @Component({
   selector: 'app-course-manager',
@@ -118,6 +118,12 @@ export class CourseManager {
       this.store.saveStatus() !== 'loading' &&
       this.store.publishStatus() !== 'loading' &&
       this.store.reorderStatus() !== 'reloading',
+  );
+  // Every lecture list is connected to all of them (CDK skips itself), so a lecture can be dropped
+  // in another section. Explicit ids, not cdkDropListGroup: the lists sit inside the sections' own
+  // drop list, which hides any outer group from them.
+  protected readonly lectureListIds = computed(() =>
+    (this.store.course()?.sections ?? []).map((s) => `lectures-${s.id}`),
   );
   // announced once an editor's change is saved, or an item has moved
   protected readonly savedMessage = signal('');
@@ -229,11 +235,34 @@ export class CourseManager {
     }
   }
 
-  protected dropLecture(sectionId: string, event: CdkDragDrop<unknown, unknown, string>): void {
-    if (event.previousIndex !== event.currentIndex) {
-      this.reorderLecture(sectionId, event.item.data, event.currentIndex);
+  // each lecture list's data is its section's id
+  protected dropLecture(event: CdkDragDrop<string, string, string>): void {
+    const lectureId = event.item.data;
+    if (event.previousContainer !== event.container) {
+      this.moveLectureToSection(
+        event.previousContainer.data,
+        lectureId,
+        event.container.data,
+        event.currentIndex,
+      );
+    } else if (event.previousIndex !== event.currentIndex) {
+      this.reorderLecture(event.container.data, lectureId, event.currentIndex);
     }
   }
+
+  // Catalog's rule: a lecture changes section only if it and the target are active. Its own
+  // section always takes it back.
+  protected readonly canDropLecture = (
+    drag: CdkDrag<string>,
+    drop: CdkDropList<string>,
+  ): boolean => {
+    const sections = this.store.course()?.sections ?? [];
+    const target = sections.find((s) => s.id === drop.data);
+    if (!target) return false;
+    if (target.lectures.some((l) => l.id === drag.data)) return true;
+    const lecture = sections.flatMap((s) => s.lectures).find((l) => l.id === drag.data);
+    return !target.isArchived && !!lecture && !lecture.isArchived;
+  };
 
   // Arrow keys on a handle; preventDefault keeps the page from scrolling.
   protected moveSection(event: Event, sectionId: string, toIndex: number): void {
@@ -241,9 +270,29 @@ export class CourseManager {
     if (this.reorderSection(sectionId, toIndex)) this.refocus(`move-${sectionId}`);
   }
 
+  // Past either end of its section, a lecture goes to the nearest active section that way: last in
+  // the one above, first in the one below.
   protected moveLecture(event: Event, sectionId: string, lectureId: string, toIndex: number): void {
     event.preventDefault();
-    if (this.reorderLecture(sectionId, lectureId, toIndex)) this.refocus(`move-${lectureId}`);
+    const sections = this.store.course()?.sections ?? [];
+    const at = sections.findIndex((s) => s.id === sectionId);
+    if (at < 0) return;
+    let moved: boolean;
+    if (toIndex < 0) {
+      const target = sections
+        .slice(0, at)
+        .reverse()
+        .find((s) => !s.isArchived);
+      moved =
+        !!target &&
+        this.moveLectureToSection(sectionId, lectureId, target.id, target.lectures.length);
+    } else if (toIndex >= sections[at].lectures.length) {
+      const target = sections.slice(at + 1).find((s) => !s.isArchived);
+      moved = !!target && this.moveLectureToSection(sectionId, lectureId, target.id, 0);
+    } else {
+      moved = this.reorderLecture(sectionId, lectureId, toIndex);
+    }
+    if (moved) this.refocus(`move-${lectureId}`);
   }
 
   // false when blocked, past either end, or the item is gone
@@ -264,6 +313,28 @@ export class CourseManager {
     if (!lecture || toIndex < 0 || toIndex >= lectures.length) return false;
     this.store.reorderLecture(sectionId, lectureId, toIndex);
     this.announceMove(lecture.title, toIndex, lectures.length);
+    return true;
+  }
+
+  // false when blocked, the lecture or the target is archived, or either is gone
+  private moveLectureToSection(
+    sectionId: string,
+    lectureId: string,
+    targetSectionId: string,
+    toIndex: number,
+  ): boolean {
+    if (!this.canReorder()) return false;
+    const sections = this.store.course()?.sections ?? [];
+    const lecture = sections
+      .find((s) => s.id === sectionId)
+      ?.lectures.find((l) => l.id === lectureId);
+    const target = sections.find((s) => s.id === targetSectionId);
+    if (!lecture || lecture.isArchived || !target || target.isArchived) return false;
+    if (toIndex < 0 || toIndex > target.lectures.length) return false;
+    this.store.moveLectureToSection(sectionId, lectureId, targetSectionId, toIndex);
+    this.savedMessage.set(
+      `${lecture.title} moved to ${target.title}, position ${toIndex + 1} of ${target.lectures.length + 1}`,
+    );
     return true;
   }
 

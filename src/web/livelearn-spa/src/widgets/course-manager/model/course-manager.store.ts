@@ -28,9 +28,10 @@ import { CourseManagerApi, NewLecture } from '../api/course-manager.api';
 
 // One drag: the item moves at once, then Catalog is told its new neighbours.
 interface Reorder {
-  // the moved item; the section that holds it for a lecture
+  // the moved item; the section that holds it for a lecture, and the one it goes to if another
   id: string;
   sectionId?: string;
+  toSectionId?: string;
   toIndex: number;
   // sends the neighbours (null at either end) once the move shows
   send: (courseId: string, previousId: string | null, nextId: string | null) => Observable<unknown>;
@@ -50,6 +51,26 @@ function moveItem<T extends { id: string }>(
     items: moved,
     previousId: moved[toIndex - 1]?.id ?? null,
     nextId: moved[toIndex + 1]?.id ?? null,
+  };
+}
+
+// Copies of both lists with one item taken from the first into the second; null when it isn't in
+// the first.
+function transferItem<T extends { id: string }>(
+  from: readonly T[],
+  to: readonly T[],
+  id: string,
+  toIndex: number,
+): { remaining: T[]; items: T[]; previousId: string | null; nextId: string | null } | null {
+  const item = from.find((i) => i.id === id);
+  if (!item) return null;
+  const items = [...to];
+  items.splice(toIndex, 0, item);
+  return {
+    remaining: from.filter((i) => i !== item),
+    items,
+    previousId: items[toIndex - 1]?.id ?? null,
+    nextId: items[toIndex + 1]?.id ?? null,
   };
 }
 
@@ -124,7 +145,7 @@ export const CourseManagerStore = signalStore(
       );
 
     // Moves the item in the shown course; null when it didn't move.
-    const applyMove = ({ id, sectionId, toIndex }: Reorder) => {
+    const applyMove = ({ id, sectionId, toSectionId = sectionId, toIndex }: Reorder) => {
       const course = store.course();
       if (!course) return null;
       if (!sectionId) {
@@ -132,6 +153,21 @@ export const CourseManagerStore = signalStore(
         if (!move) return null;
         patchState(store, { course: { ...course, sections: move.items } });
         return { courseId: course.id, ...move };
+      }
+      if (toSectionId !== sectionId) {
+        const from = course.sections.find((s) => s.id === sectionId);
+        const to = course.sections.find((s) => s.id === toSectionId);
+        const move = from && to && transferItem(from.lectures, to.lectures, id, toIndex);
+        if (!move) return null;
+        const sections = course.sections.map((s) =>
+          s.id === sectionId
+            ? { ...s, lectures: move.remaining }
+            : s.id === toSectionId
+              ? { ...s, lectures: move.items }
+              : s,
+        );
+        patchState(store, { course: { ...course, sections } });
+        return { courseId: course.id, previousId: move.previousId, nextId: move.nextId };
       }
       const section = course.sections.find((s) => s.id === sectionId);
       const move = section && moveItem(section.lectures, id, toIndex);
@@ -236,6 +272,31 @@ export const CourseManagerStore = signalStore(
           toIndex,
           send: (courseId, previousId, nextId) =>
             api.reorderLecture(courseId, sectionId, lectureId, previousId, nextId),
+        });
+      },
+      // Catalog puts a moved lecture last in its new section; dropped anywhere else, it is then
+      // placed between its neighbours there
+      moveLectureToSection(
+        sectionId: string,
+        lectureId: string,
+        targetSectionId: string,
+        toIndex: number,
+      ): void {
+        reorder({
+          id: lectureId,
+          sectionId,
+          toSectionId: targetSectionId,
+          toIndex,
+          send: (courseId, previousId, nextId) => {
+            const moved = api.moveLecture(courseId, sectionId, lectureId, targetSectionId);
+            return nextId === null
+              ? moved
+              : moved.pipe(
+                  concatMap(() =>
+                    api.reorderLecture(courseId, targetSectionId, lectureId, previousId, nextId),
+                  ),
+                );
+          },
         });
       },
       loadLectureDraft: rxMethod<LectureRef>(
