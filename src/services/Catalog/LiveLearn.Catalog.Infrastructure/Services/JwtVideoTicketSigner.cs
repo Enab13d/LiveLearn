@@ -11,15 +11,20 @@ using Microsoft.IdentityModel.Tokens;
 namespace LiveLearn.Catalog.Infrastructure.Services;
 
 
-internal sealed class JwtWatchTicketSigner : IWatchTicketSigner, IDisposable
+// Signs both ticket kinds with Catalog's one ES256 key. Their audiences differ, which is what keeps
+// Streaming from accepting one in place of the other; progress tickets also carry their own "typ".
+internal sealed class JwtVideoTicketSigner : IWatchTicketSigner, IVideoProgressTicketSigner, IDisposable
 {
+    // the JWT "typ" header of progress tickets; watch tickets keep the default "JWT"
+    private const string ProgressTokenType = "video-progress+jwt";
+
     private readonly WatchTicketOptions _options;
     private readonly TimeProvider _timeProvider;
     private readonly ECDsa _key;
     private readonly SigningCredentials _signingCredentials;
     private readonly JwtSecurityTokenHandler _tokenHandler = new();
 
-    public JwtWatchTicketSigner(IOptions<WatchTicketOptions> options, TimeProvider timeProvider)
+    public JwtVideoTicketSigner(IOptions<WatchTicketOptions> options, TimeProvider timeProvider)
     {
         _options = options.Value;
         _timeProvider = timeProvider;
@@ -51,6 +56,31 @@ internal sealed class JwtWatchTicketSigner : IWatchTicketSigner, IDisposable
         var token = _tokenHandler.CreateToken(tokenDescriptor);
 
         return new WatchTicketDto(_tokenHandler.WriteToken(token), videoId, expiresAt);
+    }
+
+    public ProgressTicketDto IssueProgressTicket(Guid userId, Guid videoId)
+    {
+        var now = _timeProvider.GetUtcNow();
+        var expiresAt = now.AddMinutes(_options.ProgressTtlMinutes);
+
+        var tokenDescriptor = new SecurityTokenDescriptor
+        {
+            Subject = new ClaimsIdentity([
+                new Claim("sub", userId.ToString()),
+                new Claim("videoId", videoId.ToString())
+            ]),
+            Issuer = _options.Issuer,
+            Audience = _options.ProgressAudience,
+            TokenType = ProgressTokenType,
+            IssuedAt = now.UtcDateTime,
+            NotBefore = now.UtcDateTime,
+            Expires = expiresAt.UtcDateTime,
+            SigningCredentials = _signingCredentials
+        };
+
+        var token = _tokenHandler.CreateToken(tokenDescriptor);
+
+        return new ProgressTicketDto(_tokenHandler.WriteToken(token), videoId, expiresAt);
     }
 
     public void Dispose() => _key.Dispose();

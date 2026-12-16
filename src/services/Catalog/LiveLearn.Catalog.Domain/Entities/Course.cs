@@ -360,6 +360,17 @@ public sealed class Course : AggregateRoot<Guid>
         return Result.Success();
     }
 
+    // The video the lecture's latest upload request created, whatever its processing status.
+    public Result<Guid> GetLectureVideoId(Guid lectureId)
+    {
+        var lecture = FindLecture(lectureId);
+        if (lecture is null) return Result<Guid>.Failure(LectureErrors.NotFound);
+
+        return lecture.VideoId is Guid videoId
+            ? Result<Guid>.Success(videoId)
+            : Result<Guid>.Failure(LectureErrors.NoVideo);
+    }
+
     public Result<Guid> GetPlayableVideoId(Guid sectionId, Guid lectureId, CourseAccessContext access)
     {
         var section = _sections.FirstOrDefault(s => s.Id == sectionId);

@@ -18,5 +18,7 @@ public static class LectureErrors
 
     public static readonly Error Archived = Error.Conflict("Lecture.Archived", "Lecture is archived");
 
+    public static readonly Error NoVideo = Error.Conflict("Lecture.NoVideo", "Lecture has no video upload yet");
+
     public static readonly Error VideoNotUploading = Error.Conflict("Lecture.VideoNotUploading", "No pending upload matches this video");
 }

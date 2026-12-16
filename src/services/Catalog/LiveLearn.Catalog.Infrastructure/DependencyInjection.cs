@@ -115,7 +115,9 @@ public static class DependencyInjectionExtensions
             .Bind(configuration.GetRequiredSection(WatchTicketOptions.SectionName))
             .Validate(o => !string.IsNullOrWhiteSpace(o.PrivateKey), "WatchTicket:PrivateKey is not configured")
             .ValidateOnStart();
-        services.AddSingleton<IWatchTicketSigner, JwtWatchTicketSigner>();
+        services.AddSingleton<JwtVideoTicketSigner>();
+        services.AddSingleton<IWatchTicketSigner>(sp => sp.GetRequiredService<JwtVideoTicketSigner>());
+        services.AddSingleton<IVideoProgressTicketSigner>(sp => sp.GetRequiredService<JwtVideoTicketSigner>());
 
         services.AddScoped<ICourseRepository, CourseRepository>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();

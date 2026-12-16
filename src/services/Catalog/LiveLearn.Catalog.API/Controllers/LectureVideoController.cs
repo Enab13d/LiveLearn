@@ -29,6 +29,14 @@ public sealed class LectureVideoController(ISender mediator) : ControllerBase
         return result.IsSuccess ? NoContent() : this.ToProblemResult(result.Errors);
     }
 
+    [HttpPost("progress-ticket")]
+    public async Task<IActionResult> IssueProgressTicket(Guid courseId, Guid lectureId, CancellationToken ct)
+    {
+        var result = await mediator.Send(new IssueVideoProgressTicketCommand(courseId, lectureId), ct);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblemResult(result.Errors);
+    }
+
     [HttpGet("status")]
     public async Task<IActionResult> GetVideoStatus(Guid courseId, Guid lectureId, CancellationToken ct)
     {
