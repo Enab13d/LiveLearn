@@ -31,6 +31,13 @@
             </a>
             <h1 class="title">{{ course.title }}</h1>
             <p class="price">{{ course.price | coursePrice }}</p>
+            @if (isAuthenticated()) {
+              <app-add-to-cart-button [course]="course" />
+            } @else if (course.price > 0) {
+              <button matButton="filled" class="buy" type="button" (click)="signIn()">
+                Sign in to buy
+              </button>
+            }
             @if (course.description) {
               <p class="description">{{ course.description }}</p>
             }

@@ -1,4 +1,5 @@
 import { computed, Component, inject, input, linkedSignal } from '@angular/core';
+import { MatBadge } from '@angular/material/badge';
 import { MatIconButton } from '@angular/material/button';
 import { MatListItem, MatListItemIcon, MatListItemTitle, MatNavList } from '@angular/material/list';
 import { MatSidenav, MatSidenavContainer, MatSidenavContent } from '@angular/material/sidenav';
@@ -16,6 +17,7 @@ import { NavItem } from '../model/nav-item';
 @Component({
   selector: 'app-shell',
   imports: [
+    MatBadge,
     MatToolbar,
     MatIconButton,
     MatSidenavContainer,
@@ -66,6 +68,11 @@ export class AppShell {
   // The overlay closes itself on backdrop click / Escape; keep the signal in step.
   protected onOpenedChange(opened: boolean): void {
     if (this.isMobile()) this.overlayOpen.set(opened);
+  }
+
+  // the badge is drawn on a hidden icon, so its count goes into the link's name: "Cart (2)"
+  protected accessibleLabel(item: NavItem): string {
+    return item.badge ? `${item.label} (${item.badge})` : item.label;
   }
 
   protected onNavigate(): void {

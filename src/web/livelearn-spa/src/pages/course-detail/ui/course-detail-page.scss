@@ -63,6 +63,10 @@
   font: var(--mat-sys-title-medium);
 }
 
+.buy {
+  justify-self: start;
+}
+
 // authors write plain text; keep their line breaks
 .description {
   margin: 0;

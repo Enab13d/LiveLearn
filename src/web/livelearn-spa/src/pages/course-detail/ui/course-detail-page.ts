@@ -10,11 +10,15 @@ import {
 } from '@angular/material/expansion';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { Title } from '@angular/platform-browser';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { fluentDocumentText, fluentImage, fluentVideo } from '@ng-icons/fluent-ui';
 import { map } from 'rxjs';
 import { CoursePricePipe, CourseSection, CourseStore } from '@entities/course';
+import { EnrollmentStore } from '@entities/enrollment';
+import { SessionService } from '@entities/session';
+import { AddToCartButton, AddToCartStore } from '@features/add-to-cart';
+import { AuthService } from '@features/auth';
 import { formatClock, formatTotal, toIsoDuration } from '../lib/format-duration';
 
 // Public course page: hero (thumbnail, title, category, price, description) and the outline as an
@@ -23,6 +27,7 @@ import { formatClock, formatTotal, toIsoDuration } from '../lib/format-duration'
 @Component({
   selector: 'app-course-detail-page',
   imports: [
+    AddToCartButton,
     CoursePricePipe,
     MatAccordion,
     MatButton,
@@ -34,13 +39,16 @@ import { formatClock, formatTotal, toIsoDuration } from '../lib/format-duration'
     NgIcon,
     RouterLink,
   ],
-  providers: [CourseStore],
+  providers: [AddToCartStore, CourseStore, EnrollmentStore],
   viewProviders: [provideIcons({ fluentDocumentText, fluentImage, fluentVideo })],
   templateUrl: './course-detail-page.html',
   styleUrl: './course-detail-page.scss',
 })
 export class CourseDetailPage {
   protected readonly store = inject(CourseStore);
+  protected readonly isAuthenticated = inject(SessionService).isAuthenticated;
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
   // the route always has :courseId; a change (e.g. a link to another course) reloads the page's data
   private readonly courseId = toSignal(
@@ -62,6 +70,11 @@ export class CourseDetailPage {
       if (this.store.status() !== 'loaded') return;
       title.setTitle(this.store.detail()?.title ?? 'Course not found');
     });
+  }
+
+  // back to this page after signing in, where the user can add the course
+  protected signIn(): Promise<never> {
+    return this.auth.login(this.router.url);
   }
 
   protected retry(): void {

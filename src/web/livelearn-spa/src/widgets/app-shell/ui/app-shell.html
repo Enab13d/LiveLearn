@@ -31,7 +31,7 @@
           <a
             mat-list-item
             [routerLink]="item.route"
-            [attr.aria-label]="item.label"
+            [attr.aria-label]="accessibleLabel(item)"
             routerLinkActive
             #link="routerLinkActive"
             ariaCurrentWhenActive="page"
@@ -44,6 +44,9 @@
             <ng-icon
               matListItemIcon
               [name]="link.isActive ? item.activeIcon : item.icon"
+              [matBadge]="item.badge"
+              [matBadgeHidden]="!item.badge"
+              matBadgeSize="small"
               aria-hidden="true"
             />
             <span matListItemTitle [class.cdk-visually-hidden]="railLabels()">{{

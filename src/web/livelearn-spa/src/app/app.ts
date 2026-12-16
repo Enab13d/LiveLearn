@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, effect, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
 import {
@@ -15,6 +15,8 @@ import {
   fluentLibraryFilled,
   fluentReceiptFilled,
 } from '@ng-icons/fluent-ui/filled';
+import { CartStore } from '@entities/cart';
+import { SessionService } from '@entities/session';
 import { UserMenu } from '@features/auth';
 import { AppModeService, ModeSwitch } from '@features/switch-mode';
 import { AppShell, NavItem } from '@widgets/app-shell';
@@ -46,8 +48,24 @@ import { AppShell, NavItem } from '@widgets/app-shell';
 })
 export class App {
   private readonly mode = inject(AppModeService).mode;
+  private readonly cart = inject(CartStore);
 
-  protected readonly navItems = computed(() => (this.mode() === 'author' ? authorNav : learnerNav));
+  protected readonly navItems = computed(() =>
+    this.mode() === 'author'
+      ? authorNav
+      : learnerNav.map((item) =>
+          item.route === '/cart' ? { ...item, badge: this.cart.count() } : item,
+        ),
+  );
+
+  constructor() {
+    // the cart belongs to the signed-in user: load it on sign-in, drop it on sign-out
+    const isAuthenticated = inject(SessionService).isAuthenticated;
+    effect(() => {
+      if (isAuthenticated()) this.cart.load();
+      else this.cart.reset();
+    });
+  }
 }
 
 const learnerNav: readonly NavItem[] = [
