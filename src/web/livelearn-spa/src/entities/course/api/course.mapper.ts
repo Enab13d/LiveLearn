@@ -7,6 +7,7 @@ import {
   Lecture,
   LearningOutline,
   LectureContent,
+  ManagedCourse,
 } from '../model/course';
 import {
   CatalogItemDto,
@@ -86,6 +87,25 @@ export function toLearningOutline(dto: CourseDetailDto): LearningOutline {
           type: task.taskType,
           isArchived: task.isArchived,
         })),
+      })),
+  };
+}
+
+// For the owner Catalog returns the current revision with archived items flagged; all are kept.
+export function toManagedCourse(dto: CourseDetailDto): ManagedCourse {
+  return {
+    id: dto.id,
+    title: dto.title,
+    status: dto.status,
+    sections: [...dto.sections]
+      .sort((a, b) => a.order - b.order)
+      .map((section) => ({
+        id: section.id,
+        title: section.title,
+        isArchived: section.isArchived,
+        lectures: [...section.lectures]
+          .sort((a, b) => a.order - b.order)
+          .map((lecture) => ({ ...toLecture(lecture), isArchived: lecture.isArchived })),
       })),
   };
 }

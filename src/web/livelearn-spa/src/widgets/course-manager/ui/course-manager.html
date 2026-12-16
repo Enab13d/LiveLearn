@@ -1,0 +1,229 @@
+<!-- always rendered, so screen readers announce loading and publishing; errors use role="alert" -->
+<p class="cdk-visually-hidden" role="status">
+  @if (store.status() === 'loading') {
+    Loading the course
+  } @else if (store.status() === 'loaded' && !store.course()) {
+    Course not found
+  } @else if (store.publishStatus() === 'loaded') {
+    Course published
+  } @else {
+    {{ savedMessage() }}
+  }
+</p>
+
+@switch (store.status()) {
+  @case ('error') {
+    <div class="message" role="alert">
+      <p>We couldn't load the course.</p>
+      <button matButton="outlined" class="touch-target" type="button" (click)="retry()">
+        Try again
+      </button>
+    </div>
+  }
+  @case ('loaded') {
+    @if (store.course(); as course) {
+      <header class="header">
+        <div class="heading">
+          <h1 #heading class="title" tabindex="-1">{{ course.title }}</h1>
+          <app-course-status-badge [status]="course.status" />
+        </div>
+        @if (course.status === 'Draft') {
+          <button
+            matButton="filled"
+            class="touch-target"
+            type="button"
+            disabledInteractive
+            [disabled]="store.publishStatus() === 'loading'"
+            (click)="confirmPublish(course.title)"
+          >
+            {{ store.publishStatus() === 'loading' ? 'Publishing…' : 'Publish' }}
+          </button>
+        }
+      </header>
+
+      @if (store.publishError() === 'no-content') {
+        <p class="error" role="alert">
+          Add at least one lecture that isn't archived before publishing.
+        </p>
+      } @else if (store.publishError() === 'failed') {
+        <p class="error" role="alert">We couldn't publish the course. Try again.</p>
+      }
+
+      <section class="content" aria-labelledby="content-heading">
+        <h2 id="content-heading" class="content-title">Content</h2>
+
+        @for (section of course.sections; track section.id) {
+          <section
+            class="section"
+            [class.archived]="section.isArchived"
+            [attr.aria-label]="section.title"
+          >
+            @if (isEditing('section', section.id)) {
+              <app-section-form
+                [title]="section.title"
+                [saving]="store.saveStatus() === 'loading'"
+                [failed]="store.saveStatus() === 'error'"
+                (saved)="renameSection(section.id, $event)"
+                (cancelled)="closeEditor()"
+              />
+            } @else {
+              <div class="section-header">
+                <h3 class="section-title">
+                  {{ section.title }}
+                  @if (section.isArchived) {
+                    <span class="archived-label">(archived)</span>
+                  }
+                </h3>
+                <div class="actions">
+                  <button
+                    matButton
+                    class="touch-target"
+                    type="button"
+                    [attr.aria-label]="'Rename section ' + section.title"
+                    [id]="'rename-' + section.id"
+                    (click)="openEditor({ kind: 'section', sectionId: section.id })"
+                  >
+                    Rename
+                  </button>
+                  @if (!section.isArchived) {
+                    <button
+                      matButton
+                      class="touch-target"
+                      type="button"
+                      [attr.aria-label]="'Add lecture to ' + section.title"
+                      [id]="'add-lecture-' + section.id"
+                      (click)="openEditor({ kind: 'new-lecture', sectionId: section.id })"
+                    >
+                      Add lecture
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+
+            @if (section.lectures.length > 0) {
+              <ul class="lectures">
+                @for (lecture of section.lectures; track lecture.id) {
+                  <li class="lecture" [class.archived]="lecture.isArchived">
+                    @if (isEditing('lecture', section.id, lecture.id)) {
+                      @switch (store.lectureDraftStatus()) {
+                        @case ('loaded') {
+                          @if (store.lectureDraft(); as draft) {
+                            <app-lecture-form
+                              [lecture]="{
+                                title: draft.title,
+                                type: draft.type,
+                                description: draft.description,
+                              }"
+                              [saving]="store.saveStatus() === 'loading'"
+                              [failed]="store.saveStatus() === 'error'"
+                              (saved)="updateLecture(section.id, lecture.id, $event)"
+                              (cancelled)="closeEditor()"
+                            />
+                          }
+                        }
+                        @case ('error') {
+                          <div class="message" role="alert">
+                            <p>We couldn't load the lecture.</p>
+                            <button
+                              matButton="outlined"
+                              class="touch-target"
+                              type="button"
+                              (click)="loadLectureDraft(section.id, lecture.id)"
+                            >
+                              Try again
+                            </button>
+                            <button
+                              matButton
+                              class="touch-target"
+                              type="button"
+                              (click)="closeEditor()"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        }
+                        @default {
+                          <mat-progress-bar mode="indeterminate" aria-label="Loading the lecture" />
+                        }
+                      }
+                    } @else {
+                      <span class="lecture-title">{{ lecture.title }}</span>
+                      <span class="lecture-meta">
+                        {{ lecture.type }}
+                        @if (lecture.isArchived) {
+                          · archived
+                        }
+                      </span>
+                      <button
+                        matButton
+                        class="touch-target"
+                        type="button"
+                        [attr.aria-label]="'Edit ' + lecture.title"
+                        [id]="'edit-' + lecture.id"
+                        (click)="
+                          openEditor({
+                            kind: 'lecture',
+                            sectionId: section.id,
+                            lectureId: lecture.id,
+                          })
+                        "
+                      >
+                        Edit
+                      </button>
+                    }
+                  </li>
+                }
+              </ul>
+            } @else if (!isEditing('new-lecture', section.id)) {
+              <p class="empty">No lectures yet.</p>
+            }
+
+            @if (isEditing('new-lecture', section.id)) {
+              <app-lecture-form
+                [saving]="store.saveStatus() === 'loading'"
+                [failed]="store.saveStatus() === 'error'"
+                (saved)="addLecture(section.id, $event)"
+                (cancelled)="closeEditor()"
+              />
+            }
+          </section>
+        } @empty {
+          <p class="empty">No sections yet. Add one to start building the course.</p>
+        }
+
+        @if (isEditing('new-section')) {
+          <app-section-form
+            [saving]="store.saveStatus() === 'loading'"
+            [failed]="store.saveStatus() === 'error'"
+            (saved)="addSection($event)"
+            (cancelled)="closeEditor()"
+          />
+        } @else {
+          <div class="actions">
+            <button
+              matButton="outlined"
+              class="touch-target"
+              type="button"
+              id="add-section"
+              (click)="openEditor({ kind: 'new-section' })"
+            >
+              Add section
+            </button>
+          </div>
+        }
+      </section>
+    } @else {
+      <h1 class="title">Course not found</h1>
+      <div class="message">
+        <p>We couldn't find this course among yours.</p>
+        <a matButton="outlined" class="touch-target" routerLink="/author/dashboard">
+          Go to the dashboard
+        </a>
+      </div>
+    }
+  }
+  @default {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading the course" />
+  }
+}

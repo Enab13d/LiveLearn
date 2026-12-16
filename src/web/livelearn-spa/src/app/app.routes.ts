@@ -65,6 +65,12 @@ export const routes: Routes = [
     loadComponent: () => import('@pages/create-course').then((m) => m.CreateCoursePage),
   },
   {
+    path: 'author/courses/:courseId',
+    canMatch: [authGuard],
+    title: 'Manage course',
+    loadComponent: () => import('@pages/course-manager').then((m) => m.CourseManagerPage),
+  },
+  {
     path: 'author/courses/:courseId/live',
     canMatch: [authGuard],
     title: 'Host a live session',

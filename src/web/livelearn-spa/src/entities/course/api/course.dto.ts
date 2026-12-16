@@ -62,6 +62,7 @@ export interface CourseDetailDto {
   description: string;
   thumbnailUrl: string;
   price: number;
+  status: 'Draft' | 'Published' | 'Archived';
   sections: SectionDto[];
 }
 

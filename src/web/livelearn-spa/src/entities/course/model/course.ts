@@ -100,6 +100,23 @@ export interface CatalogFilter {
 
 export type CourseStatus = 'Draft' | 'Published' | 'Archived';
 
+// A course as its owner manages it: the current structure, archived items included (flagged).
+export interface ManagedCourse {
+  id: string;
+  title: string;
+  status: CourseStatus;
+  // in display order
+  sections: readonly ManagedSection[];
+}
+
+export interface ManagedSection {
+  id: string;
+  title: string;
+  isArchived: boolean;
+  // in display order
+  lectures: readonly LearningLecture[];
+}
+
 // One of the signed-in author's own courses, in any status.
 export interface AuthoredCourse {
   id: string;

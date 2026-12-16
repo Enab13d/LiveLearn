@@ -6,7 +6,6 @@ import {
   maxLength,
   min,
   required,
-  SchemaPath,
   validate,
 } from '@angular/forms/signals';
 import { MatButton } from '@angular/material/button';
@@ -16,7 +15,7 @@ import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatStep, MatStepper, MatStepperPrevious } from '@angular/material/stepper';
 import { CoursePricePipe, CourseStore } from '@entities/course';
-import { BreakpointService } from '@shared/lib';
+import { BreakpointService, notBlank } from '@shared/lib';
 import { CreateCourseStore } from '../model/create-course.store';
 import { CourseThumbnailUpload } from './course-thumbnail-upload';
 
@@ -31,12 +30,6 @@ interface CourseDraft {
 // Catalog's limits (UpdateCourseCommandValidator) and its price column (2 decimals)
 const titleMaxLength = 128;
 const descriptionMaxLength = 2048;
-
-function notBlank(path: SchemaPath<string>, message: string): void {
-  validate(path, ({ value }) =>
-    value() !== '' && value().trim() === '' ? { kind: 'blank', message } : undefined,
-  );
-}
 
 // Details → pricing → review, each step checked before the next one opens. Creating the course
 // swaps the stepper for the optional thumbnail upload, which needs the course id; from there the
@@ -84,7 +77,6 @@ export class CreateCourseWizard {
     price: null,
   });
   protected readonly courseForm = form(this.draft, (path) => {
-    // required() accepts spaces only, which Catalog rejects (NotEmpty); notBlank() catches them
     required(path.title, { message: 'Enter a title' });
     notBlank(path.title, 'Enter a title');
     maxLength(path.title, titleMaxLength, {

@@ -1,4 +1,5 @@
 export { CourseApi } from './api/course.api';
+export { toLectureContent, toManagedCourse } from './api/course.mapper';
 export { AuthoredCourseStore } from './model/authored-course.store';
 export { CourseStore } from './model/course.store';
 export { LearningStore } from './model/learning.store';
@@ -17,6 +18,8 @@ export type {
   LearningSection,
   LectureContent,
   LectureRef,
+  ManagedCourse,
+  ManagedSection,
   SectionTask,
 } from './model/course';
 export { CourseCard } from './ui/course-card';
