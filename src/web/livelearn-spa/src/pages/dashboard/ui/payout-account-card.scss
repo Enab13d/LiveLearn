@@ -1,0 +1,41 @@
+:host {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--app-space-2);
+  padding: var(--app-space-3) var(--app-space-4);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--app-radius-md);
+}
+
+mat-progress-bar {
+  justify-self: stretch;
+}
+
+// compact density shrinks buttons to 36px
+.touch-target {
+  min-height: var(--app-touch-target);
+}
+
+.card-title {
+  margin: 0;
+  font: var(--mat-sys-title-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.text,
+.message p {
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+}
+
+.label {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+}
+
+.message {
+  display: grid;
+  justify-items: start;
+  gap: var(--app-space-2);
+}

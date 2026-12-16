@@ -21,10 +21,11 @@ import { fluentAdd, fluentMoreVertical } from '@ng-icons/fluent-ui';
 import { AuthoredCourseStore, CoursePricePipe, CourseStatusBadge } from '@entities/course';
 import { BreakpointService } from '@shared/lib';
 import { AuthorSummary } from './author-summary';
+import { PayoutAccountCard } from './payout-account-card';
 
-// The author's home: a summary of published courses and earnings, then their courses in any status
-// with links to manage or preview each one, and the way to create a new one. On mobile the table
-// becomes cards with the actions in a menu.
+// The author's home: a summary of published courses and earnings, their payout account, then their
+// courses in any status with links to manage or preview each one, and the way to create a new one. On
+// mobile the table becomes cards with the actions in a menu.
 @Component({
   selector: 'app-dashboard-page',
   imports: [
@@ -49,6 +50,7 @@ import { AuthorSummary } from './author-summary';
     MatRowDef,
     MatTable,
     NgIcon,
+    PayoutAccountCard,
     RouterLink,
   ],
   providers: [AuthoredCourseStore],
