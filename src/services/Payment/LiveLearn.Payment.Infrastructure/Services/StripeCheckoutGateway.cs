@@ -26,7 +26,9 @@ internal sealed class StripeCheckoutGateway(StripeClient stripeClient, IOptions<
             ClientReferenceId = orderId,
             Metadata = new Dictionary<string, string> { [OrderIdKey] = orderId },
             ExpiresAt = request.ExpiresAt.UtcDateTime,
-            SuccessUrl = options.Value.CheckoutSuccessUrl,
+            // The success page learns which order it waits for from the URL. Fixed per order, so a retried
+            // create still sends identical parameters under its idempotency key (D14).
+            SuccessUrl = WithOrderId(options.Value.CheckoutSuccessUrl, orderId),
             CancelUrl = options.Value.CheckoutCancelUrl,
             // "card" includes Apple Pay and Google Pay; no delayed methods, so no async_payment events (D1).
             AllowedPaymentMethodTypes = ["card"],
@@ -60,6 +62,9 @@ internal sealed class StripeCheckoutGateway(StripeClient stripeClient, IOptions<
             return Result<CheckoutSession>.Failure(CheckoutErrors.Rejected(ex.StripeError?.Message ?? ex.Message));
         }
     }
+
+    private static string WithOrderId(string url, string orderId) =>
+        $"{url}{(url.Contains('?') ? '&' : '?')}orderId={orderId}";
 
     public async Task<Result<CompletedCheckoutSession>> GetCompletedSessionAsync(string sessionId, CancellationToken ct)
     {
