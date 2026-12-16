@@ -38,6 +38,14 @@ public sealed class CoursesController(ISender mediator) : ControllerBase
         return result.IsSuccess ? Ok(result.Value) : this.ToProblemResult(result.Errors);
     }
 
+    [HttpGet("titles")]
+    public async Task<IActionResult> GetCourseTitles([FromQuery] Guid[] ids, CancellationToken ct)
+    {
+        var result = await mediator.Send(new GetCourseTitlesQuery(ids), ct);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblemResult(result.Errors);
+    }
+
     [AllowAnonymous]
     [HttpGet("{courseId:guid}")]
     public async Task<IActionResult> GetCourseDetails(Guid courseId, CancellationToken ct)
