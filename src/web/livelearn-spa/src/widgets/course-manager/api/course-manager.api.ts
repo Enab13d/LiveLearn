@@ -117,4 +117,10 @@ export class CourseManagerApi {
   publish(courseId: string): Observable<void> {
     return this.http.post<void>(`${coursesUrl}/${courseId}/publish`, null);
   }
+
+  // One-way: Published → Archived. The course leaves the catalog and can't be bought; enrolled
+  // students and the owner keep access.
+  archiveCourse(courseId: string): Observable<void> {
+    return this.http.post<void>(`${coursesUrl}/${courseId}/archive`, null);
+  }
 }

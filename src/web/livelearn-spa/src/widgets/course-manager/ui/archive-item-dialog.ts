@@ -9,12 +9,12 @@ import {
 } from '@angular/material/dialog';
 
 export type ArchiveItemDialogData =
-  | { kind: 'section' | 'lecture'; title: string }
+  | { kind: 'course' | 'section' | 'lecture'; title: string }
   // tasks have no title in Catalog: the section's title, and the task's type
   | { kind: 'task'; title: string; taskType: 'Quiz' | 'Homework' };
 
-// Asks before archiving a section or lecture, since it can't be undone, or unassigning a task. Closes
-// with true to go ahead.
+// Asks before archiving the course, a section or a lecture, since it can't be undone, or unassigning
+// a task. Closes with true to go ahead.
 @Component({
   selector: 'app-archive-item-dialog',
   imports: [MatButton, MatDialogActions, MatDialogClose, MatDialogContent, MatDialogTitle],
@@ -33,7 +33,10 @@ export type ArchiveItemDialogData =
       <h2 mat-dialog-title>Archive {{ data.kind }} “{{ data.title }}”?</h2>
       <mat-dialog-content>
         <p>
-          @if (data.kind === 'section') {
+          @if (data.kind === 'course') {
+            The course leaves the catalog and can no longer be bought. Students already enrolled
+            keep their access, and so do you.
+          } @else if (data.kind === 'section') {
             The section, its lectures and its tasks are hidden from students who enroll from now on.
             Students already enrolled keep them.
           } @else {

@@ -36,6 +36,17 @@
           >
             {{ store.publishStatus() === 'loading' ? 'Publishing…' : 'Publish' }}
           </button>
+        } @else if (course.status === 'Published') {
+          <button
+            matButton="outlined"
+            class="touch-target"
+            type="button"
+            disabledInteractive
+            [disabled]="store.archiveCourseStatus() === 'loading'"
+            (click)="confirmArchiveCourse(course.title)"
+          >
+            {{ store.archiveCourseStatus() === 'loading' ? 'Archiving…' : 'Archive course' }}
+          </button>
         }
       </header>
 
@@ -45,6 +56,9 @@
         </p>
       } @else if (store.publishError() === 'failed') {
         <p class="error" role="alert">We couldn't publish the course. Try again.</p>
+      }
+      @if (store.archiveCourseStatus() === 'error') {
+        <p class="error" role="alert">We couldn't archive the course. Try again.</p>
       }
 
       <section class="content" aria-labelledby="content-heading">

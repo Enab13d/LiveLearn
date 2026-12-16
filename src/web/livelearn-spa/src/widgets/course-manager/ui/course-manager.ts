@@ -125,22 +125,26 @@ export class CourseManager {
   protected readonly canReorder = computed(
     () =>
       this.editor() === null &&
-      this.store.saveStatus() !== 'loading' &&
-      this.store.publishStatus() !== 'loading' &&
-      this.store.archiveStatus() !== 'loading' &&
+      !this.changeInFlight() &&
       this.store.reorderStatus() !== 'reloading',
   );
   // Archiving waits for any change in flight, whose reload could race its own, and for moves, which
   // its reload would hide. An open editor doesn't matter: the item it edits has no Archive button.
   private readonly canArchive = computed(
     () =>
-      this.store.saveStatus() !== 'loading' &&
-      this.store.publishStatus() !== 'loading' &&
-      this.store.archiveStatus() !== 'loading' &&
+      !this.changeInFlight() &&
       (this.store.reorderStatus() === 'idle' || this.store.reorderStatus() === 'error'),
   );
-  // the item whose archive is being saved, to move focus once its Archive button is gone
-  // and what to announce then
+  // a change that reloads the course once saved
+  private readonly changeInFlight = computed(
+    () =>
+      this.store.saveStatus() === 'loading' ||
+      this.store.publishStatus() === 'loading' ||
+      this.store.archiveStatus() === 'loading' ||
+      this.store.archiveCourseStatus() === 'loading',
+  );
+  // the item whose archive is being saved, to move focus once its Archive button is gone, and what
+  // to announce then
   private readonly archiving = signal<{ target: ArchiveTarget; doneMessage: string } | null>(null);
   protected readonly archiveVerb = computed(() =>
     this.archiving()?.target.taskId ? 'unassign' : 'archive',
@@ -194,6 +198,14 @@ export class CourseManager {
         afterNextRender(() => this.heading()?.nativeElement.focus(), { injector: this.injector });
       }
     });
+
+    // the same once archived
+    effect(() => {
+      if (this.store.archiveCourseStatus() === 'loaded') {
+        untracked(() => this.savedMessage.set('Course archived'));
+        afterNextRender(() => this.heading()?.nativeElement.focus(), { injector: this.injector });
+      }
+    });
   }
 
   protected isEditing(kind: Editor['kind'], sectionId?: string, lectureId?: string): boolean {
@@ -203,13 +215,7 @@ export class CourseManager {
   protected openEditor(editor: Editor): void {
     // one change at a time: a save in flight would close the next editor when it finishes, and
     // a move in flight could be hidden by the reload after the editor's save
-    if (
-      this.store.saveStatus() === 'loading' ||
-      this.store.archiveStatus() === 'loading' ||
-      this.store.reorderStatus() === 'saving'
-    ) {
-      return;
-    }
+    if (this.changeInFlight() || this.store.reorderStatus() === 'saving') return;
     this.savedMessage.set('');
     this.store.resetSave();
     this.editor.set(editor);
@@ -260,6 +266,18 @@ export class CourseManager {
       .afterClosed()
       .subscribe((publish) => {
         if (publish) this.store.publish();
+      });
+  }
+
+  protected confirmArchiveCourse(title: string): void {
+    if (!this.canArchive()) return;
+    this.dialog
+      .open<ArchiveItemDialog, ArchiveItemDialogData, boolean>(ArchiveItemDialog, {
+        data: { kind: 'course', title },
+      })
+      .afterClosed()
+      .subscribe((archive) => {
+        if (archive) this.store.archiveCourse();
       });
   }
 
