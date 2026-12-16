@@ -36,6 +36,8 @@ $font-family:
 
   --app-touch-target: 44px;
   --app-icon-size: 20px;
+  // Inside Material's 24px stepper circle, matching its own 16px icons.
+  --app-icon-size-sm: 16px;
   --app-nav-width: 240px;
   // Icon-only nav: one 44px touch target plus padding.
   --app-nav-rail-width: 56px;

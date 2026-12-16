@@ -13,7 +13,9 @@ import { MatError, MatFormField, MatHint, MatLabel, MatPrefix } from '@angular/m
 import { MatInput } from '@angular/material/input';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatOption, MatSelect } from '@angular/material/select';
-import { MatStep, MatStepper, MatStepperPrevious } from '@angular/material/stepper';
+import { MatStep, MatStepper, MatStepperIcon, MatStepperIntl, MatStepperPrevious } from '@angular/material/stepper';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { fluentCheckmark, fluentEdit } from '@ng-icons/fluent-ui';
 import { CoursePricePipe, CourseStore } from '@entities/course';
 import { BreakpointService, notBlank } from '@shared/lib';
 import { CreateCourseStore } from '../model/create-course.store';
@@ -52,9 +54,12 @@ const descriptionMaxLength = 2048;
     MatSelect,
     MatStep,
     MatStepper,
+    MatStepperIcon,
     MatStepperPrevious,
+    NgIcon,
   ],
   providers: [CourseStore, CreateCourseStore],
+  viewProviders: [provideIcons({ fluentCheckmark, fluentEdit })],
   templateUrl: './create-course-wizard.html',
   styleUrl: './create-course-wizard.scss',
 })
@@ -62,6 +67,7 @@ export class CreateCourseWizard {
   protected readonly store = inject(CreateCourseStore);
   // only for the categories
   protected readonly courseStore = inject(CourseStore);
+  protected readonly stepperIntl = inject(MatStepperIntl);
   private readonly breakpoint = inject(BreakpointService);
 
   protected readonly titleMaxLength = titleMaxLength;

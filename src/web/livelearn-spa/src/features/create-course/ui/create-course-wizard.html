@@ -3,6 +3,16 @@
 } @else {
   <!-- linear: a step opens only once the ones before it are valid -->
   <mat-stepper linear [orientation]="orientation()" aria-label="New course steps">
+    <!-- Material's default edit / done icons are font ligatures; the app ships no icon font -->
+    <ng-template matStepperIcon="edit">
+      <ng-icon name="fluentEdit" size="var(--app-icon-size-sm)" aria-hidden="true" />
+      <!-- Material's default icon carries this text; an override has to bring its own -->
+      <span class="cdk-visually-hidden">{{ stepperIntl.editableLabel }}</span>
+    </ng-template>
+    <ng-template matStepperIcon="done">
+      <ng-icon name="fluentCheckmark" size="var(--app-icon-size-sm)" aria-hidden="true" />
+      <span class="cdk-visually-hidden">{{ stepperIntl.completedLabel }}</span>
+    </ng-template>
     <mat-step label="Details" [completed]="detailsValid()">
       <div class="step">
         <mat-form-field>
