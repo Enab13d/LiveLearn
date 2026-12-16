@@ -20,6 +20,7 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
+  fluentArchive,
   fluentDocumentText,
   fluentEdit,
   fluentReOrderDotsVertical,
@@ -29,7 +30,8 @@ import {
 import { CourseStatusBadge } from '@entities/course';
 import { UploadLectureVideoDialog, UploadLectureVideoDialogData } from '@features/upload-lecture';
 import { NewLecture } from '../api/course-manager.api';
-import { CourseManagerStore } from '../model/course-manager.store';
+import { ArchiveTarget, CourseManagerStore } from '../model/course-manager.store';
+import { ArchiveItemDialog, ArchiveItemDialogData } from './archive-item-dialog';
 import { LectureForm } from './lecture-form';
 import { PublishCourseDialog } from './publish-course-dialog';
 import { SectionForm } from './section-form';
@@ -64,7 +66,7 @@ function openerIdOf(editor: Editor): string {
 }
 
 // A course's sections and lectures as its owner edits them: add, rename and reorder sections, add,
-// edit, reorder and move lectures between sections, and publish the draft. Reordering is by drag
+// edit, reorder and move lectures between sections, archive either, and publish the draft. Reordering is by drag
 // and drop, or by the arrow keys on an item's handle. Dragging is off while an editor is open: an
 // item being edited has no handle, and CDK would make the whole form draggable. Archived items stay listed, greyed out, since
 // students enrolled earlier still see them.
@@ -87,6 +89,7 @@ function openerIdOf(editor: Editor): string {
   providers: [CourseManagerStore],
   viewProviders: [
     provideIcons({
+      fluentArchive,
       fluentDocumentText,
       fluentEdit,
       fluentReOrderDotsVertical,
@@ -111,14 +114,26 @@ export class CourseManager {
     return editor ? keyOf(editor) : null;
   });
   // Moves wait while an editor is open, and while a reload is coming that would overwrite the
-  // shown order (an editor's save, a publish, or a failed move's reload).
+  // shown order (an editor's save, a publish, an archive, or a failed move's reload).
   protected readonly canReorder = computed(
     () =>
       this.editor() === null &&
       this.store.saveStatus() !== 'loading' &&
       this.store.publishStatus() !== 'loading' &&
+      this.store.archiveStatus() !== 'loading' &&
       this.store.reorderStatus() !== 'reloading',
   );
+  // Archiving waits for any change in flight, whose reload could race its own, and for moves, which
+  // its reload would hide. An open editor doesn't matter: the item it edits has no Archive button.
+  private readonly canArchive = computed(
+    () =>
+      this.store.saveStatus() !== 'loading' &&
+      this.store.publishStatus() !== 'loading' &&
+      this.store.archiveStatus() !== 'loading' &&
+      (this.store.reorderStatus() === 'idle' || this.store.reorderStatus() === 'error'),
+  );
+  // the item whose archive is being saved, to move focus once its Archive button is gone
+  private readonly archiving = signal<{ target: ArchiveTarget; title: string } | null>(null);
   // Every lecture list is connected to all of them (CDK skips itself), so a lecture can be dropped
   // in another section. Explicit ids, not cdkDropListGroup: the lists sit inside the sections' own
   // drop list, which hides any outer group from them.
@@ -132,6 +147,18 @@ export class CourseManager {
 
   constructor() {
     this.store.load(this.courseId);
+
+    // the Archive button is gone once archived; focus moves to the item's drag handle
+    effect(() => {
+      if (this.store.archiveStatus() !== 'loaded') return;
+      untracked(() => {
+        const archived = this.archiving();
+        if (!archived) return;
+        const { sectionId, lectureId } = archived.target;
+        this.savedMessage.set(`${archived.title} archived`);
+        this.refocus(`move-${lectureId ?? sectionId}`);
+      });
+    });
 
     // a saved change closes its editor
     effect(() => {
@@ -163,7 +190,13 @@ export class CourseManager {
   protected openEditor(editor: Editor): void {
     // one change at a time: a save in flight would close the next editor when it finishes, and
     // a move in flight could be hidden by the reload after the editor's save
-    if (this.store.saveStatus() === 'loading' || this.store.reorderStatus() === 'saving') return;
+    if (
+      this.store.saveStatus() === 'loading' ||
+      this.store.archiveStatus() === 'loading' ||
+      this.store.reorderStatus() === 'saving'
+    ) {
+      return;
+    }
     this.savedMessage.set('');
     this.store.resetSave();
     this.editor.set(editor);
@@ -214,6 +247,22 @@ export class CourseManager {
       .afterClosed()
       .subscribe((publish) => {
         if (publish) this.store.publish();
+      });
+  }
+
+  protected confirmArchive(target: ArchiveTarget, title: string): void {
+    if (!this.canArchive()) return;
+    this.store.resetArchive();
+    this.dialog
+      .open<ArchiveItemDialog, ArchiveItemDialogData, boolean>(ArchiveItemDialog, {
+        data: { kind: target.lectureId ? 'lecture' : 'section', title },
+      })
+      .afterClosed()
+      .subscribe((archive) => {
+        if (!archive) return;
+        this.savedMessage.set('');
+        this.archiving.set({ target, title });
+        this.store.archive(target);
       });
   }
 

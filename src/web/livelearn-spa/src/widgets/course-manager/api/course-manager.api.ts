@@ -91,6 +91,20 @@ export class CourseManagerApi {
     );
   }
 
+  // One-way, with the section's lectures and tasks. Catalog refuses to archive a published
+  // course's last active lecture or task.
+  archiveSection(courseId: string, sectionId: string): Observable<unknown> {
+    return this.http.post(`${coursesUrl}/${courseId}/sections/${sectionId}/archive`, null);
+  }
+
+  // one-way, with the same rule
+  archiveLecture(courseId: string, sectionId: string, lectureId: string): Observable<unknown> {
+    return this.http.post(
+      `${coursesUrl}/${courseId}/sections/${sectionId}/lectures/${lectureId}/archive`,
+      null,
+    );
+  }
+
   // one-way: Draft → Published
   publish(courseId: string): Observable<void> {
     return this.http.post<void>(`${coursesUrl}/${courseId}/publish`, null);

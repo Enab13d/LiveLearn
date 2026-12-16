@@ -74,6 +74,19 @@ function transferItem<T extends { id: string }>(
   };
 }
 
+// a section, or one of its lectures
+export interface ArchiveTarget {
+  sectionId: string;
+  lectureId?: string;
+}
+
+// a Catalog ProblemDetails title, such as 'Course.LastActiveItem'
+function errorTitle(error: unknown): string | undefined {
+  return error instanceof HttpErrorResponse
+    ? (error.error as { title?: string } | null)?.title
+    : undefined;
+}
+
 interface CourseManagerState {
   // null after loading means the course doesn't exist or isn't the user's (Catalog answers 404)
   course: ManagedCourse | null;
@@ -83,6 +96,9 @@ interface CourseManagerState {
   publishStatus: 'idle' | 'loading' | 'loaded' | 'error';
   // 'no-content': Catalog needs at least one active lecture or task
   publishError: 'no-content' | 'failed' | null;
+  archiveStatus: 'idle' | 'loading' | 'loaded' | 'error';
+  // 'last-item': a published course must keep one active lecture or task
+  archiveError: 'last-item' | 'failed' | null;
   // 'saving' while moves are queued; 'reloading' after one failed, until the saved order shows;
   // 'error' then
   reorderStatus: 'idle' | 'saving' | 'reloading' | 'error';
@@ -100,6 +116,8 @@ export const CourseManagerStore = signalStore(
     saveStatus: 'idle',
     publishStatus: 'idle',
     publishError: null,
+    archiveStatus: 'idle',
+    archiveError: null,
     reorderStatus: 'idle',
     lectureDraft: null,
     lectureDraftStatus: 'idle',
@@ -132,8 +150,10 @@ export const CourseManagerStore = signalStore(
             patchState(store, { saveStatus: 'loading' });
             return change(courseId, input).pipe(
               switchMap(() => reloadAfterChange(courseId)),
-              // a saved change may have fixed what kept the course from publishing
-              tap(() => patchState(store, { saveStatus: 'loaded', publishError: null })),
+              // a saved change may have fixed what kept the course from publishing or archiving
+              tap(() =>
+                patchState(store, { saveStatus: 'loaded', publishError: null, archiveError: null }),
+              ),
               catchError((error: unknown) => {
                 console.error('Saving the course structure failed', error);
                 patchState(store, { saveStatus: 'error' });
@@ -224,7 +244,15 @@ export const CourseManagerStore = signalStore(
     return {
       load: rxMethod<string>(
         pipe(
-          tap(() => patchState(store, { course: null, status: 'loading', reorderStatus: 'idle' })),
+          tap(() =>
+            patchState(store, {
+              course: null,
+              status: 'loading',
+              reorderStatus: 'idle',
+              archiveStatus: 'idle',
+              archiveError: null,
+            }),
+          ),
           switchMap((courseId) =>
             reload(courseId).pipe(
               tap(() => patchState(store, { status: 'loaded' })),
@@ -317,6 +345,43 @@ export const CourseManagerStore = signalStore(
           ),
         ),
       ),
+      // a new archive is being asked for: forget the last one's error
+      resetArchive(): void {
+        patchState(store, { archiveStatus: 'idle', archiveError: null });
+      },
+      archive: rxMethod<ArchiveTarget>(
+        pipe(
+          exhaustMap(({ sectionId, lectureId }) => {
+            const courseId = store.course()?.id;
+            if (!courseId) return EMPTY;
+            patchState(store, { archiveStatus: 'loading', archiveError: null });
+            const archived = lectureId
+              ? api.archiveLecture(courseId, sectionId, lectureId)
+              : api.archiveSection(courseId, sectionId);
+            return archived.pipe(
+              switchMap(() => reloadAfterChange(courseId)),
+              tap(() => patchState(store, { archiveStatus: 'loaded' })),
+              catchError((error: unknown) => {
+                const title = errorTitle(error);
+                // archived meanwhile (another tab): done all the same; reload, so it shows greyed out
+                if (title === 'Section.Archived' || title === 'Lecture.Archived') {
+                  return reloadAfterChange(courseId).pipe(
+                    tap(() => patchState(store, { archiveStatus: 'loaded' })),
+                    ignoreElements(),
+                  );
+                }
+                const lastItem = title === 'Course.LastActiveItem';
+                if (!lastItem) console.error('Archiving failed', error);
+                patchState(store, {
+                  archiveStatus: 'error',
+                  archiveError: lastItem ? 'last-item' : 'failed',
+                });
+                return EMPTY;
+              }),
+            );
+          }),
+        ),
+      ),
       publish: rxMethod<void>(
         pipe(
           exhaustMap(() => {
@@ -327,10 +392,7 @@ export const CourseManagerStore = signalStore(
               switchMap(() => reloadAfterChange(courseId)),
               tap(() => patchState(store, { publishStatus: 'loaded' })),
               catchError((error: unknown) => {
-                const title =
-                  error instanceof HttpErrorResponse
-                    ? (error.error as { title?: string } | null)?.title
-                    : undefined;
+                const title = errorTitle(error);
                 // published meanwhile (another tab): reload, so the Publish button goes away
                 if (title === 'Course.PublishFailed') {
                   patchState(store, { publishStatus: 'idle' });

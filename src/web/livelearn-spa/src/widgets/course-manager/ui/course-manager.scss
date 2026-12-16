@@ -145,12 +145,20 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
-// Edit and Video, each in a slot of its own: an article's empty Video slot keeps its Edit button
-// in line with the video lectures' ones
+// Edit, Video and Archive, each in a slot of its own: an article's empty Video slot, or an archived
+// lecture's empty ones, keep the other buttons in line with every other row's
 .lecture-controls {
   display: grid;
-  grid-template-columns: repeat(2, var(--app-touch-target));
+  grid-template-columns: repeat(3, var(--app-touch-target));
   justify-items: center;
+}
+
+.video-slot {
+  grid-column: 2;
+}
+
+.archive-slot {
+  grid-column: 3;
 }
 
 // greyed out with text that still meets contrast: on-surface-variant, never opacity

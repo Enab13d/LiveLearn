@@ -31,7 +31,7 @@
             class="touch-target"
             type="button"
             disabledInteractive
-            [disabled]="store.publishStatus() === 'loading'"
+            [disabled]="store.publishStatus() === 'loading' || store.archiveStatus() === 'loading'"
             (click)="confirmPublish(course.title)"
           >
             {{ store.publishStatus() === 'loading' ? 'Publishing…' : 'Publish' }}
@@ -49,6 +49,13 @@
 
       <section class="content" aria-labelledby="content-heading">
         <h2 id="content-heading" class="content-title">Content</h2>
+        @if (store.archiveError() === 'last-item') {
+          <p class="error" role="alert">
+            A published course needs at least one lecture or task that isn't archived.
+          </p>
+        } @else if (store.archiveError() === 'failed') {
+          <p class="error" role="alert">We couldn't archive it. Try again.</p>
+        }
         @if (store.reorderStatus() === 'error') {
           <p class="error" role="alert">
             We couldn't save the new order. The saved order is shown.
@@ -118,6 +125,15 @@
                         (click)="openEditor({ kind: 'new-lecture', sectionId: section.id })"
                       >
                         Add lecture
+                      </button>
+                      <button
+                        matButton
+                        class="touch-target"
+                        type="button"
+                        [attr.aria-label]="'Archive section ' + section.title"
+                        (click)="confirmArchive({ sectionId: section.id }, section.title)"
+                      >
+                        Archive
                       </button>
                     }
                   </div>
@@ -240,12 +256,30 @@
                         @if (lecture.type === 'Video' && !lecture.isArchived) {
                           <button
                             matIconButton
+                            class="video-slot"
                             type="button"
                             matTooltip="Upload or check the video"
                             [attr.aria-label]="'Video for ' + lecture.title"
                             (click)="openVideo(lecture.id, lecture.title)"
                           >
                             <ng-icon name="fluentVideoClip" aria-hidden="true" />
+                          </button>
+                        }
+                        @if (!lecture.isArchived) {
+                          <button
+                            matIconButton
+                            class="archive-slot"
+                            type="button"
+                            matTooltip="Archive lecture"
+                            [attr.aria-label]="'Archive ' + lecture.title"
+                            (click)="
+                              confirmArchive(
+                                { sectionId: section.id, lectureId: lecture.id },
+                                lecture.title
+                              )
+                            "
+                          >
+                            <ng-icon name="fluentArchive" aria-hidden="true" />
                           </button>
                         }
                       </span>
