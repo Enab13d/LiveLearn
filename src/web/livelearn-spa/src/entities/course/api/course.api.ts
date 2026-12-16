@@ -8,6 +8,7 @@ import {
   CategoryDto,
   CourseDetailDto,
   CourseDto,
+  CourseTitleDto,
   LectureContentDto,
   PagedResultDto,
 } from './course.dto';
@@ -53,6 +54,12 @@ export class CourseApi {
     return this.http.get<LectureContentDto>(
       `${catalogUrl}/courses/${courseId}/sections/${sectionId}/lectures/${lectureId}/content`,
     );
+  }
+
+  /** Titles of up to 50 courses, in no particular order; unknown ids and drafts are left out. */
+  getTitles(ids: readonly string[]): Observable<CourseTitleDto[]> {
+    const params = new HttpParams({ fromObject: { ids } });
+    return this.http.get<CourseTitleDto[]>(`${catalogUrl}/courses/titles`, { params });
   }
 
   getCategories(): Observable<CategoryDto[]> {

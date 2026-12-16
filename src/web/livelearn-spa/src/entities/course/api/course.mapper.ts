@@ -4,6 +4,7 @@ import {
   Category,
   CourseDetail,
   CourseSection,
+  CourseTitle,
   Lecture,
   LearningOutline,
   LectureContent,
@@ -15,6 +16,7 @@ import {
   CategoryDto,
   CourseDetailDto,
   CourseDto,
+  CourseTitleDto,
   LectureContentDto,
   LectureDto,
   PagedResultDto,
@@ -36,6 +38,10 @@ export function toCatalogPage(dto: PagedResultDto<CatalogItemDto>): CatalogPage 
     pageSize: dto.pageSize,
     totalCount: dto.totalCount,
   };
+}
+
+export function toCourseTitle(dto: CourseTitleDto): CourseTitle {
+  return { id: dto.id, title: dto.title, thumbnailUrl: dto.thumbnailUrl || null };
 }
 
 export function toAuthoredCoursePage(dto: PagedResultDto<CourseDto>): AuthoredCoursePage {

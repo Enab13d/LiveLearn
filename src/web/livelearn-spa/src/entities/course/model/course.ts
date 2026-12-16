@@ -10,6 +10,13 @@ export interface CatalogCourse {
   price: number;
 }
 
+// Names a course by id where only the id is known, e.g. cart and order rows; archived courses too.
+export interface CourseTitle {
+  id: string;
+  title: string;
+  thumbnailUrl: string | null;
+}
+
 export interface CourseDetail {
   id: string;
   tutorId: string;

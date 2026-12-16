@@ -20,6 +20,13 @@ export interface CourseDto {
   status: 'Draft' | 'Published' | 'Archived';
 }
 
+// `GET courses/titles`: any course but drafts, archived included.
+export interface CourseTitleDto {
+  id: string;
+  title: string;
+  thumbnailUrl: string;
+}
+
 export interface PagedResultDto<T> {
   items: T[];
   currentPage: number;

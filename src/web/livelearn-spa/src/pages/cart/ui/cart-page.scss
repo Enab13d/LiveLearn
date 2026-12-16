@@ -1,0 +1,113 @@
+@use 'mixins';
+
+:host {
+  display: grid;
+  gap: var(--app-space-4);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-3);
+}
+
+.title {
+  margin: 0;
+  font: var(--mat-sys-headline-small);
+}
+
+.table {
+  width: 100%;
+}
+
+.actions {
+  text-align: end;
+  white-space: nowrap;
+}
+
+// muted text rather than opacity, which would drop the contrast below AA
+.unavailable {
+  color: var(--mat-sys-on-surface-variant);
+  background: var(--mat-sys-surface-container-low);
+}
+
+.course-title {
+  color: inherit;
+  font: var(--mat-sys-body-large);
+  overflow-wrap: anywhere;
+  @include mixins.focus-ring;
+}
+
+.price-was {
+  color: var(--mat-sys-on-surface-variant);
+  text-decoration: line-through;
+}
+
+.cards {
+  display: grid;
+  gap: var(--app-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-2);
+  padding: var(--app-space-2) var(--app-space-3);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--app-radius-md);
+}
+
+.card-text {
+  display: grid;
+  gap: var(--app-space-1);
+  min-width: 0;
+}
+
+.card-meta,
+.reason {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.summary {
+  display: grid;
+  justify-items: end;
+  gap: var(--app-space-1);
+
+  p {
+    margin: 0;
+  }
+}
+
+.total {
+  font: var(--mat-sys-title-medium);
+}
+
+.hint {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.error {
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-error);
+}
+
+.message {
+  display: grid;
+  justify-items: start;
+  gap: var(--app-space-3);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+
+  p {
+    margin: 0;
+  }
+}
