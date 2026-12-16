@@ -1,7 +1,9 @@
 using LiveLearn.Streaming.Application.Commands;
+using LiveLearn.Streaming.Application.Messages;
 using LiveLearn.Streaming.Application.Repositories;
 using LiveLearn.Streaming.Application.Services;
 using LiveLearn.Streaming.Domain.Enums;
+using MassTransit;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -11,14 +13,20 @@ namespace LiveLearn.Streaming.Infrastructure.Transcoding;
 
 
 // Transcodes one video at a time. State changes go through commands, whose domain-event handlers publish the
-// integration events via the outbox.
+// integration events via the outbox. Progress is the exception (see PublishProgressAsync).
 internal sealed class TranscodingWorker(
     ITranscodeQueue transcodeQueue,
     IServiceScopeFactory scopeFactory,
     IStorageService storageService,
     FfmpegTranscoder transcoder,
+    IBus bus,
     ILogger<TranscodingWorker> logger) : BackgroundService
 {
+    private const int ProgressStepPercent = 5;
+
+    // ffmpeg's progress is read on the same loop that drains its output, so a broker outage must not hold it up.
+    private static readonly TimeSpan ProgressPublishTimeout = TimeSpan.FromSeconds(2);
+
     private static readonly Dictionary<string, string> ContentTypes = new(StringComparer.OrdinalIgnoreCase)
     {
         [".m3u8"] = "application/vnd.apple.mpegurl",
@@ -92,7 +100,15 @@ internal sealed class TranscodingWorker(
 
             var fileSizeBytes = new FileInfo(inputPath).Length;
             var probe = await transcoder.ProbeAsync(inputPath, ct);
-            await transcoder.TranscodeToHlsAsync(inputPath, hlsDir, probe.HasAudio, ct);
+            var publishedPercent = 0;
+            await transcoder.TranscodeToHlsAsync(inputPath, hlsDir, probe, async percent =>
+            {
+                var step = percent / ProgressStepPercent * ProgressStepPercent;
+                if (step <= publishedPercent) return;
+
+                publishedPercent = step;
+                await PublishProgressAsync(videoId, step, ct);
+            }, ct);
 
             var hlsKeyPrefix = videoId.ToString();
             foreach (var path in Directory.EnumerateFiles(hlsDir, "*", SearchOption.AllDirectories))
@@ -116,6 +132,24 @@ internal sealed class TranscodingWorker(
         finally
         {
             DeleteWorkDir(workDir);
+        }
+    }
+
+    // IBus publishes straight to the broker, outside the outbox the scoped IPublishEndpoint would stage it in:
+    // progress is fleeting, a lost update is superseded by the next one, and Ready / Failed still go through the outbox.
+    private async Task PublishProgressAsync(Guid videoId, int percent, CancellationToken ct)
+    {
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(ProgressPublishTimeout);
+
+            await bus.Publish(new VideoTranscodingProgressed(videoId, percent), timeout.Token);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            // Best effort: the transcode goes on without the update.
+            logger.LogWarning(ex, "Could not publish the progress of video {VideoId}", videoId);
         }
     }
 

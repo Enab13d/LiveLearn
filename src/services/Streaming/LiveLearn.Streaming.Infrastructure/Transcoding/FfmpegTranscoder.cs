@@ -35,13 +35,16 @@ internal sealed class FfmpegTranscoder
         return new VideoProbe(TimeSpan.FromSeconds(duration), codecTypes.Contains("audio"));
     }
 
-    // Writes {outputDir}/master.m3u8 and one {rendition}/index.m3u8 with its segments per rendition.
-    public Task TranscodeToHlsAsync(string inputPath, string outputDir, bool hasAudio, CancellationToken ct)
+    // Writes {outputDir}/master.m3u8 and one {rendition}/index.m3u8 with its segments per rendition. Reports the
+    // percentage of the input transcoded so far, as ffmpeg's -progress output arrives (about every half second).
+    public Task TranscodeToHlsAsync(string inputPath, string outputDir, VideoProbe probe, Func<int, Task> onProgress,
+        CancellationToken ct)
     {
+        var hasAudio = probe.HasAudio;
         var split = $"[0:v]split={Renditions.Length}" + string.Concat(Renditions.Select((_, i) => $"[s{i}]"));
         var scales = Renditions.Select((r, i) => $"[s{i}]scale=w=-2:h={r.Height}[v{i}]");
 
-        List<string> args = ["-hide_banner", "-nostdin", "-loglevel", "error", "-y", "-i", inputPath,
+        List<string> args = ["-hide_banner", "-nostdin", "-loglevel", "error", "-progress", "pipe:1", "-y", "-i", inputPath,
             "-filter_complex", string.Join(';', [split, .. scales])];
 
         for (var i = 0; i < Renditions.Length; i++)
@@ -64,10 +67,25 @@ internal sealed class FfmpegTranscoder
             "-var_stream_map", string.Join(' ', streamMap),
             Path.Combine(outputDir, "%v", "index.m3u8")]);
 
-        return RunAsync("ffmpeg", args, ct);
+        return RunAsync("ffmpeg", args, ct, line => ReportProgressAsync(line, probe.Duration, onProgress));
     }
 
-    private static async Task<string> RunAsync(string fileName, IEnumerable<string> args, CancellationToken ct)
+    // -progress writes key=value lines; out_time_us is the output position in microseconds ("N/A" before the first frame).
+    private static Task ReportProgressAsync(string line, TimeSpan duration, Func<int, Task> onProgress)
+    {
+        const string outTimeKey = "out_time_us=";
+
+        if (duration <= TimeSpan.Zero || !line.StartsWith(outTimeKey, StringComparison.Ordinal)
+            || !long.TryParse(line.AsSpan(outTimeKey.Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out var outTimeUs))
+            return Task.CompletedTask;
+
+        // Plain division: older ffmpeg prints a long.MinValue sentinel there, which TimeSpan.FromMicroseconds rejects.
+        var percent = (int)Math.Clamp(outTimeUs / 1_000_000.0 / duration.TotalSeconds * 100, 0, 100);
+        return onProgress(percent);
+    }
+
+    private static async Task<string> RunAsync(string fileName, IEnumerable<string> args, CancellationToken ct,
+        Func<string, Task>? onOutputLine = null)
     {
         var startInfo = new ProcessStartInfo(fileName, args)
         {
@@ -80,7 +98,9 @@ internal sealed class FfmpegTranscoder
             ?? throw new InvalidOperationException($"{fileName} did not start.");
 
         // Both pipes are drained concurrently so a full buffer never blocks the process.
-        var stdout = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
+        var stdout = onOutputLine is null
+            ? process.StandardOutput.ReadToEndAsync(CancellationToken.None)
+            : ReadLinesAsync(process.StandardOutput, onOutputLine);
         var stderr = process.StandardError.ReadToEndAsync(CancellationToken.None);
 
         try
@@ -99,6 +119,24 @@ internal sealed class FfmpegTranscoder
             throw new InvalidOperationException($"{fileName} exited with code {process.ExitCode}: {await stderr}");
 
         return await stdout;
+    }
+
+    private static async Task<string> ReadLinesAsync(StreamReader reader, Func<string, Task> onLine)
+    {
+        // ffmpeg blocks once the pipe is full, so a failing callback must not stop the draining.
+        while (await reader.ReadLineAsync(CancellationToken.None) is { } line)
+        {
+            try
+            {
+                await onLine(line);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // Progress is best effort; the transcode's own outcome comes from the exit code.
+            }
+        }
+
+        return string.Empty;
     }
 }
 

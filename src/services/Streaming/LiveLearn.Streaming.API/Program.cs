@@ -2,8 +2,10 @@ using System.Reflection;
 using System.Text.Json.Serialization;
 using HealthChecks.UI.Client;
 using LiveLearn.Streaming.API.ExceptionHandlers;
+using LiveLearn.Streaming.API.Hubs;
 using LiveLearn.Streaming.API.Services;
 using LiveLearn.Streaming.Application;
+using LiveLearn.Streaming.Application.Commands;
 using LiveLearn.Streaming.Application.Queries;
 using LiveLearn.Streaming.Application.Services;
 using LiveLearn.Streaming.Infrastructure;
@@ -40,6 +42,7 @@ try
             // LoggingBehavior logs every request's properties; the watch ticket is a credential.
             .Destructure.ByTransforming<GetStreamUrlQuery>(q => new { q.VideoId, WatchTicket = "***" })
             .Destructure.ByTransforming<GetPlaylistQuery>(q => new { q.VideoId, q.Rendition, WatchTicket = "***" })
+            .Destructure.ByTransforming<JoinVideoProgressCommand>(c => new { c.VideoId, c.UserId, Ticket = "***" })
             .Enrich.WithProperty("Service", builder.Environment.ApplicationName)
             .WriteTo.OpenTelemetry(options =>
             {
@@ -122,6 +125,8 @@ try
 
     builder.Services.AddHttpContextAccessor();
     builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+    builder.Services.AddSignalR();
+    builder.Services.AddSingleton<IVideoProgressNotifier, SignalRVideoProgressNotifier>();
     builder.Services.AddStreamingApplication();
     builder.Services.AddStreamingInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
 
@@ -139,6 +144,8 @@ try
     app.UseAuthorization();
     app.UseSerilogRequestLogging();
     app.MapControllers();
+    // Under /hubs the JWT bearer handler also takes access_token from the query string (see AddStreamingInfrastructure).
+    app.MapHub<VideoProgressHub>("/hubs/video-progress");
     app.MapHealthChecks("/health", new HealthCheckOptions
     {
         ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse

@@ -25,6 +25,9 @@ public static class DependencyInjectionExtensions
 {
     private const string VideosCollectionName = "videos";
 
+    // The API maps its SignalR hubs under this path.
+    private const string HubsPath = "/hubs";
+
     public static IServiceCollection AddStreamingInfrastructure(this IServiceCollection services, IConfiguration configuration, bool isDevelopment)
     {
         services.AddSingleton(TimeProvider.System);
@@ -50,6 +53,18 @@ public static class DependencyInjectionExtensions
                 ValidIssuer = jwtOptions.ValidIssuer,
                 ValidAudience = jwtOptions.ValidAudience,
             };
+            // Browsers can't set headers on a WebSocket, so the SignalR client sends the token as access_token.
+            options.Events = new JwtBearerEvents
+            {
+                OnMessageReceived = context =>
+                {
+                    var accessToken = context.Request.Query["access_token"];
+                    if (!string.IsNullOrEmpty(accessToken) && context.Request.Path.StartsWithSegments(HubsPath))
+                        context.Token = accessToken;
+
+                    return Task.CompletedTask;
+                },
+            };
         });
         services.AddAuthorization();
 
@@ -69,6 +84,27 @@ public static class DependencyInjectionExtensions
         {
             x.AddConsumer<LectureVideoUploadedConsumer, LectureVideoUploadedConsumerDefinition>();
             x.AddConsumer<TranscodeVideoConsumer, TranscodeVideoConsumerDefinition>();
+
+            // A video's clients may be connected to any instance, so each one gets every update on its own queue,
+            // deleted when it stops. Nothing is stored, so there's no inbox or retry, and a failed push is dropped
+            // rather than left in an _error queue that would outlive the instance. One message at a time keeps the
+            // updates in order.
+            var notificationEndpoint = $"streaming-video-notifications-{Guid.NewGuid():N}";
+            void NotificationEndpoint(IEndpointRegistrationConfigurator e)
+            {
+                e.Name = notificationEndpoint;
+                e.Temporary = true;
+                e.ConcurrentMessageLimit = 1;
+            }
+            x.AddConsumer<VideoProgressNotificationConsumer>().Endpoint(NotificationEndpoint);
+            x.AddConsumer<VideoReadyNotificationConsumer>().Endpoint(NotificationEndpoint);
+            x.AddConsumer<VideoFailedNotificationConsumer>().Endpoint(NotificationEndpoint);
+            x.AddConfigureEndpointsCallback((name, cfg) =>
+            {
+                if (name != notificationEndpoint) return;
+                cfg.DiscardFaultedMessages();
+                cfg.DiscardSkippedMessages();
+            });
             x.SetEndpointNameFormatter(new KebabCaseEndpointNameFormatter("streaming", false));
 
             x.UsingRabbitMq((context, cfg) =>
@@ -115,7 +151,9 @@ public static class DependencyInjectionExtensions
             .Bind(configuration.GetRequiredSection(WatchTicketOptions.SectionName))
             .Validate(o => IsEcPublicKey(o.PublicKey), "WatchTicket:PublicKey is not a base64 SubjectPublicKeyInfo EC key")
             .ValidateOnStart();
-        services.AddSingleton<IWatchTicketValidator, JwtWatchTicketValidator>();
+        services.AddSingleton<JwtVideoTicketValidator>();
+        services.AddSingleton<IWatchTicketValidator>(sp => sp.GetRequiredService<JwtVideoTicketValidator>());
+        services.AddSingleton<IVideoProgressTicketValidator>(sp => sp.GetRequiredService<JwtVideoTicketValidator>());
 
         services.AddOptions<PlaybackOptions>()
             .Bind(configuration.GetRequiredSection(PlaybackOptions.SectionName))

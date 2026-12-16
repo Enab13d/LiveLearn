@@ -12,4 +12,7 @@ internal sealed class WatchTicketOptions
     public string Issuer { get; set; } = "livelearn-catalog";
 
     public string Audience { get; set; } = "livelearn-streaming";
+
+    // Progress tickets, which only let the course owner follow a video's transcoding.
+    public string ProgressAudience { get; set; } = "livelearn-streaming-progress";
 }
