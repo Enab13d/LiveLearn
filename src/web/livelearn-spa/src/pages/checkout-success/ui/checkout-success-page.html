@@ -1,0 +1,75 @@
+<h1 class="title">{{ heading() }}</h1>
+
+<p class="message" role="status" [class.cdk-visually-hidden]="!status()">{{ status() }}</p>
+
+@if (unknownOrder()) {
+  <div class="message">
+    <p>We can't tell which order this payment was for. Your orders show whether it went through.</p>
+    <a matButton="filled" class="touch-target" routerLink="/orders">Go to your orders</a>
+  </div>
+} @else if (activation.orderStatus() === 'error') {
+  <div class="message" role="alert">
+    <p>We couldn't load your order.</p>
+    <div class="actions">
+      <button matButton="filled" class="touch-target" type="button" (click)="reload()">
+        Try again
+      </button>
+      <a matButton="outlined" class="touch-target" routerLink="/orders">Go to your orders</a>
+    </div>
+  </div>
+} @else if (firstLoad()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading your order" />
+} @else if (activation.orderCancelled()) {
+  <div class="message">
+    <p>This order was cancelled: its payment expired or was declined.</p>
+    <a matButton="filled" class="touch-target" routerLink="/orders">Go to your orders</a>
+  </div>
+} @else {
+  @if (activation.activating() || activation.orderStatus() === 'loading') {
+    <mat-progress-bar mode="indeterminate" aria-label="Activating your access" />
+  }
+
+  <ul class="courses">
+    @for (row of rows(); track row.courseId) {
+      <li class="course">
+        <span class="course-title">{{ row.title }}</span>
+        @switch (row.state) {
+          @case ('active') {
+            <a
+              matButton="outlined"
+              class="touch-target"
+              [routerLink]="['/learn', row.courseId]"
+              [attr.aria-label]="'Start learning ' + row.title"
+            >
+              Start learning
+            </a>
+          }
+          @case ('activating') {
+            <span class="state">Activating access…</span>
+          }
+          @case ('delayed') {
+            <span class="state">Not ready yet</span>
+          }
+          @case ('unavailable') {
+            <a class="state-link" routerLink="/orders">Not available: see your orders</a>
+          }
+        }
+      </li>
+    }
+  </ul>
+
+  @if (showDelay()) {
+    <div class="message" role="alert">
+      <p>
+        Access is taking longer than usual. Check again in a moment, or follow it on your orders
+        page.
+      </p>
+      <div class="actions">
+        <button matButton="filled" class="touch-target" type="button" (click)="reload()">
+          Check again
+        </button>
+        <a matButton="outlined" class="touch-target" routerLink="/orders">Go to your orders</a>
+      </div>
+    </div>
+  }
+}

@@ -1,0 +1,69 @@
+@use 'mixins';
+
+:host {
+  display: grid;
+  gap: var(--app-space-4);
+  max-width: var(--app-form-max-width);
+}
+
+.title {
+  margin: 0;
+  font: var(--mat-sys-headline-small);
+}
+
+.message {
+  display: grid;
+  justify-items: start;
+  gap: var(--app-space-3);
+  margin: 0;
+  font: var(--mat-sys-body-large);
+
+  p {
+    margin: 0;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-2);
+}
+
+.courses {
+  display: grid;
+  gap: var(--app-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.course {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-2);
+  padding: var(--app-space-2) var(--app-space-3);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--app-radius-md);
+}
+
+.course-title {
+  font: var(--mat-sys-body-large);
+  overflow-wrap: anywhere;
+}
+
+.state,
+.state-link {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.state-link {
+  @include mixins.focus-ring;
+}
+
+// compact density shrinks buttons to 36px
+.touch-target {
+  min-height: var(--app-touch-target);
+}
