@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { APP_CONFIG } from '@shared/config';
+import { ENVIRONMENT } from '@shared/config';
 import { Observable } from 'rxjs';
 import { HomeworkDto, PagedResultDto, QuizDto, TaskSummaryDto } from './task.dto';
 
@@ -8,7 +8,7 @@ import { HomeworkDto, PagedResultDto, QuizDto, TaskSummaryDto } from './task.dto
 @Service()
 export class TaskApi {
   private readonly http = inject(HttpClient);
-  private readonly gatewayUrl = inject(APP_CONFIG).gatewayUrl;
+  private readonly gatewayUrl = inject(ENVIRONMENT).gatewayUrl;
   private readonly assessmentUrl = `${this.gatewayUrl}/assessment/api`;
 
   /** The signed-in author's tasks, ordered by title. */

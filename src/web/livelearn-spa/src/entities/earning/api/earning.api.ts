@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { APP_CONFIG } from '@shared/config';
+import { ENVIRONMENT } from '@shared/config';
 import { Observable } from 'rxjs';
 import { StatementDto } from './earning.dto';
 
@@ -8,7 +8,7 @@ import { StatementDto } from './earning.dto';
 @Service()
 export class EarningApi {
   private readonly http = inject(HttpClient);
-  private readonly gatewayUrl = inject(APP_CONFIG).gatewayUrl;
+  private readonly gatewayUrl = inject(ENVIRONMENT).gatewayUrl;
   private readonly paymentsUrl = `${this.gatewayUrl}/payment/api/payments`;
 
   /** The signed-in author's statement; the smallest page, as only its totals are shown. */

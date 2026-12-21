@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { APP_CONFIG } from '@shared/config';
+import { ENVIRONMENT } from '@shared/config';
 import { Observable } from 'rxjs';
 import { CatalogFilter, LectureRef } from '../model/course';
 import {
@@ -17,7 +17,7 @@ import {
 @Service()
 export class CourseApi {
   private readonly http = inject(HttpClient);
-  private readonly gatewayUrl = inject(APP_CONFIG).gatewayUrl;
+  private readonly gatewayUrl = inject(ENVIRONMENT).gatewayUrl;
   private readonly catalogUrl = `${this.gatewayUrl}/catalog/api`;
 
   getCatalog(filter: CatalogFilter): Observable<PagedResultDto<CatalogItemDto>> {

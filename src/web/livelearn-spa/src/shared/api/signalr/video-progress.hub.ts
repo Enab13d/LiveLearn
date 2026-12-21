@@ -1,6 +1,6 @@
 import { effect, inject, Service, signal } from '@angular/core';
 import { HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr';
-import { APP_CONFIG, HUB_ACCESS_TOKEN } from '@shared/config';
+import { ENVIRONMENT, HUB_ACCESS_TOKEN } from '@shared/config';
 import { Observable } from 'rxjs';
 
 export type HubState = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
@@ -24,7 +24,7 @@ export type VideoProgressEvent =
 export class VideoProgressHub {
   private readonly accessToken = inject(HUB_ACCESS_TOKEN);
   private readonly connection = new HubConnectionBuilder()
-    .withUrl(`${inject(APP_CONFIG).gatewayUrl}/streaming/hubs/video-progress`, {
+    .withUrl(`${inject(ENVIRONMENT).gatewayUrl}/streaming/hubs/video-progress`, {
       accessTokenFactory: () => this.accessToken() ?? '',
       // the gateway's CORS policy (ng serve is cross-origin) doesn't allow credentials
       withCredentials: false,

@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { APP_CONFIG } from '@shared/config';
+import { ENVIRONMENT } from '@shared/config';
 import { Observable } from 'rxjs';
 
 export interface CreateCourseRequest {
@@ -31,7 +31,7 @@ export type UploadEvent = number | 'done';
 @Service()
 export class CreateCourseApi {
   private readonly http = inject(HttpClient);
-  private readonly gatewayUrl = inject(APP_CONFIG).gatewayUrl;
+  private readonly gatewayUrl = inject(ENVIRONMENT).gatewayUrl;
   private readonly coursesUrl = `${this.gatewayUrl}/catalog/api/courses`;
 
   create(request: CreateCourseRequest): Observable<CreatedCourseDto> {

@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { APP_CONFIG } from '@shared/config';
+import { ENVIRONMENT } from '@shared/config';
 import { Observable } from 'rxjs';
 
 // Catalog's VideoStatus: Uploading until confirmed, then Processing until Streaming reports back.
@@ -28,7 +28,7 @@ export type UploadEvent = number | 'done';
 @Service()
 export class UploadLectureApi {
   private readonly http = inject(HttpClient);
-  private readonly gatewayUrl = inject(APP_CONFIG).gatewayUrl;
+  private readonly gatewayUrl = inject(ENVIRONMENT).gatewayUrl;
   private readonly coursesUrl = `${this.gatewayUrl}/catalog/api/courses`;
 
   requestUpload(courseId: string, lectureId: string): Observable<VideoUploadUrlDto> {

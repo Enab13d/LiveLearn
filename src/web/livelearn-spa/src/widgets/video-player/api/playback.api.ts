@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { LectureRef } from '@entities/course';
-import { APP_CONFIG } from '@shared/config';
+import { ENVIRONMENT } from '@shared/config';
 import { map, Observable, switchMap } from 'rxjs';
 
 // Catalog's WatchTicketDto: Catalog checks the access and signs the ticket.
@@ -27,7 +27,7 @@ export interface Playback {
 @Service()
 export class PlaybackApi {
   private readonly http = inject(HttpClient);
-  private readonly gatewayUrl = inject(APP_CONFIG).gatewayUrl;
+  private readonly gatewayUrl = inject(ENVIRONMENT).gatewayUrl;
 
   /** Watch ticket from Catalog, then the stream URL from Streaming: one playback session. */
   start({ courseId, sectionId, lectureId }: LectureRef): Observable<Playback> {

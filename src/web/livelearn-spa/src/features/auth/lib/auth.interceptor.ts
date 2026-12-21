@@ -1,9 +1,9 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { DOCUMENT, inject } from '@angular/core';
 import { SessionService } from '@entities/session';
-import { APP_CONFIG } from '@shared/config';
+import { ENVIRONMENT } from '@shared/config';
 
-// Gateway APIs live under /{service}/api/... at APP_CONFIG's gatewayUrl (empty: the app's own origin).
+// Gateway APIs live under /{service}/api/... at ENVIRONMENT's gatewayUrl (empty: the app's own origin).
 const gatewayApiPath = /^\/[a-z]+\/api\//;
 
 /** Attaches the access token to gateway requests only, never to Keycloak or third parties. */
@@ -11,7 +11,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const accessToken = inject(SessionService).current()?.accessToken;
   const document = inject(DOCUMENT);
   const url = new URL(request.url, document.baseURI);
-  const gatewayOrigin = new URL(inject(APP_CONFIG).gatewayUrl, document.baseURI).origin;
+  const gatewayOrigin = new URL(inject(ENVIRONMENT).gatewayUrl, document.baseURI).origin;
   const isGatewayRequest = url.origin === gatewayOrigin && gatewayApiPath.test(url.pathname);
 
   return accessToken && isGatewayRequest
