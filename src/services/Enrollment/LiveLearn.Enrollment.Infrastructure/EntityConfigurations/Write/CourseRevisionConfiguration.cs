@@ -13,5 +13,9 @@ internal sealed class CourseRevisionConfiguration : IEntityTypeConfiguration<Cou
 
         builder.HasKey(e => e.CourseId);
         builder.Property(e => e.Revision).IsRequired().IsConcurrencyToken();
+        builder.Property(e => e.OwnerId).IsRequired();
+        builder.Property(e => e.Price).IsRequired(false).HasPrecision(19, 4);
+        builder.Property(e => e.PriceVersion).IsRequired(false);
+        builder.Property(e => e.IsArchived).IsRequired();
     }
 }

@@ -57,6 +57,8 @@ public static class DependencyInjectionExtensions
         services.AddMassTransit(x =>
         {
             x.AddConsumer<CoursePublishedConsumer, CoursePublishedConsumerDefinition>();
+            x.AddConsumer<CoursePriceChangedConsumer, CoursePriceChangedConsumerDefinition>();
+            x.AddConsumer<CourseArchivedConsumer, CourseArchivedConsumerDefinition>();
             x.AddConsumer<CourseStructureRevisedConsumer, CourseStructureRevisedConsumerDefinition>();
             x.AddConsumer<EnrollStudentConsumer, EnrollStudentConsumerDefinition>();
             x.AddConsumer<OrderLineRefundedConsumer, OrderLineRefundedConsumerDefinition>();

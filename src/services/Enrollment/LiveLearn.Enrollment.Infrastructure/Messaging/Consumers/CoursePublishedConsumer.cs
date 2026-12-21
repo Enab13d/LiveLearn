@@ -19,7 +19,14 @@ internal sealed class CoursePublishedConsumer(WriteDbContext dbContext, IUnitOfW
 
         if (await dbContext.CourseRevisions.AnyAsync(e => e.CourseId == msg.CourseId, ct)) return;
 
-        dbContext.CourseRevisions.Add(new CourseRevision { CourseId = msg.CourseId, Revision = msg.Revision });
+        dbContext.CourseRevisions.Add(new CourseRevision
+        {
+            CourseId = msg.CourseId,
+            Revision = msg.Revision,
+            OwnerId = msg.TutorId,
+            Price = msg.Price,
+            PriceVersion = msg.PriceVersion,
+        });
         dbContext.CourseStructureItems.AddRange(msg.LectureIds
             .Select(id => new CourseStructureItem { CourseId = msg.CourseId, ItemId = id, Kind = EnrollmentItemKind.Lecture }));
         dbContext.CourseStructureItems.AddRange(msg.TaskIds
