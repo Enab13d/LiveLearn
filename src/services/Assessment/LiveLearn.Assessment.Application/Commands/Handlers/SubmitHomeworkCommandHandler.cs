@@ -33,7 +33,8 @@ internal sealed class SubmitHomeworkCommandHandler(
             .FindAsync(
                 e => e.HomeworkId == request.HomeworkId
                 && e.Status == HomeworkStatus.PendingReview
-                && e.StudentId == studentId,
+                && e.StudentId == studentId
+                && e.CourseId == request.CourseId,
                 ct);
 
         if (existingSubmissions.Any()) return Result.Failure(HomeworkErrors.SubmissionAlreadyPending);
