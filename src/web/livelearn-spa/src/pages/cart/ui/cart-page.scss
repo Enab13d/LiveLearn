@@ -65,6 +65,7 @@
 
 .card-text {
   display: grid;
+  justify-items: start;
   gap: var(--app-space-1);
   min-width: 0;
 }

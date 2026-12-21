@@ -34,5 +34,10 @@ export const RemoveFromCartStore = signalStore(
         }),
       ),
     ),
+
+    // forgets the last removal, so a later cart reload doesn't report it again
+    reset(): void {
+      patchState(store, { removeCourseId: null, removeStatus: 'idle' });
+    },
   })),
 );

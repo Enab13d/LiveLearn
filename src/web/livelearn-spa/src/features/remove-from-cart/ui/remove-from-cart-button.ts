@@ -1,4 +1,4 @@
-import { Component, inject, input } from '@angular/core';
+import { booleanAttribute, Component, inject, input } from '@angular/core';
 import { MatIconButton } from '@angular/material/button';
 import { MatTooltip } from '@angular/material/tooltip';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -17,7 +17,7 @@ import { RemoveFromCartStore } from '../model/remove-from-cart.store';
       type="button"
       matTooltip="Remove"
       [attr.aria-label]="'Remove ' + courseTitle() + ' from the cart'"
-      [disabled]="store.removeStatus() === 'loading'"
+      [disabled]="disabled() || store.removeStatus() === 'loading'"
       (click)="store.remove(courseId())"
     >
       <ng-icon name="fluentDelete" aria-hidden="true" />
@@ -27,6 +27,8 @@ import { RemoveFromCartStore } from '../model/remove-from-cart.store';
 export class RemoveFromCartButton {
   readonly courseId = input.required<string>();
   readonly courseTitle = input.required<string>();
+  // while the cart is being ordered
+  readonly disabled = input(false, { transform: booleanAttribute });
 
   protected readonly store = inject(RemoveFromCartStore);
 }
