@@ -93,6 +93,7 @@ public static class DependencyInjectionExtensions
 
         services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
         services.AddScoped<ICourseStructureLookup, CourseStructureLookup>();
+        services.AddScoped<ICourseFactsLookup, CourseFactsLookup>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(DependencyInjectionExtensions).Assembly));

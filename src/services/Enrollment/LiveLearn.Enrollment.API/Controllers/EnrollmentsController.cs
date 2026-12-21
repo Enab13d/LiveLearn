@@ -39,6 +39,14 @@ public sealed class EnrollmentsController(ISender mediator) : ControllerBase
         return result.IsSuccess ? Ok(result.Value) : this.ToProblemResult(result.Errors);
     }
 
+    [HttpPost("my/{courseId:guid}")]
+    public async Task<IActionResult> EnrollInFreeCourse(Guid courseId, CancellationToken ct)
+    {
+        var result = await mediator.Send(new EnrollInFreeCourseCommand(courseId), ct);
+
+        return result.IsSuccess ? NoContent() : this.ToProblemResult(result.Errors);
+    }
+
     [HttpPost("my/{courseId:guid}/lectures/{lectureId:guid}/complete")]
     public async Task<IActionResult> CompleteLecture(Guid courseId, Guid lectureId, CancellationToken ct)
     {
