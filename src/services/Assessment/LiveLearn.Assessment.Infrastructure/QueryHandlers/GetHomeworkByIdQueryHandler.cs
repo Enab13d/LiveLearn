@@ -22,13 +22,16 @@ internal sealed class GetHomeworkByIdQueryHandler(
         if (homework is null) return Result<HomeworkDto>.Failure(TaskErrors.NotFound);
 
         // owner, or enrolled in a course the homework was ever assigned to
-        if (currentUser.UserId != homework.TutorId
+        bool isOwner = currentUser.UserId == homework.TutorId;
+        if (!isOwner
             && (request.CourseId is not Guid courseId
                 || !await enrollmentLookup.IsEnrolledAsync(currentUser.UserId, courseId, ct)
                 || !await courseTaskLookup.WasEverAssignedAsync(courseId, homework.Id, ct)))
             return Result<HomeworkDto>.Failure(TaskErrors.Forbidden);
 
-        return new HomeworkDto(homework.Id, homework.TutorId, homework.Title, homework.Description);
+        bool? isLocked = isOwner ? await dbContext.LockedTasks.AnyAsync(e => e.TaskId == homework.Id, ct) : null;
+
+        return new HomeworkDto(homework.Id, homework.TutorId, homework.Title, homework.Description, isLocked);
 
     }
 }

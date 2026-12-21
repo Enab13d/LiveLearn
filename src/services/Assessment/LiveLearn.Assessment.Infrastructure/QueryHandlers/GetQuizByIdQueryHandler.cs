@@ -29,9 +29,13 @@ internal sealed class GetQuizByIdQueryHandler(
                 || !await courseTaskLookup.WasEverAssignedAsync(courseId, quiz.Id, ct)))
             return Result<QuizDto>.Failure(TaskErrors.Forbidden);
 
+        bool? isLocked = isOwner ? await dbContext.LockedTasks.AnyAsync(e => e.TaskId == quiz.Id, ct) : null;
+
         return new QuizDto(
             quiz.Id,
             quiz.Title,
+            quiz.PassingScore,
+            isLocked,
             quiz.Questions
                 .Select(q => new QuestionDto(
                     q.Id,

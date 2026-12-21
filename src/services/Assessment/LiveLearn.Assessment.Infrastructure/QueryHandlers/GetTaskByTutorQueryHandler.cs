@@ -26,7 +26,8 @@ internal sealed class GetTasksByTutorQueryHandler(ICurrentUser currentUser, Read
             .ThenBy(e => e.Id)
             .Skip((request.PageNumber - 1) * request.PageSize)
             .Take(request.PageSize)
-            .Select(e => new TaskSummaryDto(e.Id, e.Title, e.TaskType, e.ArchivedAt))
+            .Select(e => new TaskSummaryDto(
+                e.Id, e.Title, e.TaskType, e.ArchivedAt, dbContext.LockedTasks.Any(l => l.TaskId == e.Id)))
             .ToListAsync(ct);
 
         return new PagedResult<TaskSummaryDto>(taskSummaries, totalCount, request.PageNumber, request.PageSize);
