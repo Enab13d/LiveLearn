@@ -1,9 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { environment } from '@shared/config';
+import { APP_CONFIG } from '@shared/config';
 import { Observable } from 'rxjs';
-
-const coursesUrl = `${environment.gatewayUrl}/catalog/api/courses`;
 
 export interface NewLecture {
   title: string;
@@ -17,19 +15,21 @@ export interface NewLecture {
 @Service()
 export class CourseManagerApi {
   private readonly http = inject(HttpClient);
+  private readonly gatewayUrl = inject(APP_CONFIG).gatewayUrl;
+  private readonly coursesUrl = `${this.gatewayUrl}/catalog/api/courses`;
 
   // returns the new section's id
   addSection(courseId: string, title: string): Observable<string> {
-    return this.http.post<string>(`${coursesUrl}/${courseId}/sections`, { title });
+    return this.http.post<string>(`${this.coursesUrl}/${courseId}/sections`, { title });
   }
 
   renameSection(courseId: string, sectionId: string, title: string): Observable<void> {
-    return this.http.put<void>(`${coursesUrl}/${courseId}/sections/${sectionId}`, { title });
+    return this.http.put<void>(`${this.coursesUrl}/${courseId}/sections/${sectionId}`, { title });
   }
 
   // returns the new lecture's id
   addLecture(courseId: string, sectionId: string, lecture: NewLecture): Observable<string> {
-    return this.http.post<string>(`${coursesUrl}/${courseId}/sections/${sectionId}/lectures`, {
+    return this.http.post<string>(`${this.coursesUrl}/${courseId}/sections/${sectionId}/lectures`, {
       title: lecture.title,
       lectureType: lecture.type,
       description: lecture.description,
@@ -45,7 +45,7 @@ export class CourseManagerApi {
     description: string,
   ): Observable<void> {
     return this.http.put<void>(
-      `${coursesUrl}/${courseId}/sections/${sectionId}/lectures/${lectureId}`,
+      `${this.coursesUrl}/${courseId}/sections/${sectionId}/lectures/${lectureId}`,
       { title, description },
     );
   }
@@ -58,7 +58,7 @@ export class CourseManagerApi {
     previousSectionId: string | null,
     nextSectionId: string | null,
   ): Observable<unknown> {
-    return this.http.patch(`${coursesUrl}/${courseId}/sections/${sectionId}/order`, {
+    return this.http.patch(`${this.coursesUrl}/${courseId}/sections/${sectionId}/order`, {
       previousSectionId,
       nextSectionId,
     });
@@ -73,7 +73,7 @@ export class CourseManagerApi {
     nextLectureId: string | null,
   ): Observable<unknown> {
     return this.http.patch(
-      `${coursesUrl}/${courseId}/sections/${sectionId}/lectures/${lectureId}/order`,
+      `${this.coursesUrl}/${courseId}/sections/${sectionId}/lectures/${lectureId}/order`,
       { previousLectureId, nextLectureId },
     );
   }
@@ -86,7 +86,7 @@ export class CourseManagerApi {
     targetSectionId: string,
   ): Observable<unknown> {
     return this.http.patch(
-      `${coursesUrl}/${courseId}/sections/${sectionId}/lectures/${lectureId}/section`,
+      `${this.coursesUrl}/${courseId}/sections/${sectionId}/lectures/${lectureId}/section`,
       { targetSectionId },
     );
   }
@@ -94,13 +94,13 @@ export class CourseManagerApi {
   // One-way, with the section's lectures and tasks. Catalog refuses to archive a published
   // course's last active lecture or task.
   archiveSection(courseId: string, sectionId: string): Observable<unknown> {
-    return this.http.post(`${coursesUrl}/${courseId}/sections/${sectionId}/archive`, null);
+    return this.http.post(`${this.coursesUrl}/${courseId}/sections/${sectionId}/archive`, null);
   }
 
   // one-way, with the same rule
   archiveLecture(courseId: string, sectionId: string, lectureId: string): Observable<unknown> {
     return this.http.post(
-      `${coursesUrl}/${courseId}/sections/${sectionId}/lectures/${lectureId}/archive`,
+      `${this.coursesUrl}/${courseId}/sections/${sectionId}/lectures/${lectureId}/archive`,
       null,
     );
   }
@@ -109,18 +109,18 @@ export class CourseManagerApi {
   // new link.
   unassignTask(courseId: string, sectionId: string, taskId: string): Observable<unknown> {
     return this.http.delete(
-      `${coursesUrl}/${courseId}/sections/${sectionId}/sectiontasks/${taskId}`,
+      `${this.coursesUrl}/${courseId}/sections/${sectionId}/sectiontasks/${taskId}`,
     );
   }
 
   // one-way: Draft → Published
   publish(courseId: string): Observable<void> {
-    return this.http.post<void>(`${coursesUrl}/${courseId}/publish`, null);
+    return this.http.post<void>(`${this.coursesUrl}/${courseId}/publish`, null);
   }
 
   // One-way: Published → Archived. The course leaves the catalog and can't be bought; enrolled
   // students and the owner keep access.
   archiveCourse(courseId: string): Observable<void> {
-    return this.http.post<void>(`${coursesUrl}/${courseId}/archive`, null);
+    return this.http.post<void>(`${this.coursesUrl}/${courseId}/archive`, null);
   }
 }

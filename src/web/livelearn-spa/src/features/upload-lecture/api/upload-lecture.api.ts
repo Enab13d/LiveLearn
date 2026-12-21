@@ -1,9 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { environment } from '@shared/config';
+import { APP_CONFIG } from '@shared/config';
 import { Observable } from 'rxjs';
-
-const coursesUrl = `${environment.gatewayUrl}/catalog/api/courses`;
 
 // Catalog's VideoStatus: Uploading until confirmed, then Processing until Streaming reports back.
 export type LectureVideoStatus = 'None' | 'Uploading' | 'Processing' | 'Ready' | 'Failed';
@@ -30,9 +28,14 @@ export type UploadEvent = number | 'done';
 @Service()
 export class UploadLectureApi {
   private readonly http = inject(HttpClient);
+  private readonly gatewayUrl = inject(APP_CONFIG).gatewayUrl;
+  private readonly coursesUrl = `${this.gatewayUrl}/catalog/api/courses`;
 
   requestUpload(courseId: string, lectureId: string): Observable<VideoUploadUrlDto> {
-    return this.http.post<VideoUploadUrlDto>(`${videoUrl(courseId, lectureId)}/upload-url`, null);
+    return this.http.post<VideoUploadUrlDto>(
+      `${this.videoUrl(courseId, lectureId)}/upload-url`,
+      null,
+    );
   }
 
   // Straight to storage with a plain XHR: fetch can't report upload progress, and the presigned URL
@@ -62,22 +65,22 @@ export class UploadLectureApi {
 
   // the upload is complete: Streaming starts transcoding it
   markUploaded(courseId: string, lectureId: string, videoId: string): Observable<void> {
-    return this.http.patch<void>(`${videoUrl(courseId, lectureId)}/uploaded`, { videoId });
+    return this.http.patch<void>(`${this.videoUrl(courseId, lectureId)}/uploaded`, { videoId });
   }
 
   getStatus(courseId: string, lectureId: string): Observable<LectureVideoStatusDto> {
-    return this.http.get<LectureVideoStatusDto>(`${videoUrl(courseId, lectureId)}/status`);
+    return this.http.get<LectureVideoStatusDto>(`${this.videoUrl(courseId, lectureId)}/status`);
   }
 
   // lets Streaming's hub send this lecture's transcoding updates; valid for a few minutes
   requestProgressTicket(courseId: string, lectureId: string): Observable<ProgressTicketDto> {
     return this.http.post<ProgressTicketDto>(
-      `${videoUrl(courseId, lectureId)}/progress-ticket`,
+      `${this.videoUrl(courseId, lectureId)}/progress-ticket`,
       null,
     );
   }
-}
 
-function videoUrl(courseId: string, lectureId: string): string {
-  return `${coursesUrl}/${courseId}/lectures/${lectureId}/video`;
+  private videoUrl(courseId: string, lectureId: string): string {
+    return `${this.coursesUrl}/${courseId}/lectures/${lectureId}/video`;
+  }
 }

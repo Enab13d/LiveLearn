@@ -1,9 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { environment } from '@shared/config';
+import { APP_CONFIG } from '@shared/config';
 import { Observable } from 'rxjs';
-
-const coursesUrl = `${environment.gatewayUrl}/catalog/api/courses`;
 
 export interface CreateCourseRequest {
   categoryId: string;
@@ -33,16 +31,21 @@ export type UploadEvent = number | 'done';
 @Service()
 export class CreateCourseApi {
   private readonly http = inject(HttpClient);
+  private readonly gatewayUrl = inject(APP_CONFIG).gatewayUrl;
+  private readonly coursesUrl = `${this.gatewayUrl}/catalog/api/courses`;
 
   create(request: CreateCourseRequest): Observable<CreatedCourseDto> {
-    return this.http.post<CreatedCourseDto>(coursesUrl, request);
+    return this.http.post<CreatedCourseDto>(this.coursesUrl, request);
   }
 
   // owner only; the URL accepts one PUT with exactly this Content-Type
   requestThumbnailUpload(courseId: string, contentType: string): Observable<ThumbnailUploadUrlDto> {
-    return this.http.post<ThumbnailUploadUrlDto>(`${coursesUrl}/${courseId}/thumbnail/upload-url`, {
-      contentType,
-    });
+    return this.http.post<ThumbnailUploadUrlDto>(
+      `${this.coursesUrl}/${courseId}/thumbnail/upload-url`,
+      {
+        contentType,
+      },
+    );
   }
 
   // Straight to storage with a plain XHR: fetch (HttpClient's withFetch) can't report upload progress,
@@ -73,6 +76,6 @@ export class CreateCourseApi {
 
   // checks the uploaded image and makes it the course's public thumbnail; returns the updated course
   setThumbnail(courseId: string, key: string): Observable<ThumbnailDto> {
-    return this.http.put<ThumbnailDto>(`${coursesUrl}/${courseId}/thumbnail`, { key });
+    return this.http.put<ThumbnailDto>(`${this.coursesUrl}/${courseId}/thumbnail`, { key });
   }
 }

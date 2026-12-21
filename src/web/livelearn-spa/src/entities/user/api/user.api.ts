@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { environment } from '@shared/config';
+import { APP_CONFIG } from '@shared/config';
 import { map, Observable } from 'rxjs';
 import { User } from '../model/user';
 
@@ -16,15 +16,16 @@ interface UserProfileDto {
 @Service()
 export class UserApi {
   private readonly http = inject(HttpClient);
+  private readonly gatewayUrl = inject(APP_CONFIG).gatewayUrl;
 
   /** Creates or updates the Identity user from the access token's claims. */
   sync(): Observable<void> {
     // no body: Identity reads the user from the access token
-    return this.http.post<void>(`${environment.gatewayUrl}/identity/api/users/sync`, null);
+    return this.http.post<void>(`${this.gatewayUrl}/identity/api/users/sync`, null);
   }
 
   getProfile(): Observable<User> {
-    return this.http.get<UserProfileDto>(`${environment.gatewayUrl}/identity/api/users/profile`).pipe(
+    return this.http.get<UserProfileDto>(`${this.gatewayUrl}/identity/api/users/profile`).pipe(
       map((dto) => ({
         id: dto.id,
         email: dto.email,

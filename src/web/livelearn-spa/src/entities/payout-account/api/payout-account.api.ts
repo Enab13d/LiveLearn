@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { environment } from '@shared/config';
+import { APP_CONFIG } from '@shared/config';
 import { Observable } from 'rxjs';
 import { PayoutAccount } from '../model/payout-account';
 
@@ -8,9 +8,10 @@ import { PayoutAccount } from '../model/payout-account';
 @Service()
 export class PayoutAccountApi {
   private readonly http = inject(HttpClient);
+  private readonly gatewayUrl = inject(APP_CONFIG).gatewayUrl;
 
   /** NotStarted when the author has never set up payouts. */
   getMine(): Observable<PayoutAccount> {
-    return this.http.get<PayoutAccount>(`${environment.gatewayUrl}/payment/api/payout-account`);
+    return this.http.get<PayoutAccount>(`${this.gatewayUrl}/payment/api/payout-account`);
   }
 }
