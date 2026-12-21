@@ -1,0 +1,65 @@
+.form {
+  display: grid;
+  gap: var(--app-space-3);
+  padding: var(--app-space-4);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--app-radius-md);
+  background: var(--mat-sys-surface-container-low);
+}
+
+.answers {
+  display: grid;
+  gap: var(--app-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.legend {
+  padding: 0;
+  margin-block-end: var(--app-space-2);
+  font: var(--mat-sys-title-small);
+}
+
+.answer-list {
+  display: grid;
+  gap: var(--app-space-2);
+}
+
+.answer {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--app-space-1);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--app-space-3);
+}
+
+// the secondary action sits apart, on the left
+.add-answer {
+  margin-inline-end: auto;
+}
+
+// compact density shrinks buttons to 36px
+.touch-target {
+  min-height: var(--app-touch-target);
+}
+
+// Material spaces only mat-icon in its icon slots; ng-icon gets the same tokens
+.button-icon {
+  display: flex;
+  flex-shrink: 0;
+  margin-inline: var(--mat-button-text-icon-offset, calc(-1 * var(--app-space-1)))
+    var(--mat-button-text-icon-spacing, var(--app-space-2));
+}
+
+.error {
+  margin: 0;
+  color: var(--mat-sys-error);
+}

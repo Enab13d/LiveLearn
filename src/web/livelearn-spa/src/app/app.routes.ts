@@ -82,6 +82,18 @@ export const routes: Routes = [
     title: 'Tasks',
     loadComponent: () => import('@pages/tasks').then((m) => m.TasksPage),
   },
+  {
+    path: 'author/tasks/quizzes/new',
+    canMatch: [authGuard],
+    title: 'New quiz',
+    loadComponent: () => import('@pages/edit-quiz').then((m) => m.EditQuizPage),
+  },
+  {
+    path: 'author/tasks/quizzes/:quizId',
+    canMatch: [authGuard],
+    title: 'Edit quiz',
+    loadComponent: () => import('@pages/edit-quiz').then((m) => m.EditQuizPage),
+  },
   // Stripe payout onboarding redirects here (Payment's Stripe:PayoutOnboardingReturnUrl / RefreshUrl).
   {
     path: 'payouts/return',

@@ -1,0 +1,163 @@
+@use 'mixins';
+
+:host {
+  display: grid;
+  gap: var(--app-space-4);
+  max-width: var(--app-form-max-width);
+}
+
+p {
+  margin: 0;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-3);
+}
+
+.title {
+  margin: 0;
+  font: var(--mat-sys-headline-small);
+  overflow-wrap: anywhere;
+  @include mixins.focus-ring;
+}
+
+.subtitle {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+  @include mixins.focus-ring;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-1);
+  padding: 0 var(--app-space-2);
+  border-radius: var(--app-radius-sm);
+  font: var(--mat-sys-label-medium);
+  background: var(--mat-sys-surface-container-highest);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.notice {
+  padding: var(--app-space-3);
+  border-radius: var(--app-radius-md);
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.title-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--app-space-3);
+}
+
+.title-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--app-space-2) var(--app-space-4);
+  margin: 0;
+
+  dt {
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.questions {
+  display: grid;
+  gap: var(--app-space-3);
+}
+
+.empty {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.question-list {
+  display: grid;
+  gap: var(--app-space-3);
+  margin: 0;
+  padding-inline-start: var(--app-space-6);
+}
+
+.question {
+  padding-block-end: var(--app-space-3);
+  border-block-end: 1px solid var(--mat-sys-outline-variant);
+}
+
+.question-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--app-space-2);
+}
+
+.question-text {
+  flex: 1;
+  padding-block-start: var(--app-space-2);
+  overflow-wrap: anywhere;
+}
+
+.answer-list {
+  display: grid;
+  gap: var(--app-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.answer {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-2);
+  overflow-wrap: anywhere;
+}
+
+.answer-mark {
+  display: flex;
+  flex-shrink: 0;
+  width: var(--app-icon-size);
+}
+
+.correct {
+  color: var(--mat-sys-primary);
+}
+
+.actions {
+  display: flex;
+}
+
+// compact density shrinks buttons to 36px
+.touch-target {
+  min-height: var(--app-touch-target);
+}
+
+// Material spaces only mat-icon in its icon slots; ng-icon gets the same tokens. flex: ng-icon is
+// inline-block with its svg on the text baseline, which would leave a gap and sink it.
+.button-icon {
+  display: flex;
+  flex-shrink: 0;
+  margin-inline: var(--mat-button-filled-icon-offset, calc(-1 * var(--app-space-2)))
+    var(--mat-button-filled-icon-spacing, var(--app-space-2));
+}
+
+.message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-3);
+}
+
+.error {
+  color: var(--mat-sys-error);
+}

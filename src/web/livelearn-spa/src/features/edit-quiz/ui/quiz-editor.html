@@ -1,0 +1,158 @@
+<!-- always rendered, so screen readers announce loading and saves; errors use role="alert" -->
+<p class="cdk-visually-hidden" role="status">
+  {{ store.status() === 'loading' ? 'Loading the quiz' : savedMessage() }}
+</p>
+
+@switch (store.status()) {
+  @case ('error') {
+    <h1 class="title">Edit quiz</h1>
+    <div class="message" role="alert">
+      <p>We couldn't load the quiz.</p>
+      <button matButton="outlined" class="touch-target" type="button" (click)="retry()">
+        Try again
+      </button>
+    </div>
+  }
+  @case ('loaded') {
+    @if (store.quiz(); as quiz) {
+      <header class="header">
+        <h1 #heading class="title" tabindex="-1">{{ quiz.title }}</h1>
+        @if (quiz.isLocked) {
+          <span class="badge">
+            <ng-icon name="fluentLockClosed" aria-hidden="true" />
+            Locked
+          </span>
+        }
+      </header>
+
+      @if (store.questionError() === 'locked') {
+        <p class="error" role="alert">
+          The quiz was just added to a published course, so its questions can't change any more.
+        </p>
+      } @else if (quiz.isLocked) {
+        <p class="notice">
+          This quiz is in a published course, so only its title can change. Students may already
+          have taken it.
+        </p>
+      }
+
+      <form class="title-form" novalidate (submit)="saveTitle($event)">
+        <mat-form-field class="title-field">
+          <mat-label>Title</mat-label>
+          <input matInput autocomplete="off" [formField]="titleForm.title" />
+          <mat-hint align="end">
+            {{ titleForm.title().value().length }} / {{ titleMaxLength }}
+          </mat-hint>
+          <mat-error>{{ titleForm.title().errors()[0]?.message }}</mat-error>
+        </mat-form-field>
+        <button
+          matButton="outlined"
+          class="touch-target"
+          type="submit"
+          disabledInteractive
+          [disabled]="store.titleStatus() === 'loading'"
+        >
+          {{ store.titleStatus() === 'loading' ? 'Saving…' : 'Save title' }}
+        </button>
+      </form>
+      @if (store.titleStatus() === 'error') {
+        <p class="error" role="alert">We couldn't save the title. Try again.</p>
+      }
+
+      <dl class="facts">
+        <dt>Passing score</dt>
+        <dd>{{ quiz.passingScore }}% correct answers</dd>
+      </dl>
+
+      <section class="questions" aria-labelledby="questions-heading">
+        <h2 #questionsHeading id="questions-heading" class="subtitle" tabindex="-1">
+          Questions ({{ quiz.questions.length }})
+        </h2>
+
+        @if (store.questionError() === 'failed' && questionChange() === 'remove') {
+          <p class="error" role="alert">We couldn't remove the question. Try again.</p>
+        }
+
+        @if (quiz.questions.length === 0) {
+          <p class="empty">
+            No questions yet. Students can't take the quiz until it has at least one.
+          </p>
+        } @else {
+          <ol class="question-list">
+            @for (question of quiz.questions; track question.id; let i = $index) {
+              <li class="question">
+                <div class="question-head">
+                  <p class="question-text">{{ question.text }}</p>
+                  @if (!quiz.isLocked) {
+                    <button
+                      matIconButton
+                      type="button"
+                      disabledInteractive
+                      [disabled]="store.questionStatus() === 'loading'"
+                      [attr.aria-label]="'Remove question ' + (i + 1)"
+                      [matTooltip]="'Remove question ' + (i + 1)"
+                      (click)="removeQuestion(question)"
+                    >
+                      <ng-icon name="fluentDelete" size="var(--app-icon-size)" aria-hidden="true" />
+                    </button>
+                  }
+                </div>
+                <ul class="answer-list">
+                  @for (answer of question.answers; track answer.id) {
+                    <li class="answer" [class.correct]="answer.id === question.correctAnswerId">
+                      <!-- a fixed slot, so answer texts line up -->
+                      <span class="answer-mark">
+                        @if (answer.id === question.correctAnswerId) {
+                          <ng-icon
+                            name="fluentCheckmarkCircleFilled"
+                            size="var(--app-icon-size)"
+                            aria-hidden="true"
+                          />
+                          <span class="cdk-visually-hidden">Correct answer:</span>
+                        }
+                      </span>
+                      {{ answer.text }}
+                    </li>
+                  }
+                </ul>
+              </li>
+            }
+          </ol>
+        }
+
+        @if (!quiz.isLocked) {
+          @if (addingQuestion()) {
+            <app-question-form
+              [saving]="store.questionStatus() === 'loading'"
+              [failed]="store.questionError() === 'failed' && questionChange() === 'add'"
+              (saved)="addQuestion($event)"
+              (cancelled)="closeQuestionForm()"
+            />
+          } @else {
+            <div class="actions">
+              <button
+                #addButton
+                matButton="filled"
+                class="touch-target"
+                type="button"
+                (click)="openQuestionForm()"
+              >
+                <ng-icon matButtonIcon class="button-icon" name="fluentAdd" aria-hidden="true" />
+                Add question
+              </button>
+            </div>
+          }
+        }
+      </section>
+    } @else {
+      <h1 #heading class="title" tabindex="-1">Quiz not found</h1>
+      <div class="message">
+        <p>We couldn't find this quiz. It may belong to another author.</p>
+        <a matButton="outlined" class="touch-target" routerLink="/author/tasks">Back to tasks</a>
+      </div>
+    }
+  }
+  @default {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading the quiz" />
+  }
+}

@@ -1,0 +1,82 @@
+<form class="form" novalidate (submit)="onSubmit($event)">
+  <mat-form-field>
+    <mat-label>Question</mat-label>
+    <textarea matInput rows="2" [formField]="questionForm.text"></textarea>
+    <mat-error>{{ questionForm.text().errors()[0]?.message }}</mat-error>
+  </mat-form-field>
+
+  <fieldset class="answers">
+    <legend class="legend">Answers: pick the correct one</legend>
+    <!-- standalone radios sharing a name, not mat-radio-group: a radiogroup may own only radios,
+         and each row also holds the answer's field and its remove button -->
+    <div class="answer-list">
+      @for (answer of questionForm.answers; track answer; let i = $index) {
+        <div class="answer">
+          <mat-radio-button
+            class="radio"
+            [name]="radioName"
+            [value]="i"
+            [checked]="correctIndex() === i"
+            [aria-label]="'Answer ' + (i + 1) + ' is correct'"
+            (change)="pickCorrect(i)"
+          />
+          <mat-form-field class="answer-text" subscriptSizing="dynamic">
+            <mat-label>Answer {{ i + 1 }}</mat-label>
+            <input matInput autocomplete="off" [formField]="answer.text" />
+            <mat-error>{{ answer.text().errors()[0]?.message }}</mat-error>
+          </mat-form-field>
+          <!-- a fixed slot: always there, disabled at the minimum, so rows keep their layout -->
+          <button
+            matIconButton
+            type="button"
+            disabledInteractive
+            [disabled]="answerCount() <= minAnswers"
+            [attr.aria-label]="'Remove answer ' + (i + 1)"
+            [matTooltip]="
+              answerCount() <= minAnswers
+                ? 'A question needs at least ' + minAnswers + ' answers'
+                : 'Remove answer ' + (i + 1)
+            "
+            (click)="removeAnswer(i)"
+          >
+            <ng-icon name="fluentDelete" size="var(--app-icon-size)" aria-hidden="true" />
+          </button>
+        </div>
+      }
+    </div>
+    @if (correctError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+  </fieldset>
+
+  @if (failed()) {
+    <p class="error" role="alert">We couldn't save the question. Try again.</p>
+  }
+
+  <div class="actions">
+    <button
+      matButton
+      class="touch-target add-answer"
+      type="button"
+      disabledInteractive
+      [disabled]="answerCount() >= maxAnswers"
+      [matTooltip]="answerCount() >= maxAnswers ? 'At most ' + maxAnswers + ' answers' : ''"
+      (click)="addAnswer()"
+    >
+      <ng-icon matButtonIcon class="button-icon" name="fluentAdd" aria-hidden="true" />
+      Add answer
+    </button>
+    <button matButton="outlined" class="touch-target" type="button" (click)="cancelled.emit()">
+      Cancel
+    </button>
+    <button
+      matButton="filled"
+      class="touch-target"
+      type="submit"
+      disabledInteractive
+      [disabled]="saving()"
+    >
+      {{ saving() ? 'Saving…' : 'Save question' }}
+    </button>
+  </div>
+</form>
