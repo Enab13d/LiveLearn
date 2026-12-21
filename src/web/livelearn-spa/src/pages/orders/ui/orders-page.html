@@ -1,0 +1,105 @@
+<h1 #heading class="title" tabindex="-1">Orders</h1>
+
+<!-- always rendered, so screen readers announce loading; errors use role="alert" -->
+<p class="cdk-visually-hidden" role="status">
+  {{ store.status() === 'loading' ? 'Loading your orders' : '' }}
+</p>
+
+@switch (store.status()) {
+  @case ('error') {
+    <div class="message" role="alert">
+      <p>We couldn't load your orders.</p>
+      <button matButton="outlined" class="touch-target" type="button" (click)="retry()">
+        Try again
+      </button>
+    </div>
+  }
+  @case ('loaded') {
+    @if (rows().length === 0) {
+      <div class="message">
+        <p>You haven't ordered a course yet.</p>
+        <a matButton="outlined" class="touch-target" routerLink="/courses">Browse courses</a>
+      </div>
+    } @else if (asCards()) {
+      <ul class="cards">
+        @for (order of rows(); track order.id) {
+          <li class="card">
+            <div class="card-text">
+              <span class="courses">{{ order.courses }}</span>
+              <span class="card-meta">
+                {{ order.placedAt | date: 'mediumDate' }} ·
+                {{ order.total | currency: 'USD' }}
+                <app-order-status-badge [status]="order.status" />
+              </span>
+            </div>
+            <button
+              matButton
+              class="touch-target"
+              type="button"
+              [attr.aria-label]="'Details of the order placed ' + (order.placedAt | date: 'medium')"
+              (click)="openDetails(order.id)"
+            >
+              Details
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <table mat-table class="table" [dataSource]="rows()" [trackBy]="trackById">
+        <ng-container matColumnDef="placedAt">
+          <th mat-header-cell *matHeaderCellDef>Placed</th>
+          <td mat-cell *matCellDef="let order" class="nowrap">
+            {{ order.placedAt | date: 'medium' }}
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="courses">
+          <th mat-header-cell *matHeaderCellDef>Courses</th>
+          <td mat-cell *matCellDef="let order" class="courses">{{ order.courses }}</td>
+        </ng-container>
+        <ng-container matColumnDef="total">
+          <th mat-header-cell *matHeaderCellDef>Total</th>
+          <td mat-cell *matCellDef="let order" class="nowrap">
+            {{ order.total | currency: 'USD' }}
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <td mat-cell *matCellDef="let order">
+            <app-order-status-badge [status]="order.status" />
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>
+            <span class="cdk-visually-hidden">Actions</span>
+          </th>
+          <td mat-cell *matCellDef="let order" class="actions">
+            <button
+              matButton
+              type="button"
+              [attr.aria-label]="'Details of the order placed ' + (order.placedAt | date: 'medium')"
+              (click)="openDetails(order.id)"
+            >
+              Details
+            </button>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+    }
+  }
+  @default {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading your orders" />
+  }
+}
+
+@if (store.totalCount() > store.pageSize()) {
+  <mat-paginator
+    [length]="store.totalCount()"
+    [pageIndex]="store.pageNumber() - 1"
+    [pageSize]="store.pageSize()"
+    [hidePageSize]="true"
+    (page)="onPage($event)"
+    aria-label="Order pages"
+  />
+}
