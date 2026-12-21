@@ -3,7 +3,8 @@
 namespace LiveLearn.Ordering.Infrastructure.Models;
 
 // Local copy of a Catalog course (O9). Catalog events arrive in any order, so every apply is order-tolerant:
-// status only moves forward (Archived is terminal); a price or title is taken only if newer than its *UpdatedAt.
+// status only moves forward (Archived is terminal); a price is taken only if its PriceVersion is higher, a
+// title only if newer than TitleUpdatedAt.
 // Ownership never changes in Catalog, so OwnerId is simply set.
 public sealed class CourseProjection
 {
@@ -14,9 +15,8 @@ public sealed class CourseProjection
 
     public decimal? Price { get; private set; }
 
-    // When Catalog last set Price — PublishedAt / OccurredOn of the event that carried it. Lets an older
-    // price delivered late be ignored. Null until a price arrives.
-    public DateTimeOffset? PriceUpdatedAt { get; private set; }
+    // Catalog's PriceVersion of Price. Lets an older price delivered late be ignored. Null until a price arrives.
+    public long? PriceVersion { get; private set; }
 
     // Only names the Stripe Checkout line items (RequestPayment); the frontend resolves titles from Catalog.
     public string? Title { get; private set; }
@@ -30,20 +30,20 @@ public sealed class CourseProjection
 
     public static CourseProjection Create(Guid courseId) => new() { CourseId = courseId, Status = CourseStatus.Unknown };
 
-    public void ApplyPublished(Guid ownerId, string title, decimal price, DateTimeOffset publishedAt)
+    public void ApplyPublished(Guid ownerId, string title, decimal price, long priceVersion, DateTimeOffset publishedAt)
     {
         OwnerId = ownerId;
         if (Status != CourseStatus.Archived) Status = CourseStatus.Published;
-        ApplyPrice(price, publishedAt);
+        ApplyPrice(price, priceVersion);
         ApplyTitle(title, publishedAt);
     }
 
-    public void ApplyPrice(decimal price, DateTimeOffset updatedAt)
+    public void ApplyPrice(decimal price, long priceVersion)
     {
-        if (PriceUpdatedAt.HasValue && updatedAt <= PriceUpdatedAt.Value) return;
+        if (priceVersion <= PriceVersion) return;
 
         Price = price;
-        PriceUpdatedAt = updatedAt;
+        PriceVersion = priceVersion;
     }
 
     public void ApplyTitle(string title, DateTimeOffset updatedAt)

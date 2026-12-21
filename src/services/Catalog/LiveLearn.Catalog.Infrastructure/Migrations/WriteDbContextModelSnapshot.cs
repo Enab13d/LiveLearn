@@ -65,6 +65,10 @@ namespace LiveLearn.Catalog.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<long>("PriceVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
                     b.Property<long>("Revision")
                         .IsConcurrencyToken()
                         .HasColumnType("bigint");
@@ -76,6 +80,7 @@ namespace LiveLearn.Catalog.Infrastructure.Migrations
                         .HasAnnotation("Npgsql:TsVectorProperties", new[] { "Title", "Description" });
 
                     b.Property<string>("Status")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasColumnType("text");
 

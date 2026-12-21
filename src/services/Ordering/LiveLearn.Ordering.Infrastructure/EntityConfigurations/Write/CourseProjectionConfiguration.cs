@@ -14,7 +14,7 @@ internal sealed class CourseProjectionConfiguration : IEntityTypeConfiguration<C
         builder.HasKey(e => e.CourseId);
         builder.Property(e => e.OwnerId).IsRequired(false);
         builder.Property(e => e.Price).IsRequired(false).HasPrecision(19, 4);
-        builder.Property(e => e.PriceUpdatedAt).IsRequired(false);
+        builder.Property(e => e.PriceVersion).IsRequired(false);
         // Catalog's course title limit
         builder.Property(e => e.Title).IsRequired(false).HasMaxLength(128);
         builder.Property(e => e.TitleUpdatedAt).IsRequired(false);

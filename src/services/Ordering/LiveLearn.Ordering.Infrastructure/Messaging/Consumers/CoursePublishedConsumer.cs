@@ -7,8 +7,8 @@ using MassTransit;
 namespace LiveLearn.Ordering.Infrastructure.Messaging.Consumers;
 
 
-// Upserts the course: owner, status Published unless already Archived, price / title only if newer than
-// PriceUpdatedAt / TitleUpdatedAt.
+// Upserts the course: owner, status Published unless already Archived, price only if its PriceVersion is
+// higher, title only if newer than TitleUpdatedAt.
 internal sealed class CoursePublishedConsumer(WriteDbContext dbContext, IUnitOfWork unitOfWork) : IConsumer<CoursePublishedEvent>
 {
     public async Task Consume(ConsumeContext<CoursePublishedEvent> context)
@@ -23,7 +23,7 @@ internal sealed class CoursePublishedConsumer(WriteDbContext dbContext, IUnitOfW
             dbContext.CourseProjections.Add(course);
         }
 
-        course.ApplyPublished(msg.TutorId, msg.Title, msg.Price, msg.PublishedAt);
+        course.ApplyPublished(msg.TutorId, msg.Title, msg.Price, msg.PriceVersion, msg.PublishedAt);
 
         await unitOfWork.CommitAsync(ct);
     }

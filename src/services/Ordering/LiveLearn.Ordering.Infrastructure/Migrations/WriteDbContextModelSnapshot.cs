@@ -897,8 +897,8 @@ namespace LiveLearn.Ordering.Infrastructure.Migrations
                         .HasPrecision(19, 4)
                         .HasColumnType("numeric(19,4)");
 
-                    b.Property<DateTimeOffset?>("PriceUpdatedAt")
-                        .HasColumnType("timestamp with time zone");
+                    b.Property<long?>("PriceVersion")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("Status")
                         .IsRequired()

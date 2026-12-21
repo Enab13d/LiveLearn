@@ -7,7 +7,7 @@ using MassTransit;
 namespace LiveLearn.Ordering.Infrastructure.Messaging.Consumers;
 
 
-// Upserts the price only if newer than PriceUpdatedAt. May arrive before CoursePublishedEvent — the row then
+// Upserts the price only if its PriceVersion is higher than the stored one. May arrive before CoursePublishedEvent — the row then
 // stays Unknown (not purchasable) until the publish arrives.
 internal sealed class CoursePriceChangedConsumer(WriteDbContext dbContext, IUnitOfWork unitOfWork) : IConsumer<CoursePriceChangedEvent>
 {
@@ -23,7 +23,7 @@ internal sealed class CoursePriceChangedConsumer(WriteDbContext dbContext, IUnit
             dbContext.CourseProjections.Add(course);
         }
 
-        course.ApplyPrice(msg.NewPrice, msg.OccurredOn);
+        course.ApplyPrice(msg.NewPrice, msg.PriceVersion);
 
         await unitOfWork.CommitAsync(ct);
     }

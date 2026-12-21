@@ -28,6 +28,10 @@ public sealed class Course : AggregateRoot<Guid>
 
     public decimal Price { get; private set; }
 
+    // Bumped by every price change, so projections apply prices in Catalog's commit order (a concurrency
+    // token: two concurrent price changes conflict instead of sharing a version).
+    public long PriceVersion { get; private set; }
+
     public CourseStatus Status { get; private set; }
 
     private readonly List<Section> _sections = [];
@@ -53,8 +57,12 @@ public sealed class Course : AggregateRoot<Guid>
 
     public void Update(string title, string description, decimal price, Guid categoryId)
     {
-        if (Status == CourseStatus.Published && price != Price)
-            RaiseDomainEvent(new CoursePriceChangedDomainEvent(Id, price));
+        if (price != Price)
+        {
+            PriceVersion++;
+            if (Status == CourseStatus.Published)
+                RaiseDomainEvent(new CoursePriceChangedDomainEvent(Id, price, PriceVersion));
+        }
 
         if (Status == CourseStatus.Published && title != Title)
             RaiseDomainEvent(new CourseTitleChangedDomainEvent(Id, title));
@@ -85,7 +93,7 @@ public sealed class Course : AggregateRoot<Guid>
             .SelectMany(s => s.SectionTasks.Where(t => t.IsActive()).Select(t => t.TaskId))
             .ToList();
 
-        RaiseDomainEvent(new CoursePublishedDomainEvent(Id, TutorId, Title, Price, Revision, lectureIds, taskIds, publishedAt));
+        RaiseDomainEvent(new CoursePublishedDomainEvent(Id, TutorId, Title, Price, PriceVersion, Revision, lectureIds, taskIds, publishedAt));
         return Result.Success();
     }
 
