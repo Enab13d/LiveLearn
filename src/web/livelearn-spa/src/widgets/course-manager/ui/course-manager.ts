@@ -33,8 +33,9 @@ import {
 import { CourseStatusBadge } from '@entities/course';
 import { UploadLectureVideoDialog, UploadLectureVideoDialogData } from '@features/upload-lecture';
 import { NewLecture } from '../api/course-manager.api';
+import { ArchiveItemDialogData } from '../model/archive-item-dialog-data';
 import { ArchiveTarget, CourseManagerStore } from '../model/course-manager.store';
-import { ArchiveItemDialog, ArchiveItemDialogData } from './archive-item-dialog';
+import { ArchiveItemDialog } from './archive-item-dialog';
 import { LectureForm } from './lecture-form';
 import { PublishCourseDialog } from './publish-course-dialog';
 import { SectionForm } from './section-form';

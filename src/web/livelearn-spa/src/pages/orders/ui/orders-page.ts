@@ -28,7 +28,8 @@ import { RouterLink } from '@angular/router';
 import { CourseTitleStore } from '@entities/course';
 import { Order, OrderStatusBadge, OrderStore } from '@entities/order';
 import { BreakpointService } from '@shared/lib';
-import { OrderDetailPanel, OrderDetailPanelData } from './order-detail-panel';
+import { OrderDetailPanelData } from '../model/order-detail-panel-data';
+import { OrderDetailPanel } from './order-detail-panel';
 
 interface OrderRow extends Order {
   // the first course's title, and how many more the order holds

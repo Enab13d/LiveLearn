@@ -7,11 +7,7 @@ import {
   MatDialogContent,
   MatDialogTitle,
 } from '@angular/material/dialog';
-
-export type ArchiveItemDialogData =
-  | { kind: 'course' | 'section' | 'lecture'; title: string }
-  // tasks have no title in Catalog: the section's title, and the task's type
-  | { kind: 'task'; title: string; taskType: 'Quiz' | 'Homework' };
+import { ArchiveItemDialogData } from '../model/archive-item-dialog-data';
 
 // Asks before archiving the course, a section or a lecture, since it can't be undone, or unassigning
 // a task. Closes with true to go ahead.

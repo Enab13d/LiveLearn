@@ -12,7 +12,8 @@ import {
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { RefundError, RefundLineStore } from '../model/refund-line.store';
-import { RefundReasonDialog, RefundReasonDialogData } from './refund-reason-dialog';
+import { RefundReasonDialogData } from '../model/refund-reason-dialog-data';
+import { RefundReasonDialog } from './refund-reason-dialog';
 
 const errorText: Record<RefundError, string> = {
   windowClosed: 'The refund window of this order has closed.',

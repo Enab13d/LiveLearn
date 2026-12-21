@@ -21,12 +21,7 @@ import {
 } from '@angular/material/dialog';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { UploadLectureStore } from '../model/upload-lecture.store';
-
-export interface UploadLectureVideoDialogData {
-  courseId: string;
-  lectureId: string;
-  lectureTitle: string;
-}
+import { UploadLectureVideoDialogData } from '../model/upload-lecture-video-dialog-data';
 
 // Catalog takes MP4, MOV and WebM uploads; checked by extension, since browsers often leave
 // File.type empty for .mov

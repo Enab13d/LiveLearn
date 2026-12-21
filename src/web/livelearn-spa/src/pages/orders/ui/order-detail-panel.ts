@@ -12,10 +12,7 @@ import { RouterLink } from '@angular/router';
 import { CourseTitleStore } from '@entities/course';
 import { orderLineStatusText, OrderStatusBadge, OrderStore } from '@entities/order';
 import { RefundLineButton, RefundLineStore } from '@features/refund-line';
-
-export interface OrderDetailPanelData {
-  orderId: string;
-}
+import { OrderDetailPanelData } from '../model/order-detail-panel-data';
 
 // One order with the status of each course in it, as a side panel over the orders page. It reads
 // the page's stores (opened with the page's injector), so it follows a reload of the page. Enrolled

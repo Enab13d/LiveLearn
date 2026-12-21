@@ -12,14 +12,10 @@ import {
 import { MatError, MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { notBlank } from '@shared/lib';
+import { RefundReasonDialogData } from '../model/refund-reason-dialog-data';
 
 // Payment's RequestLineRefundCommandValidator
 const reasonMaxLength = 500;
-
-export interface RefundReasonDialogData {
-  // null while Catalog's title isn't known
-  courseTitle: string | null;
-}
 
 // Asks why the student wants their money back, and that refunding ends their access. Closes with
 // the reason to go ahead.
