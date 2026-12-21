@@ -76,6 +76,12 @@ export const routes: Routes = [
     title: 'Host a live session',
     loadComponent: () => import('@pages/host-live').then((m) => m.HostLivePage),
   },
+  {
+    path: 'author/tasks',
+    canMatch: [authGuard],
+    title: 'Tasks',
+    loadComponent: () => import('@pages/tasks').then((m) => m.TasksPage),
+  },
   // Stripe payout onboarding redirects here (Payment's Stripe:PayoutOnboardingReturnUrl / RefreshUrl).
   {
     path: 'payouts/return',

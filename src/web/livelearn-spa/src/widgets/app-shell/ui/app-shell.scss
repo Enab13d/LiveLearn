@@ -24,6 +24,7 @@
 .nav {
   width: var(--app-nav-width);
   border-right: 1px solid var(--mat-sys-outline-variant);
+  padding: var(--app-space-3) var(--app-space-2);
 }
 
 .nav.rail {

@@ -5,6 +5,7 @@ import {
   fluentBoard,
   fluentCart,
   fluentCertificate,
+  fluentClipboardTask,
   fluentLibrary,
   fluentReceipt,
 } from '@ng-icons/fluent-ui';
@@ -12,6 +13,7 @@ import {
   fluentBoardFilled,
   fluentCartFilled,
   fluentCertificateFilled,
+  fluentClipboardTaskFilled,
   fluentLibraryFilled,
   fluentReceiptFilled,
 } from '@ng-icons/fluent-ui/filled';
@@ -36,6 +38,8 @@ import { AppShell, NavItem } from '@widgets/app-shell';
       fluentCertificateFilled,
       fluentBoard,
       fluentBoardFilled,
+      fluentClipboardTask,
+      fluentClipboardTaskFilled,
     }),
   ],
   template: `
@@ -91,5 +95,11 @@ const authorNav: readonly NavItem[] = [
     route: '/author/dashboard',
     icon: 'fluentBoard',
     activeIcon: 'fluentBoardFilled',
+  },
+  {
+    label: 'Tasks',
+    route: '/author/tasks',
+    icon: 'fluentClipboardTask',
+    activeIcon: 'fluentClipboardTaskFilled',
   },
 ];
