@@ -32,6 +32,9 @@ internal sealed class StripeCheckoutGateway(StripeClient stripeClient, IOptions<
             CancelUrl = options.Value.CheckoutCancelUrl,
             // "card" includes Apple Pay and Google Pay; no delayed methods, so no async_payment events (D1).
             AllowedPaymentMethodTypes = ["card"],
+            // LiveLearn is the merchant of record: card only, its own fees and payouts. Off explicitly, as
+            // Stripe now enables Managed Payments by default, which refuses AllowedPaymentMethodTypes (D1).
+            ManagedPayments = new SessionManagedPaymentsOptions { Enabled = false },
             // USD only: the student pays the listed USD price (D1).
             AdaptivePricing = new SessionAdaptivePricingOptions { Enabled = false },
             LineItems = request.Items.Select(item => new SessionLineItemOptions
