@@ -48,3 +48,17 @@ export interface HomeworkDto {
   // null for a student
   isLocked: boolean | null;
 }
+
+export type HomeworkStatusDto = 'PendingReview' | 'Accepted' | 'Rejected';
+
+// One student's submission, as the homework's author sees it.
+export interface HomeworkSubmissionDto {
+  id: string;
+  studentId: string;
+  courseId: string;
+  // an external link, any host
+  content: string;
+  status: HomeworkStatusDto;
+  instructorFeedback: string | null;
+  submittedAt: string;
+}

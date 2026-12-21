@@ -1,5 +1,19 @@
-import { Homework, OwnedHomework, OwnedQuiz, Quiz, TaskLibraryPage } from '../model/task';
-import { HomeworkDto, PagedResultDto, QuizDto, TaskSummaryDto } from './task.dto';
+import {
+  Homework,
+  HomeworkSubmission,
+  HomeworkSubmissionPage,
+  OwnedHomework,
+  OwnedQuiz,
+  Quiz,
+  TaskLibraryPage,
+} from '../model/task';
+import {
+  HomeworkDto,
+  HomeworkSubmissionDto,
+  PagedResultDto,
+  QuizDto,
+  TaskSummaryDto,
+} from './task.dto';
 
 export function toTaskLibraryPage(dto: PagedResultDto<TaskSummaryDto>): TaskLibraryPage {
   return {
@@ -49,4 +63,38 @@ export function toHomework(dto: HomeworkDto): Homework {
 export function toOwnedHomework(dto: HomeworkDto): OwnedHomework {
   if (dto.isLocked === null) throw new Error(`Homework ${dto.id}: not the owner's view`);
   return { ...toHomework(dto), isLocked: dto.isLocked };
+}
+
+export function toHomeworkSubmission(dto: HomeworkSubmissionDto): HomeworkSubmission {
+  return {
+    id: dto.id,
+    studentId: dto.studentId,
+    courseId: dto.courseId,
+    link: dto.content,
+    isWebLink: isWebLink(dto.content),
+    status: dto.status,
+    feedback: dto.instructorFeedback,
+    submittedAt: dto.submittedAt,
+  };
+}
+
+export function toHomeworkSubmissionPage(
+  dto: PagedResultDto<HomeworkSubmissionDto>,
+): HomeworkSubmissionPage {
+  return {
+    submissions: dto.items.map(toHomeworkSubmission),
+    pageNumber: dto.currentPage,
+    pageSize: dto.pageSize,
+    totalCount: dto.totalCount,
+  };
+}
+
+// Any absolute URI passes Assessment, javascript: and file: too: only http(s) becomes a link.
+function isWebLink(value: string): boolean {
+  try {
+    const { protocol } = new URL(value);
+    return protocol === 'http:' || protocol === 'https:';
+  } catch {
+    return false;
+  }
 }

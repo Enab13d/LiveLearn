@@ -80,9 +80,16 @@
 
 .actions {
   text-align: end;
+  white-space: nowrap;
 }
 
-// the Archive button's slot, kept when the task is archived so rows line up
+// keeps both slots together in a card
+.row-actions {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+// the Review and Archive buttons' slots, kept when empty so rows line up
 .action-slot {
   display: inline-flex;
   inline-size: var(--app-touch-target);

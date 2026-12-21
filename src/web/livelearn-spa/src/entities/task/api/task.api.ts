@@ -2,9 +2,23 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { ENVIRONMENT } from '@shared/config';
 import { Observable } from 'rxjs';
-import { HomeworkDto, PagedResultDto, QuizDto, TaskSummaryDto } from './task.dto';
+import { SubmissionStatus } from '../model/task';
+import {
+  HomeworkDto,
+  HomeworkSubmissionDto,
+  PagedResultDto,
+  QuizDto,
+  TaskSummaryDto,
+} from './task.dto';
 
-/** Assessment's endpoints for reading quizzes and homework, and archiving either. */
+export interface SubmissionFilter {
+  // null: every status
+  status: SubmissionStatus | null;
+  // null: every course
+  courseId: string | null;
+}
+
+/** Assessment's endpoints for reading quizzes, homework and submissions, and archiving a task. */
 @Service()
 export class TaskApi {
   private readonly http = inject(HttpClient);
@@ -44,6 +58,22 @@ export class TaskApi {
     return this.http.get<HomeworkDto>(`${this.assessmentUrl}/homework/${id}`, {
       params: withCourse(courseId),
     });
+  }
+
+  /** A homework's submissions, newest first; only its author may ask (403 otherwise). */
+  getSubmissions(
+    homeworkId: string,
+    { status, courseId }: SubmissionFilter,
+    pageNumber: number,
+    pageSize: number,
+  ): Observable<PagedResultDto<HomeworkSubmissionDto>> {
+    let params = new HttpParams().set('pageNumber', pageNumber).set('pageSize', pageSize);
+    if (status) params = params.set('status', status);
+    if (courseId) params = params.set('courseId', courseId);
+    return this.http.get<PagedResultDto<HomeworkSubmissionDto>>(
+      `${this.assessmentUrl}/homework/${homeworkId}/submissions`,
+      { params },
+    );
   }
 }
 

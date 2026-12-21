@@ -58,3 +58,26 @@ export interface Homework {
 export interface OwnedHomework extends Homework {
   isLocked: boolean;
 }
+
+export type SubmissionStatus = 'PendingReview' | 'Accepted' | 'Rejected';
+
+// One student's homework submission. Assessment checks only that the link is an absolute URI, so
+// isWebLink says whether it's safe to open (http or https).
+export interface HomeworkSubmission {
+  id: string;
+  studentId: string;
+  courseId: string;
+  link: string;
+  isWebLink: boolean;
+  status: SubmissionStatus;
+  // the author's review; null while pending
+  feedback: string | null;
+  submittedAt: string;
+}
+
+export interface HomeworkSubmissionPage {
+  submissions: HomeworkSubmission[];
+  pageNumber: number;
+  pageSize: number;
+  totalCount: number;
+}

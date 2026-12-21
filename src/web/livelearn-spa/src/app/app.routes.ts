@@ -106,6 +106,12 @@ export const routes: Routes = [
     title: 'Edit homework',
     loadComponent: () => import('@pages/edit-homework').then((m) => m.EditHomeworkPage),
   },
+  {
+    path: 'author/tasks/homework/:homeworkId/submissions',
+    canMatch: [authGuard],
+    title: 'Homework submissions',
+    loadComponent: () => import('@pages/homework-review').then((m) => m.HomeworkReviewPage),
+  },
   // Stripe payout onboarding redirects here (Payment's Stripe:PayoutOnboardingReturnUrl / RefreshUrl).
   {
     path: 'payouts/return',

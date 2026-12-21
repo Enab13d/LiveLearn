@@ -33,6 +33,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   fluentAdd,
   fluentArchive,
+  fluentClipboardCheckmark,
   fluentClipboardTask,
   fluentLockClosed,
   fluentQuestionCircle,
@@ -42,8 +43,9 @@ import { BreakpointService } from '@shared/lib';
 import { ArchiveTaskDialogData } from '../model/archive-task-dialog-data';
 import { ArchiveTaskDialog } from './archive-task-dialog';
 
-// The signed-in author's quizzes and homework, by title, a page at a time. Titles open the editor;
-// archived tasks are hidden unless asked for. A locked task is in a published course, so only its
+// The signed-in author's quizzes and homework, by title, a page at a time. Titles open the editor,
+// and a homework row also links to its submissions for review. Archived tasks are hidden unless
+// asked for. A locked task is in a published course, so only its
 // title can change. On mobile the table becomes cards.
 @Component({
   selector: 'app-tasks-page',
@@ -75,6 +77,7 @@ import { ArchiveTaskDialog } from './archive-task-dialog';
     provideIcons({
       fluentAdd,
       fluentArchive,
+      fluentClipboardCheckmark,
       fluentClipboardTask,
       fluentLockClosed,
       fluentQuestionCircle,

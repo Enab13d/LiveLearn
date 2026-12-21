@@ -72,7 +72,7 @@
                 <ng-container *ngTemplateOutlet="badges; context: { $implicit: task }" />
               </span>
             </div>
-            <ng-container *ngTemplateOutlet="archiveButton; context: { $implicit: task }" />
+            <ng-container *ngTemplateOutlet="rowActions; context: { $implicit: task }" />
           </li>
         }
       </ul>
@@ -103,11 +103,11 @@
           </td>
         </ng-container>
         <ng-container matColumnDef="actions">
-          <th mat-header-cell *matHeaderCellDef>
+          <th mat-header-cell *matHeaderCellDef class="nowrap">
             <span class="cdk-visually-hidden">Actions</span>
           </th>
           <td mat-cell *matCellDef="let task" class="actions">
-            <ng-container *ngTemplateOutlet="archiveButton; context: { $implicit: task }" />
+            <ng-container *ngTemplateOutlet="rowActions; context: { $implicit: task }" />
           </td>
         </ng-container>
         <tr mat-header-row *matHeaderRowDef="columns"></tr>
@@ -145,20 +145,34 @@
   }
 </ng-template>
 
-<!-- a fixed slot, so rows line up whether or not the task can still be archived -->
-<ng-template #archiveButton let-task>
-  <span class="action-slot">
-    @if (!task.isArchived) {
-      <button
-        matIconButton
-        type="button"
-        matTooltip="Archive"
-        [attr.aria-label]="'Archive ' + task.type.toLowerCase() + ' ' + task.title"
-        [disabled]="store.archiveStatus() === 'loading'"
-        (click)="confirmArchive(task)"
-      >
-        <ng-icon name="fluentArchive" aria-hidden="true" />
-      </button>
-    }
+<!-- fixed slots, so rows line up whether or not the task is a homework or can still be archived -->
+<ng-template #rowActions let-task>
+  <span class="row-actions">
+    <span class="action-slot">
+      @if (task.type === 'Homework') {
+        <a
+          matIconButton
+          matTooltip="Review submissions"
+          [attr.aria-label]="'Review submissions for ' + task.title"
+          [routerLink]="['/author/tasks/homework', task.id, 'submissions']"
+        >
+          <ng-icon name="fluentClipboardCheckmark" aria-hidden="true" />
+        </a>
+      }
+    </span>
+    <span class="action-slot">
+      @if (!task.isArchived) {
+        <button
+          matIconButton
+          type="button"
+          matTooltip="Archive"
+          [attr.aria-label]="'Archive ' + task.type.toLowerCase() + ' ' + task.title"
+          [disabled]="store.archiveStatus() === 'loading'"
+          (click)="confirmArchive(task)"
+        >
+          <ng-icon name="fluentArchive" aria-hidden="true" />
+        </button>
+      }
+    </span>
   </span>
 </ng-template>

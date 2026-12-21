@@ -1,0 +1,191 @@
+<!-- always rendered, so screen readers announce loading and reviews; errors use role="alert" -->
+<p class="cdk-visually-hidden" role="status">
+  {{
+    store.homeworkStatus() === 'loading' || store.listStatus() === 'loading'
+      ? 'Loading submissions'
+      : doneMessage()
+  }}
+</p>
+
+@switch (store.homeworkStatus()) {
+  @case ('error') {
+    <h1 class="title">Submissions</h1>
+    <div class="message" role="alert">
+      <p>We couldn't load the homework.</p>
+      <button matButton="outlined" class="touch-target" type="button" (click)="retryHomework()">
+        Try again
+      </button>
+    </div>
+  }
+  @case ('loaded') {
+    @if (store.homework(); as homework) {
+      <h1 #heading class="title" tabindex="-1">Submissions for “{{ homework.title }}”</h1>
+
+      <div class="command-bar">
+        <mat-form-field class="filter" subscriptSizing="dynamic">
+          <mat-label>Status</mat-label>
+          <mat-select [value]="store.status()" (valueChange)="onStatus($event)">
+            @for (status of statuses; track status[0]) {
+              <mat-option [value]="status[0]">{{ status[1] }}</mat-option>
+            }
+            <mat-option [value]="null">Any status</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field class="filter" subscriptSizing="dynamic">
+          <mat-label>Course</mat-label>
+          <mat-select [value]="store.courseId()" (valueChange)="onCourse($event)">
+            <mat-option [value]="null">All courses</mat-option>
+            @for (course of courses.entities(); track course.id) {
+              <mat-option [value]="course.id">{{ course.title }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      @switch (store.listStatus()) {
+        @case ('error') {
+          <div class="message" role="alert">
+            <p>We couldn't load the submissions.</p>
+            <button matButton="outlined" class="touch-target" type="button" (click)="retry()">
+              Try again
+            </button>
+          </div>
+        }
+        @case ('loaded') {
+          @if (rows().length === 0) {
+            <p class="message">{{ emptyText() }}</p>
+          } @else if (asCards()) {
+            <ul class="cards">
+              @for (row of rows(); track row.id) {
+                <li class="card">
+                  <div class="card-head">
+                    <span>{{ row.submittedAt | date: 'medium' }}</span>
+                    <app-submission-status-badge [status]="row.status" />
+                  </div>
+                  <span class="muted">
+                    <ng-container *ngTemplateOutlet="student; context: { $implicit: row }" />
+                    · {{ row.courseTitle }}
+                  </span>
+                  <ng-container *ngTemplateOutlet="link; context: { $implicit: row }" />
+                  @if (row.feedback) {
+                    <p class="feedback">{{ row.feedback }}</p>
+                  }
+                  <ng-container *ngTemplateOutlet="reviewButton; context: { $implicit: row }" />
+                </li>
+              }
+            </ul>
+          } @else {
+            <table mat-table class="table" [dataSource]="rows()" [trackBy]="trackById">
+              <ng-container matColumnDef="submittedAt">
+                <th mat-header-cell *matHeaderCellDef>Submitted</th>
+                <td mat-cell *matCellDef="let row" class="nowrap">
+                  {{ row.submittedAt | date: 'medium' }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="student">
+                <th mat-header-cell *matHeaderCellDef>Student</th>
+                <td mat-cell *matCellDef="let row" class="nowrap">
+                  <ng-container *ngTemplateOutlet="student; context: { $implicit: row }" />
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="course">
+                <th mat-header-cell *matHeaderCellDef>Course</th>
+                <td mat-cell *matCellDef="let row" class="course-cell">{{ row.courseTitle }}</td>
+              </ng-container>
+              <ng-container matColumnDef="link">
+                <th mat-header-cell *matHeaderCellDef>Link</th>
+                <td mat-cell *matCellDef="let row" class="link-cell">
+                  <ng-container *ngTemplateOutlet="link; context: { $implicit: row }" />
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="status">
+                <th mat-header-cell *matHeaderCellDef>Status</th>
+                <td mat-cell *matCellDef="let row">
+                  <app-submission-status-badge [status]="row.status" />
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="feedback">
+                <th mat-header-cell *matHeaderCellDef>Feedback</th>
+                <td mat-cell *matCellDef="let row" class="feedback-cell">
+                  {{ row.feedback ?? '' }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="actions">
+                <th mat-header-cell *matHeaderCellDef>
+                  <span class="cdk-visually-hidden">Actions</span>
+                </th>
+                <td mat-cell *matCellDef="let row" class="actions">
+                  <ng-container *ngTemplateOutlet="reviewButton; context: { $implicit: row }" />
+                </td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="columns"></tr>
+              <tr mat-row *matRowDef="let row; columns: columns"></tr>
+            </table>
+          }
+        }
+        @default {
+          <mat-progress-bar mode="indeterminate" aria-label="Loading submissions" />
+        }
+      }
+
+      @if (store.totalCount() > store.pageSize()) {
+        <mat-paginator
+          [length]="store.totalCount()"
+          [pageIndex]="store.pageNumber() - 1"
+          [pageSize]="store.pageSize()"
+          [hidePageSize]="true"
+          (page)="onPage($event)"
+          aria-label="Submission pages"
+        />
+      }
+    } @else {
+      <h1 #heading class="title" tabindex="-1">Homework not found</h1>
+      <div class="message">
+        <p>We couldn't find this homework. It may belong to another author.</p>
+        <a matButton="outlined" class="touch-target" routerLink="/author/tasks">Back to tasks</a>
+      </div>
+    }
+  }
+  @default {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading submissions" />
+  }
+}
+
+<!-- the end of the student's id, since authors can't see student names -->
+<ng-template #student let-row>
+  <span class="student" [title]="row.studentId">…{{ row.studentRef }}</span>
+</ng-template>
+
+<ng-template #link let-row>
+  @if (row.isWebLink) {
+    <a class="link" [href]="row.link" target="_blank" rel="noopener noreferrer">
+      {{ row.link }}
+      <ng-icon class="open-icon" name="fluentOpen" aria-hidden="true" />
+      <span class="cdk-visually-hidden">(opens in a new tab)</span>
+    </a>
+  } @else {
+    <span class="link">{{ row.link }}</span>
+  }
+</ng-template>
+
+<!-- a fixed slot, so rows line up whether or not the submission still needs a review -->
+<ng-template #reviewButton let-row>
+  <span class="action-slot">
+    @if (row.status === 'PendingReview') {
+      <button
+        matButton="outlined"
+        class="touch-target"
+        type="button"
+        [attr.aria-label]="
+          'Review submission of student …' +
+          row.studentRef +
+          ', ' +
+          (row.submittedAt | date: 'medium')
+        "
+        (click)="openReview(row)"
+      >
+        Review
+      </button>
+    }
+  </span>
+</ng-template>
