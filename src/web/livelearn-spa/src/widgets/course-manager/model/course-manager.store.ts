@@ -8,8 +8,11 @@ import {
   EMPTY,
   exhaustMap,
   filter,
+  finalize,
+  from,
   ignoreElements,
   map,
+  mergeMap,
   Observable,
   of,
   pipe,
@@ -24,6 +27,7 @@ import {
   toLectureContent,
   toManagedCourse,
 } from '@entities/course';
+import { TaskApi } from '@entities/task';
 import { CourseManagerApi, NewLecture } from '../api/course-manager.api';
 
 // One drag: the item moves at once, then Catalog is told its new neighbours.
@@ -108,6 +112,10 @@ interface CourseManagerState {
   // the lecture being edited; the outline has no description
   lectureDraft: LectureContent | null;
   lectureDraftStatus: 'idle' | 'loading' | 'loaded' | 'error';
+  // Assessment's titles by task id; Catalog's tasks have none. A task missing here shows its type.
+  taskTitles: Record<string, string>;
+  // reloadCourse's reload
+  refreshStatus: 'idle' | 'loading';
 }
 
 // One course's structure as its owner edits it. Every change reloads the course afterwards, so the
@@ -125,332 +133,399 @@ export const CourseManagerStore = signalStore(
     reorderStatus: 'idle',
     lectureDraft: null,
     lectureDraftStatus: 'idle',
+    taskTitles: {},
+    refreshStatus: 'idle',
   }),
-  withMethods((store, courseApi = inject(CourseApi), api = inject(CourseManagerApi)) => {
-    const reload = (courseId: string) =>
-      courseApi.getById(courseId).pipe(
-        map(toManagedCourse),
-        tap((course) => patchState(store, { course })),
-      );
+  withMethods(
+    (
+      store,
+      courseApi = inject(CourseApi),
+      api = inject(CourseManagerApi),
+      taskApi = inject(TaskApi),
+    ) => {
+      // task ids whose title is in, on its way, or failed
+      const requestedTitles = new Set<string>();
+      const reload = (courseId: string) =>
+        courseApi.getById(courseId).pipe(
+          map(toManagedCourse),
+          tap((course) => patchState(store, { course })),
+        );
 
-    // After a saved change: a failed reload must not look like a failed save (a retry would add the
-    // section twice), so it shows as the outline's load error instead.
-    const reloadAfterChange = (courseId: string) =>
-      reload(courseId).pipe(
-        catchError((error: unknown) => {
-          console.error('Reloading the course failed', error);
-          patchState(store, { status: 'error' });
-          return of(null);
-        }),
-      );
-
-    // exhaustMap: a double click never sends the change twice
-    const save = <T>(change: (courseId: string, input: T) => Observable<unknown>) =>
-      rxMethod<T>(
-        pipe(
-          exhaustMap((input) => {
-            const courseId = store.course()?.id;
-            if (!courseId) return EMPTY;
-            patchState(store, { saveStatus: 'loading' });
-            return change(courseId, input).pipe(
-              switchMap(() => reloadAfterChange(courseId)),
-              // a saved change may have fixed what kept the course from publishing or archiving
-              tap(() =>
-                patchState(store, { saveStatus: 'loaded', publishError: null, archiveError: null }),
-              ),
-              catchError((error: unknown) => {
-                console.error('Saving the course structure failed', error);
-                patchState(store, { saveStatus: 'error' });
-                return EMPTY;
-              }),
-            );
+      // After a saved change: a failed reload must not look like a failed save (a retry would add the
+      // section twice), so it shows as the outline's load error instead.
+      const reloadAfterChange = (courseId: string) =>
+        reload(courseId).pipe(
+          catchError((error: unknown) => {
+            console.error('Reloading the course failed', error);
+            patchState(store, { status: 'error' });
+            return of(null);
           }),
+        );
+
+      // exhaustMap: a double click never sends the change twice
+      const save = <T>(change: (courseId: string, input: T) => Observable<unknown>) =>
+        rxMethod<T>(
+          pipe(
+            exhaustMap((input) => {
+              const courseId = store.course()?.id;
+              if (!courseId) return EMPTY;
+              patchState(store, { saveStatus: 'loading' });
+              return change(courseId, input).pipe(
+                switchMap(() => reloadAfterChange(courseId)),
+                // a saved change may have fixed what kept the course from publishing or archiving
+                tap(() =>
+                  patchState(store, {
+                    saveStatus: 'loaded',
+                    publishError: null,
+                    archiveError: null,
+                  }),
+                ),
+                catchError((error: unknown) => {
+                  console.error('Saving the course structure failed', error);
+                  patchState(store, { saveStatus: 'error' });
+                  return EMPTY;
+                }),
+              );
+            }),
+          ),
+        );
+
+      // Moves the item in the shown course; null when it didn't move.
+      const applyMove = ({ id, sectionId, toSectionId = sectionId, toIndex }: Reorder) => {
+        const course = store.course();
+        if (!course) return null;
+        if (!sectionId) {
+          const move = moveItem(course.sections, id, toIndex);
+          if (!move) return null;
+          patchState(store, { course: { ...course, sections: move.items } });
+          return { courseId: course.id, ...move };
+        }
+        if (toSectionId !== sectionId) {
+          const from = course.sections.find((s) => s.id === sectionId);
+          const to = course.sections.find((s) => s.id === toSectionId);
+          const move = from && to && transferItem(from.lectures, to.lectures, id, toIndex);
+          if (!move) return null;
+          const sections = course.sections.map((s) =>
+            s.id === sectionId
+              ? { ...s, lectures: move.remaining }
+              : s.id === toSectionId
+                ? { ...s, lectures: move.items }
+                : s,
+          );
+          patchState(store, { course: { ...course, sections } });
+          return { courseId: course.id, previousId: move.previousId, nextId: move.nextId };
+        }
+        const section = course.sections.find((s) => s.id === sectionId);
+        const move = section && moveItem(section.lectures, id, toIndex);
+        if (!move) return null;
+        const sections = course.sections.map((s) =>
+          s.id === sectionId ? { ...s, lectures: move.items } : s,
+        );
+        patchState(store, { course: { ...course, sections } });
+        return { courseId: course.id, ...move };
+      };
+
+      // The new order shows at once and needs no reload: it is what Catalog saves. concatMap: drags
+      // are sent one at a time, in order, each with the neighbours it had when it was made. If any
+      // fails, the course is reloaded once the queue is empty, so the screen ends on the saved order
+      // (a reload sooner would hide queued moves that still succeed).
+      let pending = 0;
+      let failed = false;
+      const reorder = rxMethod<Reorder>(
+        pipe(
+          map((request) => {
+            const move = applyMove(request);
+            return move && { ...move, send: request.send };
+          }),
+          filter((move) => move !== null),
+          tap(() => {
+            pending += 1;
+            patchState(store, { reorderStatus: 'saving' });
+          }),
+          concatMap(({ courseId, previousId, nextId, send }) =>
+            send(courseId, previousId, nextId).pipe(
+              catchError((error: unknown) => {
+                console.error('Saving the new order failed', error);
+                failed = true;
+                return of(null);
+              }),
+              switchMap(() => {
+                pending -= 1;
+                if (pending > 0) return EMPTY;
+                if (!failed) {
+                  patchState(store, { reorderStatus: 'idle' });
+                  return EMPTY;
+                }
+                failed = false;
+                patchState(store, { reorderStatus: 'reloading' });
+                return reloadAfterChange(courseId).pipe(
+                  tap(() => patchState(store, { reorderStatus: 'error' })),
+                );
+              }),
+            ),
+          ),
         ),
       );
 
-    // Moves the item in the shown course; null when it didn't move.
-    const applyMove = ({ id, sectionId, toSectionId = sectionId, toIndex }: Reorder) => {
-      const course = store.course();
-      if (!course) return null;
-      if (!sectionId) {
-        const move = moveItem(course.sections, id, toIndex);
-        if (!move) return null;
-        patchState(store, { course: { ...course, sections: move.items } });
-        return { courseId: course.id, ...move };
-      }
-      if (toSectionId !== sectionId) {
-        const from = course.sections.find((s) => s.id === sectionId);
-        const to = course.sections.find((s) => s.id === toSectionId);
-        const move = from && to && transferItem(from.lectures, to.lectures, id, toIndex);
-        if (!move) return null;
-        const sections = course.sections.map((s) =>
-          s.id === sectionId
-            ? { ...s, lectures: move.remaining }
-            : s.id === toSectionId
-              ? { ...s, lectures: move.items }
-              : s,
-        );
-        patchState(store, { course: { ...course, sections } });
-        return { courseId: course.id, previousId: move.previousId, nextId: move.nextId };
-      }
-      const section = course.sections.find((s) => s.id === sectionId);
-      const move = section && moveItem(section.lectures, id, toIndex);
-      if (!move) return null;
-      const sections = course.sections.map((s) =>
-        s.id === sectionId ? { ...s, lectures: move.items } : s,
-      );
-      patchState(store, { course: { ...course, sections } });
-      return { courseId: course.id, ...move };
-    };
-
-    // The new order shows at once and needs no reload: it is what Catalog saves. concatMap: drags
-    // are sent one at a time, in order, each with the neighbours it had when it was made. If any
-    // fails, the course is reloaded once the queue is empty, so the screen ends on the saved order
-    // (a reload sooner would hide queued moves that still succeed).
-    let pending = 0;
-    let failed = false;
-    const reorder = rxMethod<Reorder>(
-      pipe(
-        map((request) => {
-          const move = applyMove(request);
-          return move && { ...move, send: request.send };
-        }),
-        filter((move) => move !== null),
-        tap(() => {
-          pending += 1;
-          patchState(store, { reorderStatus: 'saving' });
-        }),
-        concatMap(({ courseId, previousId, nextId, send }) =>
-          send(courseId, previousId, nextId).pipe(
-            catchError((error: unknown) => {
-              console.error('Saving the new order failed', error);
-              failed = true;
-              return of(null);
-            }),
+      return {
+        load: rxMethod<string>(
+          pipe(
+            tap(() =>
+              patchState(store, {
+                course: null,
+                status: 'loading',
+                reorderStatus: 'idle',
+                archiveStatus: 'idle',
+                archiveError: null,
+                archiveCourseStatus: 'idle',
+              }),
+            ),
+            switchMap((courseId) =>
+              reload(courseId).pipe(
+                tap(() => patchState(store, { status: 'loaded' })),
+                catchError((error: unknown) => {
+                  const notFound = error instanceof HttpErrorResponse && error.status === 404;
+                  if (!notFound) console.error('Loading the course failed', error);
+                  patchState(store, { status: notFound ? 'loaded' : 'error' });
+                  return EMPTY;
+                }),
+              ),
+            ),
+          ),
+        ),
+        // After a change made elsewhere, such as a task assigned from the picker dialog. It may have
+        // fixed what kept the course from publishing or archiving.
+        // After a change made elsewhere, such as a task assigned from the picker dialog. It may have
+        // fixed what kept the course from publishing or archiving. refreshStatus holds other
+        // changes back until it's in, like any save's reload.
+        reloadCourse: rxMethod<void>(
+          pipe(
             switchMap(() => {
-              pending -= 1;
-              if (pending > 0) return EMPTY;
-              if (!failed) {
-                patchState(store, { reorderStatus: 'idle' });
-                return EMPTY;
-              }
-              failed = false;
-              patchState(store, { reorderStatus: 'reloading' });
+              const courseId = store.course()?.id;
+              if (!courseId) return EMPTY;
+              patchState(store, { refreshStatus: 'loading' });
               return reloadAfterChange(courseId).pipe(
-                tap(() => patchState(store, { reorderStatus: 'error' })),
+                tap(() => patchState(store, { publishError: null, archiveError: null })),
+                finalize(() => patchState(store, { refreshStatus: 'idle' })),
               );
             }),
           ),
         ),
-      ),
-    );
-
-    return {
-      load: rxMethod<string>(
-        pipe(
-          tap(() =>
-            patchState(store, {
-              course: null,
-              status: 'loading',
-              reorderStatus: 'idle',
-              archiveStatus: 'idle',
-              archiveError: null,
-              archiveCourseStatus: 'idle',
+        rememberTaskTitle(taskId: string, title: string): void {
+          requestedTitles.add(taskId);
+          patchState(store, { taskTitles: { ...store.taskTitles(), [taskId]: title } });
+        },
+        // Fetches each task's title once, a few at a time, one request per task: Assessment has no
+        // lookup by ids. Each title shows as it arrives; a failed one keeps showing the task's type
+        // and isn't asked for again.
+        loadTaskTitles: rxMethod<ManagedCourse | null>(
+          pipe(
+            mergeMap((course) => {
+              const missing = new Map<string, 'Quiz' | 'Homework'>();
+              for (const section of course?.sections ?? []) {
+                for (const task of section.tasks) {
+                  if (!requestedTitles.has(task.id)) missing.set(task.id, task.type);
+                }
+              }
+              missing.forEach((_, id) => requestedTitles.add(id));
+              return from(missing);
+            }),
+            mergeMap(([id, type]) => {
+              const task$: Observable<{ title: string }> =
+                type === 'Quiz' ? taskApi.getQuiz(id) : taskApi.getHomework(id);
+              return task$.pipe(
+                tap(({ title }) =>
+                  patchState(store, { taskTitles: { ...store.taskTitles(), [id]: title } }),
+                ),
+                catchError((error: unknown) => {
+                  console.error(`Loading the title of task ${id} failed`, error);
+                  return EMPTY;
+                }),
+              );
+            }, 4),
+          ),
+        ),
+        // an editor opens or closes: forget the last save's outcome
+        resetSave(): void {
+          patchState(store, { saveStatus: 'idle' });
+        },
+        addSection: save<string>((courseId, title) => api.addSection(courseId, title)),
+        renameSection: save<{ sectionId: string; title: string }>(
+          (courseId, { sectionId, title }) => api.renameSection(courseId, sectionId, title),
+        ),
+        addLecture: save<{ sectionId: string; lecture: NewLecture }>(
+          (courseId, { sectionId, lecture }) => api.addLecture(courseId, sectionId, lecture),
+        ),
+        updateLecture: save<{
+          sectionId: string;
+          lectureId: string;
+          title: string;
+          description: string;
+        }>((courseId, { sectionId, lectureId, title, description }) =>
+          api.updateLecture(courseId, sectionId, lectureId, title, description),
+        ),
+        reorderSection(sectionId: string, toIndex: number): void {
+          reorder({
+            id: sectionId,
+            toIndex,
+            send: (courseId, previousId, nextId) =>
+              api.reorderSection(courseId, sectionId, previousId, nextId),
+          });
+        },
+        reorderLecture(sectionId: string, lectureId: string, toIndex: number): void {
+          reorder({
+            id: lectureId,
+            sectionId,
+            toIndex,
+            send: (courseId, previousId, nextId) =>
+              api.reorderLecture(courseId, sectionId, lectureId, previousId, nextId),
+          });
+        },
+        // Catalog puts a moved lecture last in its new section; dropped anywhere else, it is then
+        // placed between its neighbours there
+        moveLectureToSection(
+          sectionId: string,
+          lectureId: string,
+          targetSectionId: string,
+          toIndex: number,
+        ): void {
+          reorder({
+            id: lectureId,
+            sectionId,
+            toSectionId: targetSectionId,
+            toIndex,
+            send: (courseId, previousId, nextId) => {
+              const moved = api.moveLecture(courseId, sectionId, lectureId, targetSectionId);
+              return nextId === null
+                ? moved
+                : moved.pipe(
+                    concatMap(() =>
+                      api.reorderLecture(courseId, targetSectionId, lectureId, previousId, nextId),
+                    ),
+                  );
+            },
+          });
+        },
+        loadLectureDraft: rxMethod<LectureRef>(
+          pipe(
+            tap(() => patchState(store, { lectureDraft: null, lectureDraftStatus: 'loading' })),
+            switchMap((ref) =>
+              courseApi.getLectureContent(ref).pipe(
+                map(toLectureContent),
+                tap((lectureDraft) =>
+                  patchState(store, { lectureDraft, lectureDraftStatus: 'loaded' }),
+                ),
+                catchError((error: unknown) => {
+                  console.error('Loading the lecture failed', error);
+                  patchState(store, { lectureDraftStatus: 'error' });
+                  return EMPTY;
+                }),
+              ),
+            ),
+          ),
+        ),
+        // a new archive is being asked for: forget the last one's error
+        resetArchive(): void {
+          patchState(store, { archiveStatus: 'idle', archiveError: null });
+        },
+        archive: rxMethod<ArchiveTarget>(
+          pipe(
+            exhaustMap(({ sectionId, lectureId, taskId }) => {
+              const courseId = store.course()?.id;
+              if (!courseId) return EMPTY;
+              patchState(store, { archiveStatus: 'loading', archiveError: null });
+              const archived = taskId
+                ? api.unassignTask(courseId, sectionId, taskId)
+                : lectureId
+                  ? api.archiveLecture(courseId, sectionId, lectureId)
+                  : api.archiveSection(courseId, sectionId);
+              return archived.pipe(
+                switchMap(() => reloadAfterChange(courseId)),
+                tap(() => patchState(store, { archiveStatus: 'loaded' })),
+                catchError((error: unknown) => {
+                  const title = errorTitle(error);
+                  // archived or unassigned meanwhile (another tab): done all the same; reload, so it
+                  // shows greyed out
+                  if (
+                    title === 'Section.Archived' ||
+                    title === 'Lecture.Archived' ||
+                    title === 'Section.TaskNotFound'
+                  ) {
+                    return reloadAfterChange(courseId).pipe(
+                      tap(() => patchState(store, { archiveStatus: 'loaded' })),
+                      ignoreElements(),
+                    );
+                  }
+                  const lastItem = title === 'Course.LastActiveItem';
+                  if (!lastItem) console.error('Archiving failed', error);
+                  patchState(store, {
+                    archiveStatus: 'error',
+                    archiveError: lastItem ? 'last-item' : 'failed',
+                  });
+                  return EMPTY;
+                }),
+              );
             }),
           ),
-          switchMap((courseId) =>
-            reload(courseId).pipe(
-              tap(() => patchState(store, { status: 'loaded' })),
-              catchError((error: unknown) => {
-                const notFound = error instanceof HttpErrorResponse && error.status === 404;
-                if (!notFound) console.error('Loading the course failed', error);
-                patchState(store, { status: notFound ? 'loaded' : 'error' });
-                return EMPTY;
-              }),
-            ),
+        ),
+        archiveCourse: rxMethod<void>(
+          pipe(
+            exhaustMap(() => {
+              const courseId = store.course()?.id;
+              if (!courseId) return EMPTY;
+              patchState(store, { archiveCourseStatus: 'loading' });
+              return api.archiveCourse(courseId).pipe(
+                switchMap(() => reloadAfterChange(courseId)),
+                tap(() => patchState(store, { archiveCourseStatus: 'loaded' })),
+                catchError((error: unknown) => {
+                  // archived meanwhile (another tab): done all the same; reload, so the Archive
+                  // button goes away
+                  if (errorTitle(error) === 'Course.ArchiveFailed') {
+                    return reloadAfterChange(courseId).pipe(
+                      tap(() => patchState(store, { archiveCourseStatus: 'loaded' })),
+                      ignoreElements(),
+                    );
+                  }
+                  console.error('Archiving the course failed', error);
+                  patchState(store, { archiveCourseStatus: 'error' });
+                  return EMPTY;
+                }),
+              );
+            }),
           ),
         ),
-      ),
-      // an editor opens or closes: forget the last save's outcome
-      resetSave(): void {
-        patchState(store, { saveStatus: 'idle' });
-      },
-      addSection: save<string>((courseId, title) => api.addSection(courseId, title)),
-      renameSection: save<{ sectionId: string; title: string }>((courseId, { sectionId, title }) =>
-        api.renameSection(courseId, sectionId, title),
-      ),
-      addLecture: save<{ sectionId: string; lecture: NewLecture }>(
-        (courseId, { sectionId, lecture }) => api.addLecture(courseId, sectionId, lecture),
-      ),
-      updateLecture: save<{
-        sectionId: string;
-        lectureId: string;
-        title: string;
-        description: string;
-      }>((courseId, { sectionId, lectureId, title, description }) =>
-        api.updateLecture(courseId, sectionId, lectureId, title, description),
-      ),
-      reorderSection(sectionId: string, toIndex: number): void {
-        reorder({
-          id: sectionId,
-          toIndex,
-          send: (courseId, previousId, nextId) =>
-            api.reorderSection(courseId, sectionId, previousId, nextId),
-        });
-      },
-      reorderLecture(sectionId: string, lectureId: string, toIndex: number): void {
-        reorder({
-          id: lectureId,
-          sectionId,
-          toIndex,
-          send: (courseId, previousId, nextId) =>
-            api.reorderLecture(courseId, sectionId, lectureId, previousId, nextId),
-        });
-      },
-      // Catalog puts a moved lecture last in its new section; dropped anywhere else, it is then
-      // placed between its neighbours there
-      moveLectureToSection(
-        sectionId: string,
-        lectureId: string,
-        targetSectionId: string,
-        toIndex: number,
-      ): void {
-        reorder({
-          id: lectureId,
-          sectionId,
-          toSectionId: targetSectionId,
-          toIndex,
-          send: (courseId, previousId, nextId) => {
-            const moved = api.moveLecture(courseId, sectionId, lectureId, targetSectionId);
-            return nextId === null
-              ? moved
-              : moved.pipe(
-                  concatMap(() =>
-                    api.reorderLecture(courseId, targetSectionId, lectureId, previousId, nextId),
-                  ),
-                );
-          },
-        });
-      },
-      loadLectureDraft: rxMethod<LectureRef>(
-        pipe(
-          tap(() => patchState(store, { lectureDraft: null, lectureDraftStatus: 'loading' })),
-          switchMap((ref) =>
-            courseApi.getLectureContent(ref).pipe(
-              map(toLectureContent),
-              tap((lectureDraft) =>
-                patchState(store, { lectureDraft, lectureDraftStatus: 'loaded' }),
-              ),
-              catchError((error: unknown) => {
-                console.error('Loading the lecture failed', error);
-                patchState(store, { lectureDraftStatus: 'error' });
-                return EMPTY;
-              }),
-            ),
+        publish: rxMethod<void>(
+          pipe(
+            exhaustMap(() => {
+              const courseId = store.course()?.id;
+              if (!courseId) return EMPTY;
+              patchState(store, { publishStatus: 'loading', publishError: null });
+              return api.publish(courseId).pipe(
+                switchMap(() => reloadAfterChange(courseId)),
+                tap(() => patchState(store, { publishStatus: 'loaded' })),
+                catchError((error: unknown) => {
+                  const title = errorTitle(error);
+                  // published meanwhile (another tab): done all the same; reload, so the Publish
+                  // button goes away
+                  if (title === 'Course.PublishFailed') {
+                    return reloadAfterChange(courseId).pipe(
+                      tap(() => patchState(store, { publishStatus: 'loaded' })),
+                      ignoreElements(),
+                    );
+                  }
+                  const noContent = title === 'Course.NoActiveContent';
+                  if (!noContent) console.error('Publishing the course failed', error);
+                  patchState(store, {
+                    publishStatus: 'error',
+                    publishError: noContent ? 'no-content' : 'failed',
+                  });
+                  return EMPTY;
+                }),
+              );
+            }),
           ),
         ),
-      ),
-      // a new archive is being asked for: forget the last one's error
-      resetArchive(): void {
-        patchState(store, { archiveStatus: 'idle', archiveError: null });
-      },
-      archive: rxMethod<ArchiveTarget>(
-        pipe(
-          exhaustMap(({ sectionId, lectureId, taskId }) => {
-            const courseId = store.course()?.id;
-            if (!courseId) return EMPTY;
-            patchState(store, { archiveStatus: 'loading', archiveError: null });
-            const archived = taskId
-              ? api.unassignTask(courseId, sectionId, taskId)
-              : lectureId
-                ? api.archiveLecture(courseId, sectionId, lectureId)
-                : api.archiveSection(courseId, sectionId);
-            return archived.pipe(
-              switchMap(() => reloadAfterChange(courseId)),
-              tap(() => patchState(store, { archiveStatus: 'loaded' })),
-              catchError((error: unknown) => {
-                const title = errorTitle(error);
-                // archived or unassigned meanwhile (another tab): done all the same; reload, so it
-                // shows greyed out
-                if (
-                  title === 'Section.Archived' ||
-                  title === 'Lecture.Archived' ||
-                  title === 'Section.TaskNotFound'
-                ) {
-                  return reloadAfterChange(courseId).pipe(
-                    tap(() => patchState(store, { archiveStatus: 'loaded' })),
-                    ignoreElements(),
-                  );
-                }
-                const lastItem = title === 'Course.LastActiveItem';
-                if (!lastItem) console.error('Archiving failed', error);
-                patchState(store, {
-                  archiveStatus: 'error',
-                  archiveError: lastItem ? 'last-item' : 'failed',
-                });
-                return EMPTY;
-              }),
-            );
-          }),
-        ),
-      ),
-      archiveCourse: rxMethod<void>(
-        pipe(
-          exhaustMap(() => {
-            const courseId = store.course()?.id;
-            if (!courseId) return EMPTY;
-            patchState(store, { archiveCourseStatus: 'loading' });
-            return api.archiveCourse(courseId).pipe(
-              switchMap(() => reloadAfterChange(courseId)),
-              tap(() => patchState(store, { archiveCourseStatus: 'loaded' })),
-              catchError((error: unknown) => {
-                // archived meanwhile (another tab): done all the same; reload, so the Archive
-                // button goes away
-                if (errorTitle(error) === 'Course.ArchiveFailed') {
-                  return reloadAfterChange(courseId).pipe(
-                    tap(() => patchState(store, { archiveCourseStatus: 'loaded' })),
-                    ignoreElements(),
-                  );
-                }
-                console.error('Archiving the course failed', error);
-                patchState(store, { archiveCourseStatus: 'error' });
-                return EMPTY;
-              }),
-            );
-          }),
-        ),
-      ),
-      publish: rxMethod<void>(
-        pipe(
-          exhaustMap(() => {
-            const courseId = store.course()?.id;
-            if (!courseId) return EMPTY;
-            patchState(store, { publishStatus: 'loading', publishError: null });
-            return api.publish(courseId).pipe(
-              switchMap(() => reloadAfterChange(courseId)),
-              tap(() => patchState(store, { publishStatus: 'loaded' })),
-              catchError((error: unknown) => {
-                const title = errorTitle(error);
-                // published meanwhile (another tab): done all the same; reload, so the Publish
-                // button goes away
-                if (title === 'Course.PublishFailed') {
-                  return reloadAfterChange(courseId).pipe(
-                    tap(() => patchState(store, { publishStatus: 'loaded' })),
-                    ignoreElements(),
-                  );
-                }
-                const noContent = title === 'Course.NoActiveContent';
-                if (!noContent) console.error('Publishing the course failed', error);
-                patchState(store, {
-                  publishStatus: 'error',
-                  publishError: noContent ? 'no-content' : 'failed',
-                });
-                return EMPTY;
-              }),
-            );
-          }),
-        ),
-      ),
-    };
-  }),
+      };
+    },
+  ),
 );

@@ -1,0 +1,104 @@
+<h2 mat-dialog-title>Assign a task to “{{ data.sectionTitle }}”</h2>
+
+<mat-dialog-content class="content">
+  <!-- always rendered, so screen readers announce loading; errors use role="alert" -->
+  <p class="cdk-visually-hidden" role="status">
+    {{ library.status() === 'loading' ? 'Loading your tasks' : '' }}
+  </p>
+
+  @switch (library.status()) {
+    @case ('error') {
+      <div class="message" role="alert">
+        <p>We couldn't load your tasks.</p>
+        <button matButton="outlined" class="touch-target" type="button" (click)="retry()">
+          Try again
+        </button>
+      </div>
+    }
+    @case ('loaded') {
+      @if (library.entities().length === 0) {
+        <p>
+          You have no active tasks.
+          <a routerLink="/author/tasks" mat-dialog-close>Create a quiz or a homework</a> first.
+        </p>
+      } @else {
+        <mat-radio-group
+          class="task-list"
+          aria-label="Task to assign"
+          [value]="selectedId()"
+          [disabled]="store.assignStatus() === 'loading'"
+          (change)="onPick($event)"
+        >
+          @for (task of library.entities(); track task.id) {
+            <mat-radio-button class="task" [value]="task.id" [disabled]="isAssigned(task)">
+              <span class="task-label">
+                <ng-icon
+                  class="type-icon"
+                  [name]="task.type === 'Quiz' ? 'fluentQuestionCircle' : 'fluentClipboardTask'"
+                  aria-hidden="true"
+                />
+                <span class="cdk-visually-hidden">{{ task.type }}:</span>
+                <span class="task-title">{{ task.title }}</span>
+                @if (isAssigned(task)) {
+                  <span class="note">(already in this course)</span>
+                }
+              </span>
+            </mat-radio-button>
+          }
+        </mat-radio-group>
+        @if (library.totalCount() > library.pageSize()) {
+          <mat-paginator
+            [length]="library.totalCount()"
+            [pageIndex]="library.pageNumber() - 1"
+            [pageSize]="library.pageSize()"
+            [hidePageSize]="true"
+            (page)="onPage($event)"
+            aria-label="Task pages"
+          />
+        }
+      }
+    }
+    @default {
+      <mat-progress-bar mode="indeterminate" aria-label="Loading your tasks" />
+    }
+  }
+
+  @if (store.assignError(); as error) {
+    <p class="error" role="alert">
+      @switch (error) {
+        @case ('already-assigned') {
+          That task is already in the course, maybe from another tab. A task can be assigned once
+          per course.
+        }
+        @case ('archived') {
+          This task is archived, so it can't be assigned.
+        }
+        @case ('section-archived') {
+          The section is archived, so it can't take new tasks.
+        }
+        @case ('not-ready') {
+          The task was created moments ago and isn't ready to assign yet. Try again shortly.
+        }
+        @default {
+          We couldn't assign the task. Try again.
+        }
+      }
+    </p>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button matButton class="touch-target" type="button" [mat-dialog-close]="undefined">
+    Cancel
+  </button>
+  <button
+    matButton="filled"
+    class="touch-target"
+    type="button"
+    disabledInteractive
+    [disabled]="!selected() || store.assignStatus() === 'loading'"
+    (click)="assign()"
+  >
+    {{ store.assignStatus() === 'loading' ? 'Assigning…' : 'Assign' }}
+  </button>
+</mat-dialog-actions>

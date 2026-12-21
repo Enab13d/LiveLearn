@@ -31,7 +31,9 @@ import {
   fluentVideoClip,
 } from '@ng-icons/fluent-ui';
 import { CourseStatusBadge } from '@entities/course';
+import { AssignTaskDialog, AssignTaskDialogData } from '@features/assign-task';
 import { UploadLectureVideoDialog, UploadLectureVideoDialogData } from '@features/upload-lecture';
+import { TaskSummary } from '@entities/task';
 import { NewLecture } from '../api/course-manager.api';
 import { ArchiveItemDialogData } from '../model/archive-item-dialog-data';
 import { ArchiveTarget, CourseManagerStore } from '../model/course-manager.store';
@@ -142,7 +144,8 @@ export class CourseManager {
       this.store.saveStatus() === 'loading' ||
       this.store.publishStatus() === 'loading' ||
       this.store.archiveStatus() === 'loading' ||
-      this.store.archiveCourseStatus() === 'loading',
+      this.store.archiveCourseStatus() === 'loading' ||
+      this.store.refreshStatus() === 'loading',
   );
   // the item whose archive is being saved, to move focus once its Archive button is gone, and what
   // to announce then
@@ -163,6 +166,7 @@ export class CourseManager {
 
   constructor() {
     this.store.load(this.courseId);
+    this.store.loadTaskTitles(this.store.course);
 
     // The Archive or Unassign button is gone once done; focus moves to the item's drag handle, or
     // to the section's task list for a task (task rows have no handle, and the section's may be
@@ -290,6 +294,35 @@ export class CourseManager {
     );
   }
 
+  // a task's Assessment title, or its type until the title is in
+  protected taskTitle(task: { id: string; type: 'Quiz' | 'Homework' }): string {
+    return this.store.taskTitles()[task.id] ?? task.type;
+  }
+
+  // Waits like archiving: a change in flight would reload over the one this makes.
+  protected openAssign(sectionId: string, sectionTitle: string): void {
+    const course = this.store.course();
+    if (!course || !this.canArchive()) return;
+    const assignedTaskIds = course.sections.flatMap((s) =>
+      s.tasks.filter((t) => !t.isArchived).map((t) => t.id),
+    );
+    this.dialog
+      .open<AssignTaskDialog, AssignTaskDialogData, TaskSummary>(AssignTaskDialog, {
+        data: { courseId: course.id, sectionId, sectionTitle, assignedTaskIds },
+      })
+      .afterClosed()
+      .subscribe((task) => {
+        if (task) {
+          // known already, so the new row shows its title at once
+          this.savedMessage.set(`${task.type} “${task.title}” assigned to ${sectionTitle}`);
+          this.store.rememberTaskTitle(task.id, task.title);
+        }
+        // Also after a cancel: a refusal in the dialog (already assigned, section archived) may
+        // mean another tab changed the course.
+        this.store.reloadCourse();
+      });
+  }
+
   protected confirmUnassign(
     sectionId: string,
     sectionTitle: string,
@@ -298,7 +331,7 @@ export class CourseManager {
     this.confirmThenArchive(
       { sectionId, taskId: task.id },
       { kind: 'task', title: sectionTitle, taskType: task.type },
-      `${task.type} unassigned from ${sectionTitle}`,
+      `${task.type} “${this.taskTitle(task)}” unassigned from ${sectionTitle}`,
     );
   }
 

@@ -1,0 +1,49 @@
+.content {
+  display: grid;
+  gap: var(--app-space-3);
+}
+
+p {
+  margin: 0;
+}
+
+.task-list {
+  display: grid;
+}
+
+.task {
+  min-height: var(--app-touch-target);
+}
+
+.task-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-2);
+  overflow-wrap: anywhere;
+}
+
+.type-icon {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.note {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-3);
+}
+
+// compact density shrinks buttons to 36px
+.touch-target {
+  min-height: var(--app-touch-target);
+}
+
+.error {
+  color: var(--mat-sys-error);
+}

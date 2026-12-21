@@ -144,6 +144,15 @@
                         matButton
                         class="touch-target"
                         type="button"
+                        [attr.aria-label]="'Assign task to ' + section.title"
+                        (click)="openAssign(section.id, section.title)"
+                      >
+                        Assign task
+                      </button>
+                      <button
+                        matButton
+                        class="touch-target"
+                        type="button"
                         [attr.aria-label]="'Archive section ' + section.title"
                         (click)="confirmArchive({ sectionId: section.id }, section.title)"
                       >
@@ -315,8 +324,8 @@
                 />
               }
 
-              <!-- Tasks follow the lectures and have no order or title of their own (Assessment
-                   owns their content). $index: a task unassigned and assigned again shows twice. -->
+              <!-- Tasks follow the lectures and have no order of their own; their titles come from
+                   Assessment. $index: a task unassigned and assigned again shows twice. -->
               @if (section.tasks.length > 0) {
                 <!-- focusable from code: it takes the focus after an unassign -->
                 <ul
@@ -334,9 +343,10 @@
                           [name]="task.type === 'Quiz' ? 'fluentQuizNew' : 'fluentClipboardTask'"
                           aria-hidden="true"
                         />
+                        <span class="cdk-visually-hidden">{{ task.type }}:</span>
                       </span>
                       <span class="item-title">
-                        {{ task.type }}
+                        {{ taskTitle(task) }}
                         @if (section.isArchived) {
                           <span class="archived-label">(archived)</span>
                         } @else if (task.isArchived) {
@@ -350,7 +360,9 @@
                             class="archive-slot"
                             type="button"
                             matTooltip="Unassign task"
-                            [attr.aria-label]="'Unassign ' + task.type + ' from ' + section.title"
+                            [attr.aria-label]="
+                              'Unassign ' + taskTitle(task) + ' from ' + section.title
+                            "
                             (click)="confirmUnassign(section.id, section.title, task)"
                           >
                             <ng-icon name="fluentLinkDismiss" aria-hidden="true" />
