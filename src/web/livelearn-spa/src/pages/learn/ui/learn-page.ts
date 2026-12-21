@@ -21,13 +21,15 @@ import { fluentTextBulletList } from '@ng-icons/fluent-ui';
 import { LearningOutline, LearningStore, LectureRef } from '@entities/course';
 import { EnrollmentStore } from '@entities/enrollment';
 import { CompleteLectureButton, CompleteLectureStore } from '@features/complete-lecture';
+import { TakeQuiz, TakeQuizStore } from '@features/take-quiz';
 import { BreakpointService } from '@shared/lib';
 import { VideoPlayer } from '@widgets/video-player';
 import { map } from 'rxjs';
 import { LearningOutlineNav } from './learning-outline';
 
 // One course to work through: the outline in a sidebar (on mobile a panel shown on demand above the
-// lecture) and the selected lecture (`?lecture=`, else the first one), a video or an article. The owner
+// lecture) and the selected item: a quiz (`?task=`), else a lecture (`?lecture=`, else the first
+// one), a video or an article. The owner
 // gets the same page as a preview, without an enrollment and so without progress or archived items.
 // The page waits for both the outline and the enrollment, so the items shown never change underfoot.
 // Completing a lecture (its button, or a video playing to the end) moves on to the next one.
@@ -40,9 +42,10 @@ import { LearningOutlineNav } from './learning-outline';
     MatProgressBar,
     NgIcon,
     RouterLink,
+    TakeQuiz,
     VideoPlayer,
   ],
-  providers: [LearningStore, EnrollmentStore, CompleteLectureStore],
+  providers: [LearningStore, EnrollmentStore, CompleteLectureStore, TakeQuizStore],
   viewProviders: [provideIcons({ fluentTextBulletList })],
   templateUrl: './learn-page.html',
   styleUrl: './learn-page.scss',
@@ -63,6 +66,10 @@ export class LearnPage {
   );
   private readonly lectureParam = toSignal(
     this.route.queryParamMap.pipe(map((params) => params.get('lecture'))),
+    { requireSync: true },
+  );
+  private readonly taskParam = toSignal(
+    this.route.queryParamMap.pipe(map((params) => params.get('task'))),
     { requireSync: true },
   );
 
@@ -115,8 +122,18 @@ export class LearnPage {
     ),
   );
 
-  // the lecture from the URL, or the first one when it's missing or not in this outline
+  // the quiz from the URL, if it's in this outline (homework gets its page with submit-homework)
+  protected readonly selectedQuiz = computed(() => {
+    const taskId = this.taskParam();
+    if (!taskId) return null;
+    const tasks = (this.outline()?.sections ?? []).flatMap((section) => section.tasks);
+    return tasks.find((task) => task.id === taskId && task.type === 'Quiz') ?? null;
+  });
+
+  // the lecture from the URL, or the first one when it's missing or not in this outline; none while
+  // a quiz is selected
   protected readonly selection = computed(() => {
+    if (this.selectedQuiz()) return null;
     const lectureId = this.lectureParam();
     const all = this.lectures();
     return all.find(({ lecture }) => lecture.id === lectureId) ?? all[0] ?? null;
@@ -149,8 +166,8 @@ export class LearnPage {
     effect(() => {
       if (this.status() !== 'loaded') return;
       const course = this.outline()?.title ?? 'Course not available';
-      const lecture = this.selection()?.lecture.title;
-      title.setTitle(lecture ? `${lecture} · ${course}` : course);
+      const item = this.selectedQuiz() ? 'Quiz' : this.selection()?.lecture.title;
+      title.setTitle(item ? `${item} · ${course}` : course);
     });
   }
 

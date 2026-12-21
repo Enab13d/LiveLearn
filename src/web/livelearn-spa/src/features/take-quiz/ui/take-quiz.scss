@@ -1,0 +1,134 @@
+:host {
+  display: grid;
+  gap: var(--app-space-4);
+}
+
+.title {
+  margin: 0;
+  font: var(--mat-sys-headline-small);
+}
+
+.rule,
+.more {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.result {
+  display: grid;
+  gap: var(--app-space-1);
+  padding: var(--app-space-2) var(--app-space-3);
+  border-radius: var(--app-radius-md);
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+  font: var(--mat-sys-body-medium);
+
+  &.passed {
+    background: var(--mat-sys-primary-container);
+    color: var(--mat-sys-on-primary-container);
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.score {
+  font: var(--mat-sys-title-medium);
+}
+
+.questions {
+  display: grid;
+  gap: var(--app-space-4);
+}
+
+.question {
+  display: grid;
+  gap: var(--app-space-1);
+}
+
+.question-text {
+  margin: 0;
+  font: var(--mat-sys-title-small);
+}
+
+.answers {
+  display: grid;
+  justify-items: start;
+}
+
+.mark,
+.error {
+  margin: 0;
+  font: var(--mat-sys-body-small);
+}
+
+.mark {
+  color: var(--mat-sys-error);
+
+  &.correct {
+    color: var(--mat-sys-primary);
+  }
+}
+
+.error {
+  color: var(--mat-sys-error);
+}
+
+.action {
+  justify-self: start;
+}
+
+.history {
+  display: grid;
+  gap: var(--app-space-2);
+}
+
+.history-title {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+}
+
+.attempts {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attempt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-3);
+  padding-block: var(--app-space-2);
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.badge {
+  padding: 0 var(--app-space-2);
+  border-radius: var(--app-radius-sm);
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+  font: var(--mat-sys-label-medium);
+
+  &.passed {
+    background: var(--mat-sys-primary-container);
+    color: var(--mat-sys-on-primary-container);
+  }
+}
+
+.message {
+  display: grid;
+  justify-items: start;
+  gap: var(--app-space-2);
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+
+  p {
+    margin: 0;
+  }
+}

@@ -1,0 +1,136 @@
+@switch (store.quizStatus()) {
+  @case ('error') {
+    <div class="message" role="alert">
+      <p>We couldn't load this quiz.</p>
+      <button matButton="outlined" type="button" (click)="store.load(quizRef())">Try again</button>
+    </div>
+  }
+  @case ('loaded') {
+    @if (store.quiz(); as quiz) {
+      <h2 class="title">{{ quiz.title }}</h2>
+      <p class="rule">
+        {{ quiz.questions.length }} {{ quiz.questions.length === 1 ? 'question' : 'questions' }}.
+        Pass with {{ quiz.passingScore }}% or more; you can retake it as often as you like.
+      </p>
+
+      @if (store.result(); as result) {
+        <div #result class="result" [class.passed]="result.isPassed" tabindex="-1" role="status">
+          <p class="score">
+            {{ result.isPassed ? 'Passed' : 'Not passed' }}: you scored {{ result.score }}%
+          </p>
+          <p>
+            {{
+              result.isPassed
+                ? 'This quiz is now completed.'
+                : 'You need ' + quiz.passingScore + '% to pass. Review the answers and try again.'
+            }}
+          </p>
+        </div>
+      }
+
+      <form class="questions" novalidate (submit)="onSubmit($event)">
+        @for (question of quiz.questions; track question.id; let i = $index) {
+          <div class="question">
+            <p class="question-text" [id]="'question-' + question.id">
+              {{ i + 1 }}. {{ question.text }}
+            </p>
+            <mat-radio-group
+              class="answers"
+              [attr.aria-labelledby]="'question-' + question.id"
+              [attr.aria-describedby]="errorOf(i) ? 'question-error-' + question.id : null"
+              [value]="pickOf(i)"
+              [disabled]="locked()"
+              (change)="pick(i, $event.value)"
+            >
+              @for (answer of question.answers; track answer.id) {
+                <mat-radio-button [value]="answer.id">{{ answer.text }}</mat-radio-button>
+              }
+            </mat-radio-group>
+            @if (store.result() && pickOf(i)) {
+              <p class="mark" [class.correct]="correctIds().has(pickOf(i))">
+                {{ correctIds().has(pickOf(i)) ? 'Correct' : 'Incorrect' }}
+              </p>
+            }
+            @if (errorOf(i); as error) {
+              <p class="error" [id]="'question-error-' + question.id">{{ error }}</p>
+            }
+          </div>
+        }
+
+        @if (store.result()) {
+          @if (canSubmit()) {
+            <button matButton="filled" type="button" class="action" (click)="retake()">
+              Retake
+            </button>
+          }
+        } @else if (canSubmit()) {
+          <button
+            matButton="filled"
+            type="submit"
+            class="action"
+            disabledInteractive
+            [disabled]="store.submitStatus() === 'loading'"
+          >
+            {{ store.submitStatus() === 'loading' ? 'Submitting…' : 'Submit answers' }}
+          </button>
+        }
+        @if (store.submitStatus() === 'error') {
+          <p class="error" role="alert">
+            {{
+              store.submitForbidden()
+                ? "You can't take this quiz any more: your enrollment is no longer active."
+                : "We couldn't submit your answers. Please try again."
+            }}
+          </p>
+        }
+      </form>
+
+      @if (canSubmit()) {
+        <section class="history" aria-labelledby="attempts-title">
+          <h3 id="attempts-title" class="history-title">Your attempts</h3>
+          @switch (store.attemptsStatus()) {
+            @case ('error') {
+              <div class="message" role="alert">
+                <p>We couldn't load your attempts.</p>
+                <button matButton type="button" (click)="store.loadAttempts(quizId())">
+                  Try again
+                </button>
+              </div>
+            }
+            @case ('loaded') {
+              @if (store.attempts().length) {
+                <ul class="attempts">
+                  @for (attempt of store.attempts(); track attempt.id) {
+                    <li class="attempt">
+                      <span>{{ attempt.attemptedAt | date: 'medium' }}</span>
+                      <span>{{ attempt.score }}%</span>
+                      <span class="badge" [class.passed]="attempt.isPassed">
+                        {{ attempt.isPassed ? 'Passed' : 'Not passed' }}
+                      </span>
+                    </li>
+                  }
+                </ul>
+                @if (store.attemptCount() > store.attempts().length) {
+                  <p class="more">
+                    Showing your latest {{ store.attempts().length }} of
+                    {{ store.attemptCount() }} attempts.
+                  </p>
+                }
+              } @else {
+                <p class="message">You haven't taken this quiz yet.</p>
+              }
+            }
+            @default {
+              <mat-progress-bar mode="indeterminate" aria-label="Loading your attempts" />
+            }
+          }
+        </section>
+      }
+    } @else {
+      <p class="message">This quiz isn't available.</p>
+    }
+  }
+  @default {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading the quiz" />
+  }
+}
