@@ -11,13 +11,15 @@ import {
 import { RouterLink } from '@angular/router';
 import { CourseTitleStore } from '@entities/course';
 import { orderLineStatusText, OrderStatusBadge, OrderStore } from '@entities/order';
+import { RefundLineButton, RefundLineStore } from '@features/refund-line';
 
 export interface OrderDetailPanelData {
   orderId: string;
 }
 
 // One order with the status of each course in it, as a side panel over the orders page. It reads
-// the page's stores (opened with the page's injector), so it follows a reload of the page.
+// the page's stores (opened with the page's injector), so it follows a reload of the page. Enrolled
+// courses offer Refund while Payment's refund window is open.
 @Component({
   selector: 'app-order-detail-panel',
   imports: [
@@ -29,8 +31,10 @@ export interface OrderDetailPanelData {
     MatDialogContent,
     MatDialogTitle,
     OrderStatusBadge,
+    RefundLineButton,
     RouterLink,
   ],
+  providers: [RefundLineStore],
   template: `
     <h2 mat-dialog-title>Order details</h2>
     <mat-dialog-content>
@@ -42,11 +46,23 @@ export interface OrderDetailPanelData {
           <dd><app-order-status-badge [status]="order.status" /></dd>
           <dt>Total</dt>
           <dd>{{ order.total | currency: 'USD' }}</dd>
+          @if (refund.refundWindowEndsAt(); as endsAt) {
+            <dt>Refunds until</dt>
+            <dd>{{ endsAt | date: 'medium' }}</dd>
+          }
           <dt>Order number</dt>
           <dd class="order-id">{{ order.id }}</dd>
         </dl>
 
         <h3 class="section-title">Courses</h3>
+        @if (refund.paymentStatus() === 'error') {
+          <div class="refund-error" role="alert">
+            <p>We couldn't check which courses can be refunded.</p>
+            <button matButton class="touch-target" type="button" (click)="loadPayment()">
+              Try again
+            </button>
+          </div>
+        }
         <ul class="lines">
           @for (line of lines(); track line.id) {
             <li class="line">
@@ -62,6 +78,13 @@ export interface OrderDetailPanelData {
                   <span class="course-title">{{ line.title }}</span>
                 }
                 <span class="line-status">{{ line.statusText }}</span>
+                @if (line.status === 'Enrolled') {
+                  <app-refund-line-button
+                    [orderId]="order.id"
+                    [lineId]="line.id"
+                    [courseTitle]="line.knownTitle"
+                  />
+                }
               </div>
               <span class="price">{{ line.price | currency: 'USD' }}</span>
             </li>
@@ -150,6 +173,19 @@ export interface OrderDetailPanelData {
       color: var(--mat-sys-on-surface-variant);
     }
 
+    .refund-error {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--app-space-2);
+      margin-bottom: var(--app-space-2);
+      color: var(--mat-sys-error);
+
+      p {
+        margin: 0;
+      }
+    }
+
     .price {
       white-space: nowrap;
     }
@@ -159,6 +195,7 @@ export class OrderDetailPanel {
   private readonly data = inject<OrderDetailPanelData>(MAT_DIALOG_DATA);
   private readonly orders = inject(OrderStore);
   private readonly titles = inject(CourseTitleStore);
+  protected readonly refund = inject(RefundLineStore);
 
   protected readonly order = computed(() => this.orders.entityMap()[this.data.orderId]);
 
@@ -166,9 +203,18 @@ export class OrderDetailPanel {
     (this.order()?.lines ?? []).map((line) => ({
       ...line,
       title: this.titleOf(line.courseId),
+      knownTitle: this.titles.entityMap()[line.courseId]?.title ?? null,
       statusText: orderLineStatusText[line.status],
     })),
   );
+
+  constructor() {
+    this.loadPayment();
+  }
+
+  protected loadPayment(): void {
+    this.refund.loadPayment(this.data.orderId);
+  }
 
   private titleOf(courseId: string): string {
     const title = this.titles.entityMap()[courseId]?.title;
