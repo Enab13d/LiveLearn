@@ -7,6 +7,7 @@ using LiveLearn.Assessment.Application.Queries;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace LiveLearn.Assessment.API.Controllers;
 
@@ -78,6 +79,15 @@ public sealed class HomeworkController(ISender mediator) : ControllerBase
                 query.StartDate,
                 query.EndDate),
             ct);
+
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblemResult(result.Errors);
+    }
+
+    [HttpGet]
+    [Route("{taskId:guid}/submissions/mine")]
+    public async Task<IActionResult> GetMySubmissions(Guid taskId, [FromQuery, BindRequired] Guid courseId, CancellationToken ct)
+    {
+        var result = await mediator.Send(new GetMyHomeworkSubmissionsQuery(taskId, courseId), ct);
 
         return result.IsSuccess ? Ok(result.Value) : this.ToProblemResult(result.Errors);
     }
