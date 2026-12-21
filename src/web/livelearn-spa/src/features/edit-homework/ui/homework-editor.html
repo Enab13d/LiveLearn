@@ -1,0 +1,100 @@
+<!-- always rendered, so screen readers announce loading and saves; errors use role="alert" -->
+<p class="cdk-visually-hidden" role="status">
+  {{ store.status() === 'loading' ? 'Loading the homework' : savedMessage() }}
+</p>
+
+@switch (store.status()) {
+  @case ('error') {
+    <h1 class="title">Edit homework</h1>
+    <div class="message" role="alert">
+      <p>We couldn't load the homework.</p>
+      <button matButton="outlined" class="touch-target" type="button" (click)="retry()">
+        Try again
+      </button>
+    </div>
+  }
+  @case ('loaded') {
+    @if (store.homework(); as homework) {
+      <header class="header">
+        <h1 #heading class="title" tabindex="-1">{{ homework.title }}</h1>
+        @if (homework.isLocked) {
+          <span class="badge">
+            <ng-icon name="fluentLockClosed" aria-hidden="true" />
+            Locked
+          </span>
+        }
+      </header>
+
+      @if (store.saveError() === 'locked') {
+        <p class="error" role="alert">
+          The homework was just added to a published course, so its description can't change any
+          more.{{ titleSaved() ? ' The title was saved.' : '' }}
+        </p>
+      } @else if (homework.isLocked) {
+        <p class="notice">
+          This homework is in a published course, so only its title can change. Students may already
+          have submitted it.
+        </p>
+      }
+
+      <form class="form" novalidate (submit)="save($event)">
+        <mat-form-field>
+          <mat-label>Title</mat-label>
+          <input matInput autocomplete="off" [formField]="titleForm.title" />
+          <mat-hint align="end">
+            {{ titleForm.title().value().length }} / {{ titleMaxLength }}
+          </mat-hint>
+          <mat-error>{{ titleForm.title().errors()[0]?.message }}</mat-error>
+        </mat-form-field>
+
+        @if (homework.isLocked) {
+          <section class="description" aria-labelledby="description-heading">
+            <h2 id="description-heading" class="subtitle">Description</h2>
+            <p class="description-text">{{ homework.description }}</p>
+          </section>
+        } @else {
+          <mat-form-field>
+            <mat-label>Description</mat-label>
+            <textarea matInput rows="10" [formField]="descriptionForm.description"></textarea>
+            <mat-hint>What to build and where to share it. Students submit a link.</mat-hint>
+            <mat-hint align="end">
+              {{ descriptionForm.description().value().length }} / {{ descriptionMaxLength }}
+            </mat-hint>
+            <mat-error>{{ descriptionForm.description().errors()[0]?.message }}</mat-error>
+          </mat-form-field>
+        }
+
+        @if (store.saveError() === 'failed') {
+          <p class="error" role="alert">
+            {{
+              titleSaved()
+                ? "The title was saved, but we couldn't save the description. Try again."
+                : "We couldn't save the changes. Try again."
+            }}
+          </p>
+        }
+
+        <div class="actions">
+          <button
+            matButton="filled"
+            class="touch-target"
+            type="submit"
+            disabledInteractive
+            [disabled]="store.saveStatus() === 'loading'"
+          >
+            {{ store.saveStatus() === 'loading' ? 'Saving…' : 'Save changes' }}
+          </button>
+        </div>
+      </form>
+    } @else {
+      <h1 #heading class="title" tabindex="-1">Homework not found</h1>
+      <div class="message">
+        <p>We couldn't find this homework. It may belong to another author.</p>
+        <a matButton="outlined" class="touch-target" routerLink="/author/tasks">Back to tasks</a>
+      </div>
+    }
+  }
+  @default {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading the homework" />
+  }
+}
