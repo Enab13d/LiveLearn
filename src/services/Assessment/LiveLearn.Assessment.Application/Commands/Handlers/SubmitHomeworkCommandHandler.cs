@@ -29,15 +29,18 @@ internal sealed class SubmitHomeworkCommandHandler(
             || !await courseTaskLookup.WasEverAssignedAsync(request.CourseId, homework.Id, ct))
             return Result.Failure(TaskErrors.Forbidden);
 
-        var existingSubmissions = await homeworkSubmissionRepository
+        // a pending submission blocks a new one until it's reviewed; an accepted one ends the homework
+        var blockingSubmissions = await homeworkSubmissionRepository
             .FindAsync(
                 e => e.HomeworkId == request.HomeworkId
-                && e.Status == HomeworkStatus.PendingReview
                 && e.StudentId == studentId
-                && e.CourseId == request.CourseId,
+                && e.CourseId == request.CourseId
+                && (e.Status == HomeworkStatus.PendingReview || e.Status == HomeworkStatus.Accepted),
                 ct);
 
-        if (existingSubmissions.Any()) return Result.Failure(HomeworkErrors.SubmissionAlreadyPending);
+        if (blockingSubmissions.Any(e => e.Status == HomeworkStatus.Accepted))
+            return Result.Failure(HomeworkErrors.AlreadyAccepted);
+        if (blockingSubmissions.Any()) return Result.Failure(HomeworkErrors.SubmissionAlreadyPending);
 
         var submission = HomeworkSubmission.Create(
             Guid.NewGuid(), request.HomeworkId, studentId, request.CourseId, request.Content);

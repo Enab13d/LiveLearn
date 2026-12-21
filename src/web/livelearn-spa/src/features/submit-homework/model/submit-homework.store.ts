@@ -20,9 +20,9 @@ export interface HomeworkRef {
   courseId: string;
 }
 
-// pending: an earlier submission still awaits its review (409); forbidden: the enrollment no longer
-// allows submitting (403)
-export type SubmitError = 'pending' | 'forbidden' | 'failed';
+// pending: an earlier submission still awaits its review (409); accepted: a submission is already
+// accepted in this course (409); forbidden: the enrollment no longer allows submitting (403)
+export type SubmitError = 'pending' | 'accepted' | 'forbidden' | 'failed';
 
 interface SubmitHomeworkState {
   homeworkId: string | null;
@@ -108,7 +108,7 @@ export const SubmitHomeworkStore = signalStore(
   })),
   withMethods((store, api = inject(SubmitHomeworkApi)) => ({
     // The component sends one submission at a time per homework; mergeMap so a submission of
-    // another homework, opened meanwhile, isn't dropped. Success or 409 re-reads the history.
+    // another homework, opened meanwhile, isn't dropped. Success or a refusal re-reads the history.
     submit: rxMethod<HomeworkRef & { link: string }>(
       pipe(
         mergeMap(({ homeworkId, courseId, link }) => {
@@ -121,15 +121,12 @@ export const SubmitHomeworkStore = signalStore(
               store.loadSubmissions({ homeworkId, courseId });
             }),
             catchError((error: unknown) => {
-              const submitError: SubmitError = hasStatus(error, 409)
-                ? 'pending'
-                : hasStatus(error, 403)
-                  ? 'forbidden'
-                  : 'failed';
+              const submitError = toSubmitError(error);
               if (submitError === 'failed') console.error('Submitting the homework failed', error);
               if (current()) {
                 patchState(store, { submitStatus: 'error', submitError });
-                if (submitError === 'pending') store.loadSubmissions({ homeworkId, courseId });
+                if (submitError === 'pending' || submitError === 'accepted')
+                  store.loadSubmissions({ homeworkId, courseId });
               }
               return EMPTY;
             }),
@@ -139,6 +136,21 @@ export const SubmitHomeworkStore = signalStore(
     ),
   })),
 );
+
+// Assessment's 409s are told apart by the error code in the ProblemDetails title
+function toSubmitError(error: unknown): SubmitError {
+  if (hasStatus(error, 403)) return 'forbidden';
+  if (!hasStatus(error, 409)) return 'failed';
+  const title = ((error as HttpErrorResponse).error as { title?: string } | null)?.title;
+  switch (title) {
+    case 'HomeworkErrors.SubmissionAlreadyPending':
+      return 'pending';
+    case 'HomeworkErrors.AlreadyAccepted':
+      return 'accepted';
+    default:
+      return 'failed';
+  }
+}
 
 function hasStatus(error: unknown, status: number): boolean {
   return error instanceof HttpErrorResponse && error.status === status;
