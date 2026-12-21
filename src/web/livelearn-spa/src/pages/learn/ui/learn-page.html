@@ -58,14 +58,26 @@
             [outline]="outline"
             [completedItemIds]="enrollment.enrollment()?.completedItemIds ?? null"
             [selectedLectureId]="selection()?.lecture?.id ?? null"
-            [selectedTaskId]="selectedQuiz()?.id ?? null"
+            [selectedTaskId]="selectedTask()?.id ?? null"
             (navigate)="navOpen.set(false)"
           />
         </nav>
 
         <div class="main">
-          @if (selectedQuiz(); as quiz) {
-            <app-take-quiz [quizId]="quiz.id" [courseId]="courseId()" [canSubmit]="canComplete()" />
+          @if (selectedTask(); as task) {
+            @if (task.type === 'Quiz') {
+              <app-take-quiz
+                [quizId]="task.id"
+                [courseId]="courseId()"
+                [canSubmit]="canComplete()"
+              />
+            } @else {
+              <app-submit-homework
+                [homeworkId]="task.id"
+                [courseId]="courseId()"
+                [canSubmit]="canComplete()"
+              />
+            }
           } @else if (selection(); as selection) {
             <article class="lecture">
               <h2 #lectureTitle class="lecture-title" tabindex="-1">

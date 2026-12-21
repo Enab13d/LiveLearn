@@ -75,6 +75,9 @@ export interface HomeworkSubmission {
   submittedAt: string;
 }
 
+// One of the signed-in student's own submissions; isWebLink as for HomeworkSubmission.
+export type MyHomeworkSubmission = Omit<HomeworkSubmission, 'studentId' | 'courseId'>;
+
 export interface HomeworkSubmissionPage {
   submissions: HomeworkSubmission[];
   pageNumber: number;

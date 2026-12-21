@@ -1,0 +1,141 @@
+@switch (store.homeworkStatus()) {
+  @case ('error') {
+    <div class="message" role="alert">
+      <p>We couldn't load this homework.</p>
+      <button matButton="outlined" type="button" (click)="store.load(homeworkRef())">
+        Try again
+      </button>
+    </div>
+  }
+  @case ('loaded') {
+    @if (store.homework(); as homework) {
+      <h2 class="title">{{ homework.title }}</h2>
+      @if (homework.description) {
+        <p class="description">{{ homework.description }}</p>
+      }
+
+      @if (canSubmit()) {
+        <!-- an always-present live region, so a change of state (submitted, reviewed) is announced -->
+        <div #state class="state" tabindex="-1" role="status">
+          @if (store.submissionsStatus() === 'loaded' && latest(); as latest) {
+            <p class="notice" [class.accepted]="latest.status === 'Accepted'">
+              @switch (latest.status) {
+                @case ('PendingReview') {
+                  Your work is waiting for the author's review. You can submit again only if it's
+                  rejected.
+                }
+                @case ('Accepted') {
+                  Your work was accepted. This homework is completed.
+                }
+                @case ('Rejected') {
+                  Your last submission was rejected. Read the feedback below and submit again.
+                }
+              }
+            </p>
+          }
+        </div>
+
+        @if (canSubmitNew()) {
+          <form class="form" novalidate (submit)="onSubmit($event)">
+            <mat-form-field>
+              <mat-label>Link to your work</mat-label>
+              <input
+                matInput
+                type="url"
+                inputmode="url"
+                autocomplete="url"
+                [formField]="submissionForm.link"
+              />
+              <mat-hint
+                >A link anyone can open: GitHub, Figma, Google Drive or any other host.</mat-hint
+              >
+              <mat-error>{{ submissionForm.link().errors()[0]?.message }}</mat-error>
+            </mat-form-field>
+            <button
+              matButton="filled"
+              type="submit"
+              class="action"
+              disabledInteractive
+              [disabled]="store.submitStatus() === 'loading'"
+            >
+              {{ store.submitStatus() === 'loading' ? 'Submitting…' : 'Submit' }}
+            </button>
+          </form>
+        }
+        @if (store.submitError(); as error) {
+          <p class="error" role="alert">
+            @switch (error) {
+              @case ('pending') {
+                You already have a submission waiting for review, maybe sent from another tab. You
+                can submit again only if it's rejected.
+              }
+              @case ('forbidden') {
+                You can't submit this homework any more: your enrollment is no longer active.
+              }
+              @default {
+                We couldn't submit your work. Please try again.
+              }
+            }
+          </p>
+        }
+
+        <section class="history" aria-labelledby="submissions-title">
+          <h3 id="submissions-title" class="history-title">Your submissions</h3>
+          @switch (store.submissionsStatus()) {
+            @case ('error') {
+              <div class="message" role="alert">
+                <p>We couldn't load your submissions.</p>
+                <button matButton type="button" (click)="store.loadSubmissions(homeworkRef())">
+                  Try again
+                </button>
+              </div>
+            }
+            @case ('loaded') {
+              @if (store.submissions().length) {
+                <ul class="submissions">
+                  @for (submission of store.submissions(); track submission.id) {
+                    <li class="submission">
+                      <div class="submission-head">
+                        <span>{{ submission.submittedAt | date: 'medium' }}</span>
+                        <app-submission-status-badge [status]="submission.status" />
+                      </div>
+                      @if (submission.isWebLink) {
+                        <a
+                          class="link"
+                          [href]="submission.link"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {{ submission.link }}
+                          <ng-icon class="open-icon" name="fluentOpen" aria-hidden="true" />
+                          <span class="cdk-visually-hidden">(opens in a new tab)</span>
+                        </a>
+                      } @else {
+                        <span class="link">{{ submission.link }}</span>
+                      }
+                      @if (submission.feedback) {
+                        <p class="feedback">
+                          <span class="feedback-label">Feedback:</span> {{ submission.feedback }}
+                        </p>
+                      }
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="message">You haven't submitted this homework yet.</p>
+              }
+            }
+            @default {
+              <mat-progress-bar mode="indeterminate" aria-label="Loading your submissions" />
+            }
+          }
+        </section>
+      }
+    } @else {
+      <p class="message">This homework isn't available.</p>
+    }
+  }
+  @default {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading the homework" />
+  }
+}

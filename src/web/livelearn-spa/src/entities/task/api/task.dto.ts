@@ -51,6 +51,15 @@ export interface HomeworkDto {
 
 export type HomeworkStatusDto = 'PendingReview' | 'Accepted' | 'Rejected';
 
+// One of the signed-in student's own submissions.
+export interface MyHomeworkSubmissionDto {
+  id: string;
+  content: string;
+  status: HomeworkStatusDto;
+  instructorFeedback: string | null;
+  submittedAt: string;
+}
+
 // One student's submission, as the homework's author sees it.
 export interface HomeworkSubmissionDto {
   id: string;

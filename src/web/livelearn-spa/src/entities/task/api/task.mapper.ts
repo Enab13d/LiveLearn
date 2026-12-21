@@ -1,6 +1,7 @@
 import {
   Homework,
   HomeworkSubmission,
+  MyHomeworkSubmission,
   HomeworkSubmissionPage,
   OwnedHomework,
   OwnedQuiz,
@@ -10,6 +11,7 @@ import {
 import {
   HomeworkDto,
   HomeworkSubmissionDto,
+  MyHomeworkSubmissionDto,
   PagedResultDto,
   QuizDto,
   TaskSummaryDto,
@@ -78,6 +80,17 @@ export function toHomeworkSubmission(dto: HomeworkSubmissionDto): HomeworkSubmis
   };
 }
 
+export function toMyHomeworkSubmission(dto: MyHomeworkSubmissionDto): MyHomeworkSubmission {
+  return {
+    id: dto.id,
+    link: dto.content,
+    isWebLink: isWebLink(dto.content),
+    status: dto.status,
+    feedback: dto.instructorFeedback,
+    submittedAt: dto.submittedAt,
+  };
+}
+
 export function toHomeworkSubmissionPage(
   dto: PagedResultDto<HomeworkSubmissionDto>,
 ): HomeworkSubmissionPage {
@@ -90,7 +103,7 @@ export function toHomeworkSubmissionPage(
 }
 
 // Any absolute URI passes Assessment, javascript: and file: too: only http(s) becomes a link.
-function isWebLink(value: string): boolean {
+export function isWebLink(value: string): boolean {
   try {
     const { protocol } = new URL(value);
     return protocol === 'http:' || protocol === 'https:';

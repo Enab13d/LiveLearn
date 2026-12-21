@@ -1,7 +1,9 @@
 export { TaskApi, type SubmissionFilter } from './api/task.api';
 export {
+  isWebLink,
   toHomework,
   toHomeworkSubmission,
+  toMyHomeworkSubmission,
   toOwnedHomework,
   toOwnedQuiz,
   toQuiz,
@@ -12,6 +14,7 @@ export { TaskStore } from './model/task.store';
 export type {
   Homework,
   HomeworkSubmission,
+  MyHomeworkSubmission,
   OwnedHomework,
   OwnedQuiz,
   OwnedQuizQuestion,

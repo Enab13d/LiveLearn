@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -12,12 +11,11 @@ import {
 import { fluentCheckmarkCircleFilled } from '@ng-icons/fluent-ui/filled';
 import { LearningOutline } from '@entities/course';
 
-// The learn page's sidebar: sections with their lectures and quizzes (links that select the item)
-// and homework (listed only, until submit-homework). A learner sees a check per completed item; the
+// The learn page's sidebar: sections with their lectures and tasks, links that select the item. A learner sees a check per completed item; the
 // owner's preview has none. Which items to show is the page's decision.
 @Component({
   selector: 'app-learning-outline',
-  imports: [NgIcon, NgTemplateOutlet, RouterLink],
+  imports: [NgIcon, RouterLink],
   viewProviders: [
     provideIcons({
       fluentCheckmarkCircleFilled,
@@ -67,46 +65,36 @@ import { LearningOutline } from '@entities/course';
           }
           @for (task of section.tasks; track task.id) {
             <li>
-              @if (task.type === 'Quiz') {
-                <a
-                  class="item"
-                  [routerLink]="[]"
-                  [queryParams]="{ task: task.id }"
-                  [attr.aria-current]="task.id === selectedTaskId() ? 'page' : null"
-                  (click)="navigate.emit()"
-                >
-                  <ng-container *ngTemplateOutlet="taskBody; context: { $implicit: task }" />
-                </a>
-              } @else {
-                <div class="item task">
-                  <ng-container *ngTemplateOutlet="taskBody; context: { $implicit: task }" />
-                </div>
-              }
+              <a
+                class="item"
+                [routerLink]="[]"
+                [queryParams]="{ task: task.id }"
+                [attr.aria-current]="task.id === selectedTaskId() ? 'page' : null"
+                (click)="navigate.emit()"
+              >
+                <ng-icon
+                  class="type"
+                  [name]="task.type === 'Quiz' ? 'fluentQuizNew' : 'fluentClipboardTask'"
+                  aria-hidden="true"
+                />
+                <span class="title">{{ task.type }}</span>
+                @if (isCompleted(task.id)) {
+                  <span class="cdk-visually-hidden">(completed)</span>
+                }
+                @if (completedItemIds()) {
+                  <ng-icon
+                    class="check"
+                    [class.done]="isCompleted(task.id)"
+                    [name]="isCompleted(task.id) ? 'fluentCheckmarkCircleFilled' : 'fluentCircle'"
+                    aria-hidden="true"
+                  />
+                }
+              </a>
             </li>
           }
         </ul>
       </section>
     }
-
-    <ng-template #taskBody let-task>
-      <ng-icon
-        class="type"
-        [name]="task.type === 'Quiz' ? 'fluentQuizNew' : 'fluentClipboardTask'"
-        aria-hidden="true"
-      />
-      <span class="title">{{ task.type }}</span>
-      @if (isCompleted(task.id)) {
-        <span class="cdk-visually-hidden">(completed)</span>
-      }
-      @if (completedItemIds()) {
-        <ng-icon
-          class="check"
-          [class.done]="isCompleted(task.id)"
-          [name]="isCompleted(task.id) ? 'fluentCheckmarkCircleFilled' : 'fluentCircle'"
-          aria-hidden="true"
-        />
-      }
-    </ng-template>
   `,
   styleUrl: './learning-outline.scss',
 })
@@ -116,7 +104,7 @@ export class LearningOutlineNav {
   readonly completedItemIds = input.required<ReadonlySet<string> | null>();
   readonly selectedLectureId = input.required<string | null>();
   readonly selectedTaskId = input.required<string | null>();
-  // a lecture or quiz link was followed, also when it's the one already shown
+  // a lecture or task link was followed, also when it's the one already shown
   readonly navigate = output();
 
   protected isCompleted(itemId: string): boolean {

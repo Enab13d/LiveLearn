@@ -6,6 +6,7 @@ import { SubmissionStatus } from '../model/task';
 import {
   HomeworkDto,
   HomeworkSubmissionDto,
+  MyHomeworkSubmissionDto,
   PagedResultDto,
   QuizDto,
   TaskSummaryDto,
@@ -58,6 +59,14 @@ export class TaskApi {
     return this.http.get<HomeworkDto>(`${this.assessmentUrl}/homework/${id}`, {
       params: withCourse(courseId),
     });
+  }
+
+  /** The signed-in student's own submissions of a homework in one course, newest first. */
+  getMySubmissions(homeworkId: string, courseId: string): Observable<MyHomeworkSubmissionDto[]> {
+    return this.http.get<MyHomeworkSubmissionDto[]>(
+      `${this.assessmentUrl}/homework/${homeworkId}/submissions/mine`,
+      { params: withCourse(courseId) },
+    );
   }
 
   /** A homework's submissions, newest first; only its author may ask (403 otherwise). */
