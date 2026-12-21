@@ -32,10 +32,15 @@
             <h1 class="title">{{ course.title }}</h1>
             <p class="price">{{ course.price | coursePrice }}</p>
             @if (isAuthenticated()) {
-              <app-add-to-cart-button [course]="course" />
-            } @else if (course.price > 0) {
+              <!-- one grid item: each shows itself only for its kind of course (paid or free),
+                   so an empty one must not add a gap -->
+              <div class="actions">
+                <app-add-to-cart-button [course]="course" />
+                <app-enroll-free-button [course]="course" />
+              </div>
+            } @else {
               <button matButton="filled" class="buy" type="button" (click)="signIn()">
-                Sign in to buy
+                {{ course.price > 0 ? 'Sign in to buy' : 'Sign in to enroll' }}
               </button>
             }
             @if (course.description) {

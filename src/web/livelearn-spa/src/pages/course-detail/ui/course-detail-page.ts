@@ -19,6 +19,7 @@ import { EnrollmentStore } from '@entities/enrollment';
 import { SessionService } from '@entities/session';
 import { AddToCartButton, AddToCartStore } from '@features/add-to-cart';
 import { AuthService } from '@features/auth';
+import { EnrollFreeButton, EnrollFreeStore } from '@features/enroll-free';
 import { formatClock, formatTotal, toIsoDuration } from '../lib/format-duration';
 
 // Public course page: hero (thumbnail, title, category, price, description) and the outline as an
@@ -29,6 +30,7 @@ import { formatClock, formatTotal, toIsoDuration } from '../lib/format-duration'
   imports: [
     AddToCartButton,
     CoursePricePipe,
+    EnrollFreeButton,
     MatAccordion,
     MatButton,
     MatExpansionPanel,
@@ -39,7 +41,7 @@ import { formatClock, formatTotal, toIsoDuration } from '../lib/format-duration'
     NgIcon,
     RouterLink,
   ],
-  providers: [AddToCartStore, CourseStore, EnrollmentStore],
+  providers: [AddToCartStore, CourseStore, EnrollFreeStore, EnrollmentStore],
   viewProviders: [provideIcons({ fluentDocumentText, fluentImage, fluentVideo })],
   templateUrl: './course-detail-page.html',
   styleUrl: './course-detail-page.scss',
@@ -72,7 +74,7 @@ export class CourseDetailPage {
     });
   }
 
-  // back to this page after signing in, where the user can add the course
+  // back to this page after signing in, where the user can add or enroll in the course
   protected signIn(): Promise<never> {
     return this.auth.login(this.router.url);
   }
