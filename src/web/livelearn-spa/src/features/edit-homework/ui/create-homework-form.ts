@@ -20,7 +20,7 @@ import { EditHomeworkStore } from '../model/edit-homework.store';
   providers: [EditHomeworkStore],
   template: `
     <form class="form" novalidate (submit)="onSubmit($event)">
-      <mat-form-field>
+      <mat-form-field appearance="outline">
         <mat-label>Title</mat-label>
         <input matInput autocomplete="off" [formField]="homeworkForm.title" />
         <mat-hint align="end">
@@ -29,7 +29,7 @@ import { EditHomeworkStore } from '../model/edit-homework.store';
         <mat-error>{{ homeworkForm.title().errors()[0]?.message }}</mat-error>
       </mat-form-field>
 
-      <mat-form-field>
+      <mat-form-field appearance="outline">
         <mat-label>Description</mat-label>
         <textarea matInput rows="10" [formField]="homeworkForm.description"></textarea>
         <mat-hint>What to build and where to share it. Students submit a link.</mat-hint>

@@ -45,7 +45,7 @@ const reasonMaxLength = 500;
     <form novalidate (submit)="onSubmit($event)">
       <mat-dialog-content class="content">
         <p>You get your money back and lose access to the course.</p>
-        <mat-form-field>
+        <mat-form-field appearance="outline">
           <mat-label>Why do you want a refund?</mat-label>
           <textarea matInput rows="4" [formField]="reasonForm.reason"></textarea>
           <mat-hint align="end">{{ model().reason.length }} / {{ maxLength }}</mat-hint>

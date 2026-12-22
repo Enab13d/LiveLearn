@@ -22,7 +22,7 @@
       <h1 #heading class="title" tabindex="-1">Submissions for “{{ homework.title }}”</h1>
 
       <div class="command-bar">
-        <mat-form-field class="filter" subscriptSizing="dynamic">
+        <mat-form-field appearance="outline" class="filter" subscriptSizing="dynamic">
           <mat-label>Status</mat-label>
           <mat-select [value]="store.status()" (valueChange)="onStatus($event)">
             @for (status of statuses; track status[0]) {
@@ -31,7 +31,7 @@
             <mat-option [value]="null">Any status</mat-option>
           </mat-select>
         </mat-form-field>
-        <mat-form-field class="filter" subscriptSizing="dynamic">
+        <mat-form-field appearance="outline" class="filter" subscriptSizing="dynamic">
           <mat-label>Course</mat-label>
           <mat-select [value]="store.courseId()" (valueChange)="onCourse($event)">
             <mat-option [value]="null">All courses</mat-option>

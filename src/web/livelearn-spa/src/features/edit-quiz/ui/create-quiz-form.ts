@@ -38,7 +38,7 @@ interface QuizDraft {
   providers: [EditQuizStore],
   template: `
     <form class="form" novalidate (submit)="onSubmit($event)">
-      <mat-form-field>
+      <mat-form-field appearance="outline">
         <mat-label>Title</mat-label>
         <input matInput autocomplete="off" [formField]="quizForm.title" />
         <mat-hint align="end"
@@ -47,7 +47,7 @@ interface QuizDraft {
         <mat-error>{{ quizForm.title().errors()[0]?.message }}</mat-error>
       </mat-form-field>
 
-      <mat-form-field class="score">
+      <mat-form-field appearance="outline" class="score">
         <mat-label>Passing score</mat-label>
         <input
           matInput

@@ -27,14 +27,14 @@ const titleMaxLength = 128;
   ],
   template: `
     <form class="form" novalidate (submit)="onSubmit($event)">
-      <mat-form-field subscriptSizing="dynamic">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Lecture title</mat-label>
         <input matInput autocomplete="off" [formField]="lectureForm.title" />
         <mat-error>{{ lectureForm.title().errors()[0]?.message }}</mat-error>
       </mat-form-field>
 
       @if (isNew()) {
-        <mat-form-field subscriptSizing="dynamic">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Type</mat-label>
           <mat-select [formField]="lectureForm.type">
             <mat-option value="Video">Video</mat-option>
@@ -46,7 +46,7 @@ const titleMaxLength = 128;
         <p class="type">Type: {{ model().type }}</p>
       }
 
-      <mat-form-field subscriptSizing="dynamic">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Description</mat-label>
         <textarea matInput rows="5" [formField]="lectureForm.description"></textarea>
         <mat-hint>

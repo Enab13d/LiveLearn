@@ -3,6 +3,7 @@
 @use '@angular/material' as mat;
 @use 'tokens';
 @use './theme-colors';
+@use './fluent-colors';
 
 html {
   color-scheme: light;
@@ -25,8 +26,9 @@ html {
   );
 
   // Primary stays the palette's tone 40 (#0060ab, generated from the Fluent accent #0078d4):
-  // #0078d4 as text fails WCAG AA on M3's neutral surfaces (decided with the author).
+  // #0078d4 as text fails WCAG AA on the grey surface containers, 4.05:1 (decided with the author).
   // Fluent radii (2–4px) instead of M3's rounded shapes; corner-full stays round for toggles.
+  @include mat.theme-overrides(fluent-colors.$overrides);
   @include mat.theme-overrides(
     (
       corner-extra-small: var(--app-radius-sm),
@@ -45,6 +47,24 @@ html {
       protected-container-shape: var(--app-radius-md),
       text-container-shape: var(--app-radius-md),
       tonal-container-shape: var(--app-radius-md),
+    )
+  );
+
+  // Fluent text fields: 1px neutral border, 2px accent on focus (Material's outline defaults with
+  // the Fluent palette), 14px text instead of M3's 16px, and one 44px touch target tall.
+  @include mat.form-field-overrides(
+    (
+      container-height: var(--app-touch-target),
+      container-vertical-padding: var(--app-space-3),
+      container-text-size: var(--mat-sys-body-medium-size),
+      container-text-line-height: var(--mat-sys-body-medium-line-height),
+      outlined-label-text-size: var(--mat-sys-body-medium-size),
+    )
+  );
+  @include mat.select-overrides(
+    (
+      trigger-text-size: var(--mat-sys-body-medium-size),
+      trigger-text-line-height: var(--mat-sys-body-medium-line-height),
     )
   );
 

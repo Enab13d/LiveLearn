@@ -15,7 +15,7 @@
     </ng-template>
     <mat-step label="Details" [completed]="detailsValid()">
       <div class="step">
-        <mat-form-field>
+        <mat-form-field appearance="outline">
           <mat-label>Title</mat-label>
           <input matInput [formField]="courseForm.title" autocomplete="off" />
           <mat-hint align="end"
@@ -24,7 +24,7 @@
           <mat-error>{{ courseForm.title().errors()[0]?.message }}</mat-error>
         </mat-form-field>
 
-        <mat-form-field>
+        <mat-form-field appearance="outline">
           <mat-label>Description</mat-label>
           <textarea matInput rows="6" [formField]="courseForm.description"></textarea>
           <mat-hint align="end">
@@ -43,7 +43,7 @@
             </div>
           }
           @case ('loaded') {
-            <mat-form-field>
+            <mat-form-field appearance="outline">
               <mat-label>Category</mat-label>
               <mat-select [formField]="courseForm.categoryId">
                 @for (category of courseStore.categories(); track category.id) {
@@ -76,7 +76,7 @@
 
     <mat-step label="Pricing" [completed]="pricingValid()">
       <div class="step">
-        <mat-form-field class="price">
+        <mat-form-field appearance="outline" class="price">
           <mat-label>Price</mat-label>
           <span matTextPrefix>$&nbsp;</span>
           <input

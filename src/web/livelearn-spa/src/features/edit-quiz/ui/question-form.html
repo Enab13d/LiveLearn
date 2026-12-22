@@ -1,5 +1,5 @@
 <form class="form" novalidate (submit)="onSubmit($event)">
-  <mat-form-field>
+  <mat-form-field appearance="outline">
     <mat-label>Question</mat-label>
     <textarea matInput rows="2" [formField]="questionForm.text"></textarea>
     <mat-error>{{ questionForm.text().errors()[0]?.message }}</mat-error>
@@ -20,7 +20,7 @@
             [aria-label]="'Answer ' + (i + 1) + ' is correct'"
             (change)="pickCorrect(i)"
           />
-          <mat-form-field class="answer-text" subscriptSizing="dynamic">
+          <mat-form-field appearance="outline" class="answer-text" subscriptSizing="dynamic">
             <mat-label>Answer {{ i + 1 }}</mat-label>
             <input matInput autocomplete="off" [formField]="answer.text" />
             <mat-error>{{ answer.text().errors()[0]?.message }}</mat-error>

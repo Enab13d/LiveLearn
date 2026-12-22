@@ -95,7 +95,7 @@ import { ReviewHomeworkStore } from '../model/review-homework.store';
         </p>
       } @else {
         <form class="form" novalidate (submit)="$event.preventDefault()">
-          <mat-form-field>
+          <mat-form-field appearance="outline">
             <mat-label>Feedback</mat-label>
             <textarea matInput rows="8" [formField]="feedbackForm.feedback"></textarea>
             <mat-hint>The student sees it with your decision.</mat-hint>

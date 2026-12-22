@@ -70,7 +70,7 @@ interface QualityLevel {
       }
     </div>
     @if (levels().length > 1) {
-      <mat-form-field class="quality" subscriptSizing="dynamic">
+      <mat-form-field appearance="outline" class="quality" subscriptSizing="dynamic">
         <mat-label>Quality</mat-label>
         <mat-select [value]="selectedLevel()" (valueChange)="selectLevel($event)">
           <mat-option [value]="autoLevel">Auto</mat-option>

@@ -14,7 +14,7 @@ const titleMaxLength = 128;
   imports: [FormField, MatButton, MatError, MatFormField, MatInput, MatLabel],
   template: `
     <form class="form" novalidate (submit)="onSubmit($event)">
-      <mat-form-field subscriptSizing="dynamic">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Section title</mat-label>
         <input matInput autocomplete="off" [formField]="sectionForm.title" />
         <mat-error>{{ sectionForm.title().errors()[0]?.message }}</mat-error>

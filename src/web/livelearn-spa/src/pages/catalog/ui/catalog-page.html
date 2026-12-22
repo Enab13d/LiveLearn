@@ -1,13 +1,13 @@
 <h1 #heading class="title" tabindex="-1">Course catalog</h1>
 
 <div class="filters" role="search">
-  <mat-form-field class="query" subscriptSizing="dynamic">
+  <mat-form-field appearance="outline" class="query" subscriptSizing="dynamic">
     <mat-label>Search courses</mat-label>
     <ng-icon matPrefix name="fluentSearch" aria-hidden="true" />
     <input matInput type="search" [formField]="searchForm.query" />
   </mat-form-field>
 
-  <mat-form-field class="max-price" subscriptSizing="dynamic">
+  <mat-form-field appearance="outline" class="max-price" subscriptSizing="dynamic">
     <mat-label>Max price (USD)</mat-label>
     <input matInput type="number" inputmode="decimal" [formField]="searchForm.maxPrice" />
     <mat-error>Enter 0 or more</mat-error>

@@ -38,7 +38,7 @@
       }
 
       <form class="form" novalidate (submit)="save($event)">
-        <mat-form-field>
+        <mat-form-field appearance="outline">
           <mat-label>Title</mat-label>
           <input matInput autocomplete="off" [formField]="titleForm.title" />
           <mat-hint align="end">
@@ -53,7 +53,7 @@
             <p class="description-text">{{ homework.description }}</p>
           </section>
         } @else {
-          <mat-form-field>
+          <mat-form-field appearance="outline">
             <mat-label>Description</mat-label>
             <textarea matInput rows="10" [formField]="descriptionForm.description"></textarea>
             <mat-hint>What to build and where to share it. Students submit a link.</mat-hint>

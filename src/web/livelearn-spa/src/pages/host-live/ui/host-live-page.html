@@ -2,7 +2,7 @@
 <p class="cdk-visually-hidden" role="status">{{ announcement() }}</p>
 
 <a matButton class="back touch-target" routerLink="/author/courses/{{ store.courseId() }}">
-  <ng-icon name="fluentArrowLeft" aria-hidden="true" />
+  <ng-icon matButtonIcon class="button-icon" name="fluentArrowLeft" aria-hidden="true" />
   Back to the course
 </a>
 
@@ -31,7 +31,7 @@
             In OBS, open Settings › Stream, choose Custom as the service and paste these. The stream
             key is shown only now: keep this page open until you're streaming.
           </p>
-          <mat-form-field subscriptSizing="dynamic">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>Server</mat-label>
             <input matInput readonly [value]="settings.serverUrl" />
             <button
@@ -45,7 +45,7 @@
               <ng-icon name="fluentCopy" aria-hidden="true" />
             </button>
           </mat-form-field>
-          <mat-form-field subscriptSizing="dynamic">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>Stream key</mat-label>
             <input matInput readonly type="password" [value]="settings.streamKey" />
             <button
@@ -105,7 +105,7 @@
       </p>
 
       <form class="form" novalidate (submit)="$event.preventDefault(); start()">
-        <mat-form-field>
+        <mat-form-field appearance="outline">
           <mat-label>Session title</mat-label>
           <input matInput [formField]="startForm.title" autocomplete="off" />
           <mat-hint align="end">

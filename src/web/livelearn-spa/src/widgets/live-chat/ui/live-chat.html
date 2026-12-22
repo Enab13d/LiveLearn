@@ -53,7 +53,7 @@
         <p class="muted">The session has ended, so the chat is closed.</p>
       } @else {
         <form class="send" novalidate (submit)="$event.preventDefault(); send()">
-          <mat-form-field class="input" subscriptSizing="dynamic">
+          <mat-form-field appearance="outline" class="input" subscriptSizing="dynamic">
             <mat-label>Message</mat-label>
             <input matInput autocomplete="off" [formField]="messageForm.content" />
           </mat-form-field>

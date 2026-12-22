@@ -9,6 +9,15 @@
   justify-self: start;
 }
 
+// Material spaces only mat-icon in its icon slots; ng-icon gets the same tokens. flex: ng-icon is
+// inline-block with its svg on the text baseline, which would leave a gap and sink it.
+.button-icon {
+  display: flex;
+  flex-shrink: 0;
+  margin-inline: var(--mat-button-text-icon-offset, calc(-1 * var(--app-space-1)))
+    var(--mat-button-text-icon-spacing, var(--app-space-2));
+}
+
 .header {
   display: grid;
   gap: var(--app-space-1);

@@ -1,0 +1,38 @@
+// Fluent (Azure portal) light colors over the generated M3 scheme: M3 derives warm-tinted surfaces
+// and a purple tertiary from the seeds, Fluent uses flat neutral greys and semantic status colors.
+// Every text pair below meets WCAG AA (4.5:1); outline meets 3:1 for control borders.
+$overrides: (
+  // Neutral surfaces: white page, grey ladder for panels, hover and fills.
+  background: #ffffff,
+  surface: #ffffff,
+  surface-bright: #ffffff,
+  surface-dim: #edebe9,
+  surface-variant: #f3f2f1,
+  surface-container-lowest: #ffffff,
+  surface-container-low: #faf9f8,
+  surface-container: #f3f2f1,
+  surface-container-high: #edebe9,
+  surface-container-highest: #e1dfdd,
+  // Text: neutralPrimary for body, neutralSecondary for secondary text.
+  on-background: #323130,
+  on-surface: #323130,
+  on-surface-variant: #605e5c,
+  // Control borders (inputs, outlined buttons) and dividers.
+  outline: #8a8886,
+  outline-variant: #e1dfdd,
+  inverse-surface: #323130,
+  inverse-on-surface: #ffffff,
+  // Accent tints: selection (secondary) and emphasis (primary) on the #0078d4 theme ramp.
+  primary-container: #c7e0f4,
+  on-primary-container: #004578,
+  secondary-container: #deecf9,
+  on-secondary-container: #004578,
+  // Tertiary marks pending states: Fluent's warning colors.
+  tertiary-container: #fff4ce,
+  on-tertiary-container: #323130,
+  // Fluent error.
+  error: #a4262c,
+  on-error: #ffffff,
+  error-container: #fde7e9,
+  on-error-container: #a4262c,
+);

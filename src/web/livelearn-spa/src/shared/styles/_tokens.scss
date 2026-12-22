@@ -3,12 +3,15 @@
 
 // Compile-time value: mat.theme takes it as a Sass value. The accent #0078d4 is the seed of the
 // generated palette in app/styles/_theme-colors.scss.
+// Azure's stack; Open Sans (loaded from Google Fonts in index.html) gives non-Windows users a
+// Segoe-like humanist face before the Helvetica/Arial fallbacks.
 $font-family:
   'Segoe UI',
-  -apple-system,
-  BlinkMacSystemFont,
-  Roboto,
+  SegoeUI,
+  'Open Sans',
   'Helvetica Neue',
+  Helvetica,
+  Arial,
   sans-serif;
 
 @mixin root {
