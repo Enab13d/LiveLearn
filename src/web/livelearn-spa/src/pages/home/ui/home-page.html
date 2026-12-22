@@ -1,0 +1,76 @@
+<section class="hero" aria-labelledby="hero-title">
+  <div class="copy">
+    <p class="eyebrow">Live and on-demand learning</p>
+    <h1 id="hero-title" class="display">Learn from experts, live or at your own pace</h1>
+    <p class="lead">
+      LiveLearn brings video courses, live classes, quizzes and homework together in one place, so
+      you can learn the way that fits your day.
+    </p>
+    <div class="actions">
+      <a matButton="filled" class="touch-target" routerLink="/courses">Browse courses</a>
+      <a matButton="outlined" class="touch-target" routerLink="/author/dashboard">
+        Teach on LiveLearn
+      </a>
+    </div>
+  </div>
+  <!-- abstract artwork: decorative, so empty alt -->
+  <img class="art" ngSrc="images/landing/hero.jpg" width="1200" height="900" alt="" priority />
+</section>
+
+<section class="features" aria-labelledby="features-title">
+  <h2 id="features-title" class="heading">Everything you need in one place</h2>
+  <ul class="feature-list">
+    @for (feature of features; track feature.title) {
+      <li class="feature">
+        <ng-icon
+          class="feature-icon"
+          [name]="feature.icon"
+          size="var(--app-icon-size-lg)"
+          aria-hidden="true"
+        />
+        <h3 class="feature-title">{{ feature.title }}</h3>
+        <p class="text">{{ feature.text }}</p>
+      </li>
+    }
+  </ul>
+</section>
+
+<section class="split" aria-labelledby="learners-title">
+  <img class="art" ngSrc="images/landing/learners.jpg" width="960" height="540" alt="" />
+  <div class="copy">
+    <p class="eyebrow">For learners</p>
+    <h2 id="learners-title" class="heading">Learn at your own pace</h2>
+    <ul class="points">
+      <li>Follow a course section by section and see your progress as you go.</li>
+      <li>Join the live sessions of the courses you are enrolled in.</li>
+      <li>Start with free courses, or buy paid ones with a secure checkout.</li>
+    </ul>
+    <a class="more" routerLink="/courses">
+      Explore the catalog
+      <ng-icon name="fluentArrowRight" aria-hidden="true" />
+    </a>
+  </div>
+</section>
+
+<section class="split reverse" aria-labelledby="authors-title">
+  <img class="art" ngSrc="images/landing/authors.jpg" width="960" height="720" alt="" />
+  <div class="copy">
+    <p class="eyebrow">For authors</p>
+    <h2 id="authors-title" class="heading">Share what you know</h2>
+    <ul class="points">
+      <li>Build courses from sections, video lectures, quizzes and homework.</li>
+      <li>Stream live sessions to your students and answer them in the chat.</li>
+      <li>Review homework submissions and get paid out through Stripe.</li>
+    </ul>
+    <a class="more" routerLink="/author/dashboard">
+      Open the author dashboard
+      <ng-icon name="fluentArrowRight" aria-hidden="true" />
+    </a>
+  </div>
+</section>
+
+<section class="closing" aria-labelledby="closing-title">
+  <h2 id="closing-title" class="heading">Ready to start learning?</h2>
+  <p class="text">Find a course that fits your goals and start today.</p>
+  <a matButton="outlined" class="touch-target" routerLink="/courses">Browse courses</a>
+</section>

@@ -1,0 +1,162 @@
+@use 'mixins';
+
+// Azure-style marketing layout: a hero, a feature grid, alternating image/text sections and a
+// closing call to action, spaced far apart.
+:host {
+  display: grid;
+  gap: var(--app-space-12);
+
+  @include mixins.media-up(laptop) {
+    gap: var(--app-space-16);
+  }
+}
+
+// Text column next to an image: hero and split sections stack on mobile, sit side by side from
+// laptop up.
+.hero,
+.split {
+  display: grid;
+  gap: var(--app-space-6);
+  align-items: center;
+
+  @include mixins.media-up(laptop) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--app-space-12);
+  }
+}
+
+// The image goes first on mobile; on laptop and up, a reversed split puts it on the right.
+.reverse .art {
+  @include mixins.media-up(laptop) {
+    order: 1;
+  }
+}
+
+.copy {
+  display: grid;
+  gap: var(--app-space-4);
+  justify-items: start;
+}
+
+// The grey box shows until the artwork is added, and while it loads.
+.art {
+  width: 100%;
+  height: auto;
+  border-radius: var(--app-radius-md);
+  background: var(--mat-sys-surface-container);
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-title-small);
+}
+
+.display {
+  margin: 0;
+  font: var(--mat-sys-display-small);
+}
+
+.heading {
+  margin: 0;
+  font: var(--mat-sys-headline-medium);
+}
+
+.lead {
+  max-width: var(--app-prose-max-width);
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-large);
+}
+
+.text {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-3);
+}
+
+.touch-target {
+  min-height: var(--app-touch-target);
+}
+
+.features {
+  display: grid;
+  gap: var(--app-space-6);
+}
+
+.feature-list {
+  display: grid;
+  gap: var(--app-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include mixins.media-up(tablet) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include mixins.media-up(laptop) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.feature {
+  display: grid;
+  align-content: start;
+  gap: var(--app-space-2);
+  padding: var(--app-space-6);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--app-radius-md);
+  background: var(--mat-sys-surface);
+  box-shadow: var(--app-shadow-sm);
+}
+
+.feature-icon {
+  color: var(--mat-sys-primary);
+}
+
+.feature-title {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+}
+
+.points {
+  display: grid;
+  gap: var(--app-space-2);
+  margin: 0;
+  padding-inline-start: var(--app-space-6);
+  font: var(--mat-sys-body-large);
+}
+
+// Text link with a trailing arrow, Azure's "Learn more" style.
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-1);
+  min-height: var(--app-touch-target);
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-title-small);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  @include mixins.focus-ring;
+}
+
+.closing {
+  display: grid;
+  gap: var(--app-space-4);
+  justify-items: center;
+  padding: var(--app-space-12) var(--app-space-6);
+  border-radius: var(--app-radius-md);
+  background: var(--mat-sys-surface-container);
+  text-align: center;
+}

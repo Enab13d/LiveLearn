@@ -5,14 +5,7 @@
 // generated palette in app/styles/_theme-colors.scss.
 // Azure's stack; Open Sans (loaded from Google Fonts in index.html) gives non-Windows users a
 // Segoe-like humanist face before the Helvetica/Arial fallbacks.
-$font-family:
-  'Segoe UI',
-  SegoeUI,
-  'Open Sans',
-  'Helvetica Neue',
-  Helvetica,
-  Arial,
-  sans-serif;
+$font-family: 'Segoe UI', SegoeUI, 'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
 
 @mixin root {
   // Spacing: 4px grid.
@@ -22,6 +15,8 @@ $font-family:
   --app-space-4: 16px;
   --app-space-6: 24px;
   --app-space-8: 32px;
+  --app-space-12: 48px;
+  --app-space-16: 64px;
 
   --app-radius-sm: 2px;
   --app-radius-md: 4px;
@@ -41,6 +36,8 @@ $font-family:
   --app-icon-size: 20px;
   // Inside Material's 24px stepper circle, matching its own 16px icons.
   --app-icon-size-sm: 16px;
+  // Feature icons on the landing page.
+  --app-icon-size-lg: 32px;
   --app-nav-width: 240px;
   // Icon-only nav: one 44px touch target plus padding.
   --app-nav-rail-width: 64px;
@@ -48,6 +45,8 @@ $font-family:
   --app-user-name-max-width: 160px;
   --app-quality-select-width: 128px;
   --app-form-max-width: 640px;
+  // Readable line length for running text.
+  --app-prose-max-width: 640px;
   --app-side-panel-width: 400px;
   --app-live-chat-height: 480px;
   --app-price-field-width: 160px;

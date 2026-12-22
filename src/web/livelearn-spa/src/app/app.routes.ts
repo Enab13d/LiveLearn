@@ -1,9 +1,14 @@
 import { Routes } from '@angular/router';
 import { authGuard } from '@features/auth';
 
-// Every page is lazy-loaded. The catalog and course detail are public; every other page needs sign-in.
+// Every page is lazy-loaded. The landing page, catalog and course detail are public; every other page needs sign-in.
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'courses' },
+  {
+    path: '',
+    pathMatch: 'full',
+    title: 'LiveLearn',
+    loadComponent: () => import('@pages/home').then((m) => m.HomePage),
+  },
   {
     path: 'courses',
     title: 'Course catalog',
