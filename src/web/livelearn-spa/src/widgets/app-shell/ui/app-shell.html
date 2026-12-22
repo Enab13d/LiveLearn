@@ -1,15 +1,17 @@
 <header>
   <mat-toolbar class="header">
-    <button
-      matIconButton
-      type="button"
-      aria-label="Navigation"
-      aria-controls="app-nav"
-      [attr.aria-expanded]="navExpanded()"
-      (click)="toggleNav()"
-    >
-      <ng-icon name="fluentNavigation" aria-hidden="true" />
-    </button>
+    @if (showNav()) {
+      <button
+        matIconButton
+        type="button"
+        aria-label="Navigation"
+        aria-controls="app-nav"
+        [attr.aria-expanded]="navExpanded()"
+        (click)="toggleNav()"
+      >
+        <ng-icon name="fluentNavigation" aria-hidden="true" />
+      </button>
+    }
     <span class="brand">LiveLearn</span>
     <span class="spacer"></span>
     <ng-content select="[appHeaderEnd]" />
@@ -17,47 +19,49 @@
 </header>
 
 <mat-sidenav-container class="body" autosize>
-  <mat-sidenav
-    id="app-nav"
-    class="nav"
-    [class.rail]="railLabels()"
-    [mode]="mode()"
-    [opened]="opened()"
-    [disableClose]="!isMobile()"
-    (openedChange)="onOpenedChange($event)"
-  >
-    <nav aria-label="Main">
-      <mat-nav-list>
-        @for (item of navItems(); track item.route) {
-          <a
-            mat-list-item
-            [routerLink]="item.route"
-            [attr.aria-label]="accessibleLabel(item)"
-            routerLinkActive
-            #link="routerLinkActive"
-            ariaCurrentWhenActive="page"
-            [activated]="link.isActive"
-            [matTooltip]="item.label"
-            [matTooltipDisabled]="!railLabels()"
-            matTooltipPosition="right"
-            (click)="onNavigate()"
-          >
-            <ng-icon
-              matListItemIcon
-              [name]="link.isActive ? item.activeIcon : item.icon"
-              [matBadge]="item.badge"
-              [matBadgeHidden]="!item.badge"
-              matBadgeSize="small"
-              aria-hidden="true"
-            />
-            <span matListItemTitle [class.cdk-visually-hidden]="railLabels()">{{
-              item.label
-            }}</span>
-          </a>
-        }
-      </mat-nav-list>
-    </nav>
-  </mat-sidenav>
+  @if (showNav()) {
+    <mat-sidenav
+      id="app-nav"
+      class="nav"
+      [class.rail]="railLabels()"
+      [mode]="mode()"
+      [opened]="opened()"
+      [disableClose]="!isMobile()"
+      (openedChange)="onOpenedChange($event)"
+    >
+      <nav aria-label="Main">
+        <mat-nav-list>
+          @for (item of navItems(); track item.route) {
+            <a
+              mat-list-item
+              [routerLink]="item.route"
+              [attr.aria-label]="accessibleLabel(item)"
+              routerLinkActive
+              #link="routerLinkActive"
+              ariaCurrentWhenActive="page"
+              [activated]="link.isActive"
+              [matTooltip]="item.label"
+              [matTooltipDisabled]="!railLabels()"
+              matTooltipPosition="right"
+              (click)="onNavigate()"
+            >
+              <ng-icon
+                matListItemIcon
+                [name]="link.isActive ? item.activeIcon : item.icon"
+                [matBadge]="item.badge"
+                [matBadgeHidden]="!item.badge"
+                matBadgeSize="small"
+                aria-hidden="true"
+              />
+              <span matListItemTitle [class.cdk-visually-hidden]="railLabels()">{{
+                item.label
+              }}</span>
+            </a>
+          }
+        </mat-nav-list>
+      </nav>
+    </mat-sidenav>
+  }
 
   <mat-sidenav-content>
     <main class="content">

@@ -1,11 +1,12 @@
 import { Routes } from '@angular/router';
-import { authGuard } from '@features/auth';
+import { authGuard, onlyAnonymousGuard } from '@features/auth';
 
 // Every page is lazy-loaded. The landing page, catalog and course detail are public; every other page needs sign-in.
 export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
+    canMatch: [onlyAnonymousGuard],
     title: 'LiveLearn',
     loadComponent: () => import('@pages/home').then((m) => m.HomePage),
   },

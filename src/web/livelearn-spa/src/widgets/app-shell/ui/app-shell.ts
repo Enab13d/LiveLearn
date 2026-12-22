@@ -13,6 +13,7 @@ import { NavItem } from '../model/nav-item';
 
 // Header + collapsible left nav + content. Mobile: overlay nav, closed by default. Tablet: icon
 // rail. Laptop and wider: full nav. The header button opens the overlay or toggles rail / full.
+// Without `showNav` there is no nav and no nav button.
 // Content marked `appHeaderEnd` goes to the header's right end; everything else to the content area.
 @Component({
   selector: 'app-shell',
@@ -38,6 +39,8 @@ import { NavItem } from '../model/nav-item';
 })
 export class AppShell {
   readonly navItems = input.required<readonly NavItem[]>();
+  /** Off for signed-out visitors: header and content only. */
+  readonly showNav = input(true);
 
   private readonly breakpoint = inject(BreakpointService).current;
 

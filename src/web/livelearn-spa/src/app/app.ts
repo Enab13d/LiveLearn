@@ -49,7 +49,7 @@ import { NotificationBell } from '@widgets/notification-bell';
     }),
   ],
   template: `
-    <app-shell [navItems]="navItems()">
+    <app-shell [navItems]="navItems()" [showNav]="isAuthenticated()">
       <app-mode-switch appHeaderEnd />
       <app-notification-bell appHeaderEnd />
       <app-user-menu appHeaderEnd />
@@ -61,6 +61,7 @@ export class App {
   private readonly mode = inject(AppModeService).mode;
   private readonly cart = inject(CartStore);
   private readonly notifications = inject(NotificationStore);
+  protected readonly isAuthenticated = inject(SessionService).isAuthenticated;
 
   protected readonly navItems = computed(() =>
     this.mode() === 'author'
@@ -73,9 +74,8 @@ export class App {
   constructor() {
     // the cart and notifications belong to the signed-in user: load them on sign-in, drop them on
     // sign-out (the notification hub stops by itself)
-    const isAuthenticated = inject(SessionService).isAuthenticated;
     effect(() => {
-      if (isAuthenticated()) {
+      if (this.isAuthenticated()) {
         this.cart.load();
         this.notifications.connect();
       } else {

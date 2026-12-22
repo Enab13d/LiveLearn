@@ -31,11 +31,18 @@
   width: var(--app-nav-rail-width);
 }
 
+// A size container, so a page can span the whole content area with cqi units (the landing banners).
+mat-sidenav-content {
+  container-type: inline-size;
+}
+
+// --app-content-padding is inherited, so a page can pull a full-width banner up to the header.
 .content {
-  padding: var(--app-space-4);
+  --app-content-padding: var(--app-space-4);
+  padding: var(--app-content-padding);
 
   @include mixins.media-up(laptop) {
-    padding: var(--app-space-6);
+    --app-content-padding: var(--app-space-6);
   }
 
   @include mixins.media-up(widescreen) {

@@ -51,7 +51,10 @@ export class AuthService {
 
   /** On startup, restores the session of a user who was signed in before the reload, without a login form. */
   async restore(): Promise<void> {
-    if (!sessionStorage.getItem(signedInKey) || this.location.pathname === authConfig.callbackPath) {
+    if (
+      !sessionStorage.getItem(signedInKey) ||
+      this.location.pathname === authConfig.callbackPath
+    ) {
       return;
     }
     try {
@@ -145,12 +148,21 @@ export class AuthService {
     refreshToken: string | undefined,
   ): void {
     const expiresAt = Date.now() + (tokens.expiresIn() ?? 0) * 1000;
-    this.session.start({ userId, accessToken: tokens.access_token, idToken, refreshToken, expiresAt });
+    this.session.start({
+      userId,
+      accessToken: tokens.access_token,
+      idToken,
+      refreshToken,
+      expiresAt,
+    });
 
     clearTimeout(this.refreshTimer);
     // halfway through at the latest, so a short-lived token can't make refreshes run back to back
     const lifetimeMs = expiresAt - Date.now();
-    this.refreshTimer = setTimeout(() => this.refresh(), Math.max(lifetimeMs - refreshLeadMs, lifetimeMs / 2));
+    this.refreshTimer = setTimeout(
+      () => this.refresh(),
+      Math.max(lifetimeMs - refreshLeadMs, lifetimeMs / 2),
+    );
   }
 
   private clearSession(): void {

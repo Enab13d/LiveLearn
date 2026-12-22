@@ -1,54 +1,98 @@
+@use '@angular/material' as mat;
 @use 'mixins';
 
-// Azure-style marketing layout: a hero, a feature grid, alternating image/text sections and a
-// closing call to action, spaced far apart.
+// Azure-style marketing layout: a hero, a feature grid, step cards, alternating image/text sections
+// and a closing call to action. Sections sit back to back: banners and bands bring their own
+// background, sections without one get the vertical padding instead.
+// The gradient covers the whole content area: like the banners, the page reaches past the shell's
+// side and bottom padding (50cqi, --app-content-padding) and puts that space back as padding.
 :host {
-  display: grid;
-  gap: var(--app-space-12);
-
-  @include mixins.media-up(laptop) {
-    gap: var(--app-space-16);
-  }
-}
-
-// Text column next to an image: hero and split sections stack on mobile, sit side by side from
-// laptop up.
-.hero,
-.split {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--app-space-6);
-  align-items: center;
+  margin-inline: calc(50% - 50cqi);
+  margin-block-end: calc(-1 * var(--app-content-padding));
+  padding-inline: calc(50cqi - 50%);
+  padding-block-end: var(--app-content-padding);
+  background: var(--app-page-gradient);
+}
+
+// Banner sections: the artwork is the section's background and spans the whole window, past the
+// shell's content padding and max width. 50cqi is half the shell's content area (its scroll
+// container, see app-shell), 50% half this page's column: the negative margin pulls the banner out
+// to the edges, the padding puts the text back in the column.
+.banner {
+  position: relative;
+  display: grid;
+  align-content: center;
+  min-height: var(--app-banner-min-height);
+  margin-inline: calc(50% - 50cqi);
+  padding: var(--app-space-12) calc(50cqi - 50%);
+  background: var(--mat-sys-surface-container) center / cover no-repeat;
 
   @include mixins.media-up(laptop) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--app-space-12);
+    padding-block: var(--app-space-16);
+  }
+
+  // Solid tint over the image, so white text keeps WCAG AA on any artwork, even a white one.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--app-banner-scrim);
   }
 }
 
-// The image goes first on mobile; on laptop and up, a reversed split puts it on the right.
-.reverse .art {
-  @include mixins.media-up(laptop) {
-    order: 1;
-  }
+// The first banner starts right under the header: cancel the shell's top padding.
+.hero {
+  margin-block-start: calc(-1 * var(--app-content-padding));
+  background-image: url('/images/landing/hero.jpg');
 }
 
+.learners {
+  background-image: url('/images/landing/learners.jpg');
+}
+
+.authors {
+  background-image: url('/images/landing/authors.jpg');
+}
+
+// White text on the tinted artwork. Positioned, so it paints over the tint.
 .copy {
+  position: relative;
   display: grid;
   gap: var(--app-space-4);
   justify-items: start;
+  max-width: var(--app-prose-max-width);
+  padding-inline: var(--app-space-4);
+  color: var(--mat-sys-inverse-on-surface);
+  // Material's focus ring and outlined button are drawn for light surfaces; recolor them white.
+  --mat-focus-indicator-border-color: var(--mat-sys-inverse-on-surface);
+  @include mat.button-overrides(
+    (
+      outlined-label-text-color: var(--mat-sys-inverse-on-surface),
+      outlined-outline-color: var(--mat-sys-inverse-on-surface),
+    )
+  );
+
+  @include mixins.media-up(laptop) {
+    padding-inline: var(--app-space-6);
+  }
 }
 
-// The grey box shows until the artwork is added, and while it loads.
-.art {
-  width: 100%;
-  height: auto;
-  border-radius: var(--app-radius-md);
-  background: var(--mat-sys-surface-container);
+// Alternate sides: the authors' text sits on the right from laptop up.
+.end .copy {
+  @include mixins.media-up(laptop) {
+    justify-self: end;
+  }
+}
+
+.accent {
+  color: var(--mat-sys-primary);
 }
 
 .eyebrow {
   margin: 0;
-  color: var(--mat-sys-primary);
   font: var(--mat-sys-title-small);
 }
 
@@ -63,9 +107,7 @@
 }
 
 .lead {
-  max-width: var(--app-prose-max-width);
   margin: 0;
-  color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-large);
 }
 
@@ -88,6 +130,11 @@
 .features {
   display: grid;
   gap: var(--app-space-6);
+  padding-block: var(--app-space-24);
+
+  @include mixins.media-up(laptop) {
+    padding-block: var(--app-space-32);
+  }
 }
 
 .feature-list {
@@ -134,21 +181,75 @@
   font: var(--mat-sys-body-large);
 }
 
-// Text link with a trailing arrow, Azure's "Learn more" style.
+// Text link with a trailing arrow, Azure's "Learn more" style, white on the banner.
 .more {
   display: inline-flex;
   align-items: center;
   gap: var(--app-space-1);
   min-height: var(--app-touch-target);
-  color: var(--mat-sys-primary);
+  color: inherit;
   font: var(--mat-sys-title-small);
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
+  text-decoration: underline;
 
   @include mixins.focus-ring;
+
+  &:focus-visible {
+    outline-color: currentcolor;
+  }
+}
+
+// "How it works": a full-width grey band with white step cards, Azure's card style. Spans the
+// window like the banners (see .banner).
+.steps {
+  margin-inline: calc(50% - 50cqi);
+  padding: var(--app-space-12) calc(50cqi - 50%);
+  background: var(--mat-sys-surface-container);
+}
+
+.steps-inner {
+  display: grid;
+  gap: var(--app-space-6);
+  padding-inline: var(--app-space-4);
+
+  @include mixins.media-up(laptop) {
+    padding-inline: var(--app-space-6);
+  }
+}
+
+.step-list {
+  display: grid;
+  gap: var(--app-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include mixins.media-up(laptop) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--app-space-6);
+  }
+}
+
+// White card with an accent bar on top.
+.step {
+  display: grid;
+  align-content: start;
+  gap: var(--app-space-2);
+  padding: var(--app-space-6);
+  border-top: var(--app-card-accent-width) solid var(--mat-sys-primary);
+  border-radius: var(--app-radius-sm);
+  background: var(--mat-sys-surface);
+  box-shadow: var(--app-shadow-sm);
+}
+
+.step-number {
+  margin: 0;
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-label-large);
+}
+
+.step-title {
+  margin: 0;
+  font: var(--mat-sys-title-large);
 }
 
 .closing {

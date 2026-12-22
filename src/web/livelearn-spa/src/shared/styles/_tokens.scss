@@ -17,13 +17,28 @@ $font-family: 'Segoe UI', SegoeUI, 'Open Sans', 'Helvetica Neue', Helvetica, Ari
   --app-space-8: 32px;
   --app-space-12: 48px;
   --app-space-16: 64px;
+  --app-space-24: 96px;
+  --app-space-32: 128px;
 
   --app-radius-sm: 2px;
   --app-radius-md: 4px;
   --app-radius-round: 50%;
+  // Accent bar on top of a card (landing page steps).
+  --app-card-accent-width: 4px;
 
   --app-shadow-sm: 0 0.3px 0.9px rgb(0 0 0 / 11%), 0 1.6px 3.6px rgb(0 0 0 / 13%);
   --app-shadow-md: 0 0.6px 1.8px rgb(0 0 0 / 11%), 0 3.2px 7.2px rgb(0 0 0 / 13%);
+  // Tint over banner images under white text: 55% black leaves even a white image at #737373,
+  // 4.7:1 against white text.
+  // Barely visible light-blue wash behind the landing page: 6% of the accent over the surface.
+  --app-page-tint: color-mix(in srgb, var(--mat-sys-primary) 6%, var(--mat-sys-surface));
+  --app-page-gradient: linear-gradient(
+    160deg,
+    var(--mat-sys-surface),
+    var(--app-page-tint) 50%,
+    var(--mat-sys-surface)
+  );
+  --app-banner-scrim: color-mix(in srgb, var(--mat-sys-scrim) 5%, transparent);
 
   --app-z-nav: 100;
   --app-z-header: 200;
@@ -45,6 +60,7 @@ $font-family: 'Segoe UI', SegoeUI, 'Open Sans', 'Helvetica Neue', Helvetica, Ari
   --app-user-name-max-width: 160px;
   --app-quality-select-width: 128px;
   --app-form-max-width: 640px;
+  --app-banner-min-height: 480px;
   // Readable line length for running text.
   --app-prose-max-width: 640px;
   --app-side-panel-width: 400px;

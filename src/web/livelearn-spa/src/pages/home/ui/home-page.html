@@ -1,6 +1,7 @@
-<section class="hero" aria-labelledby="hero-title">
+<!-- banners: abstract artwork as a CSS background, decorative, so nothing for screen readers -->
+<section class="banner hero" aria-labelledby="hero-title">
   <div class="copy">
-    <p class="eyebrow">Live and on-demand learning</p>
+    <p class="eyebrow accent">Live and on-demand learning</p>
     <h1 id="hero-title" class="display">Learn from experts, live or at your own pace</h1>
     <p class="lead">
       LiveLearn brings video courses, live classes, quizzes and homework together in one place, so
@@ -13,8 +14,6 @@
       </a>
     </div>
   </div>
-  <!-- abstract artwork: decorative, so empty alt -->
-  <img class="art" ngSrc="images/landing/hero.jpg" width="1200" height="900" alt="" priority />
 </section>
 
 <section class="features" aria-labelledby="features-title">
@@ -35,8 +34,7 @@
   </ul>
 </section>
 
-<section class="split" aria-labelledby="learners-title">
-  <img class="art" ngSrc="images/landing/learners.jpg" width="960" height="540" alt="" />
+<section class="banner learners" aria-labelledby="learners-title">
   <div class="copy">
     <p class="eyebrow">For learners</p>
     <h2 id="learners-title" class="heading">Learn at your own pace</h2>
@@ -51,9 +49,21 @@
     </a>
   </div>
 </section>
-
-<section class="split reverse" aria-labelledby="authors-title">
-  <img class="art" ngSrc="images/landing/authors.jpg" width="960" height="720" alt="" />
+<section class="steps" aria-labelledby="steps-title">
+  <div class="steps-inner">
+    <h2 id="steps-title" class="heading">How LiveLearn works</h2>
+    <ol class="step-list">
+      @for (step of steps; track step.title; let index = $index) {
+        <li class="step">
+          <p class="step-number">Step {{ index + 1 }}</p>
+          <h3 class="step-title">{{ step.title }}</h3>
+          <p class="text">{{ step.text }}</p>
+        </li>
+      }
+    </ol>
+  </div>
+</section>
+<section class="banner authors end" aria-labelledby="authors-title">
   <div class="copy">
     <p class="eyebrow">For authors</p>
     <h2 id="authors-title" class="heading">Share what you know</h2>

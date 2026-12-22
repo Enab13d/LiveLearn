@@ -1,4 +1,3 @@
-import { NgOptimizedImage } from '@angular/common';
 import { Component } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
@@ -14,7 +13,7 @@ import {
 // The public landing page: what LiveLearn offers learners and authors.
 @Component({
   selector: 'app-home-page',
-  imports: [MatButton, NgIcon, NgOptimizedImage, RouterLink],
+  imports: [MatButton, NgIcon, RouterLink],
   providers: [
     provideIcons({
       fluentArrowRight,
@@ -48,6 +47,21 @@ export class HomePage {
       icon: 'fluentCertificate',
       title: 'Certificates',
       text: 'Complete every lecture and task in a course to earn its certificate.',
+    },
+  ];
+
+  protected readonly steps = [
+    {
+      title: 'Find a course',
+      text: 'Search the catalog by topic, category or price, and read what each course covers.',
+    },
+    {
+      title: 'Learn your way',
+      text: 'Watch lectures whenever it suits you and join live sessions with the author.',
+    },
+    {
+      title: 'Practice and finish',
+      text: 'Take quizzes, hand in homework and earn a certificate when you complete the course.',
     },
   ];
 }
