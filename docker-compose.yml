@@ -128,6 +128,22 @@ services:
     networks:
       - livelearn-private-network
 
+  notification-service:
+    image: ${DOCKER_REGISTRY-}notification-service
+    build:
+      context: .
+      dockerfile: src/services/Notification/LiveLearn.Notification.API/Dockerfile
+    depends_on:
+      mongo:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_URLS=http://0.0.0.0:8080
+      - MongoDb__ConnectionString=mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@mongo:27017/?replicaSet=rs0&authSource=admin
+    networks:
+      - livelearn-private-network
+
   # Live sessions (US-ST02): OBS on the host publishes RTMP to :1935; browsers read HLS (:8888) only through the
   # gateway. Every publish and read is authorized by streaming-service.
   mediamtx:
