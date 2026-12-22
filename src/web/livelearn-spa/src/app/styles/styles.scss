@@ -74,3 +74,12 @@ body {
 mat-dialog-actions {
   gap: var(--app-space-2);
 }
+
+// Material centres only mat-icon in an icon button. ng-icon is inline-block with overflow hidden and
+// its svg on the text baseline, which lifts the svg so its top is cut off; flex lays the svg out as
+// a box that fills the icon's square. Attribute selectors, as no Material token covers it.
+[matIconButton] > ng-icon,
+[mat-icon-button] > ng-icon {
+  overflow: visible;
+
+}

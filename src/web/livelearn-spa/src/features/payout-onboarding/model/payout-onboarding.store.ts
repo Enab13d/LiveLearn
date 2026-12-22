@@ -1,5 +1,5 @@
 import { DOCUMENT, inject } from '@angular/core';
-import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
+import { patchState, signalStore, withHooks, withMethods, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { catchError, EMPTY, exhaustMap, pipe, switchMap, tap } from 'rxjs';
 import { PayoutOnboardingApi } from '../api/payout-onboarding.api';
@@ -51,4 +51,16 @@ export const PayoutOnboardingStore = signalStore(
       ),
     ),
   })),
+  withHooks((store, document = inject(DOCUMENT)) => {
+    // Back from Stripe may restore the page from the back-forward cache, still 'starting'
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted && store.startStatus() === 'starting') {
+        patchState(store, { startStatus: 'idle' });
+      }
+    };
+    return {
+      onInit: () => document.defaultView?.addEventListener('pageshow', onPageShow),
+      onDestroy: () => document.defaultView?.removeEventListener('pageshow', onPageShow),
+    };
+  }),
 );
