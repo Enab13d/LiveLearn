@@ -65,6 +65,12 @@ export const routes: Routes = [
     loadComponent: () => import('@pages/certificates').then((m) => m.CertificatesPage),
   },
   {
+    path: 'profile',
+    canMatch: [authGuard],
+    title: 'Profile',
+    loadComponent: () => import('@pages/profile').then((m) => m.ProfilePage),
+  },
+  {
     path: 'author/dashboard',
     canMatch: [authGuard],
     title: 'Dashboard',

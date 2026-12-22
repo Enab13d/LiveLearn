@@ -1,0 +1,74 @@
+@use 'mixins';
+
+:host {
+  display: grid;
+  align-content: start;
+  gap: var(--app-space-4);
+}
+
+.title {
+  margin: 0;
+  font: var(--mat-sys-headline-small);
+}
+
+.card {
+  display: grid;
+  justify-items: start;
+  gap: var(--app-space-4);
+  max-width: var(--app-form-max-width);
+  padding: var(--app-space-4);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--app-radius-md);
+
+  @include mixins.media-up(tablet) {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+  }
+}
+
+.avatar {
+  width: var(--app-avatar-size-lg);
+  height: var(--app-avatar-size-lg);
+  border-radius: var(--app-radius-round);
+  object-fit: cover;
+}
+
+.placeholder {
+  display: flex;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.details {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--app-space-2) var(--app-space-4);
+  margin: 0;
+  min-width: 0;
+  font: var(--mat-sys-body-medium);
+
+  dt {
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.message {
+  display: grid;
+  justify-items: start;
+  gap: var(--app-space-3);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+
+  p {
+    margin: 0;
+  }
+}
+
+// compact density shrinks buttons to 36px
+.touch-target {
+  min-height: var(--app-touch-target);
+}

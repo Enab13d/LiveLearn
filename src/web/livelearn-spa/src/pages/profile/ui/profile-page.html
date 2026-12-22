@@ -1,0 +1,42 @@
+<h1 class="title">Profile</h1>
+
+<!-- always rendered, so screen readers announce loading; errors use role="alert" -->
+<p class="cdk-visually-hidden" role="status">
+  {{ store.status() === 'loading' ? 'Loading your profile' : '' }}
+</p>
+
+@switch (store.status()) {
+  @case ('error') {
+    <div class="message" role="alert">
+      <p>We couldn't load your profile.</p>
+      <button matButton="outlined" class="touch-target" type="button" (click)="retry()">
+        Try again
+      </button>
+    </div>
+  }
+  @case ('loaded') {
+    @if (store.user(); as user) {
+      <section class="card" aria-label="General info">
+        @if (user.avatarUrl; as avatarUrl) {
+          <img class="avatar" [src]="avatarUrl" alt="Your profile picture" />
+        } @else {
+          <ng-icon
+            class="placeholder"
+            name="fluentPersonCircle"
+            size="var(--app-avatar-size-lg)"
+            aria-hidden="true"
+          />
+        }
+        <dl class="details">
+          <dt>Name</dt>
+          <dd>{{ user.displayName }}</dd>
+          <dt>Email</dt>
+          <dd>{{ user.email }}</dd>
+        </dl>
+      </section>
+    }
+  }
+  @default {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading your profile" />
+  }
+}

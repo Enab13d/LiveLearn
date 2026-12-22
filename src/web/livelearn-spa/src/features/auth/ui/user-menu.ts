@@ -1,9 +1,9 @@
 import { Component, computed, inject } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { fluentPersonCircle, fluentSignOut } from '@ng-icons/fluent-ui';
+import { fluentPerson, fluentPersonCircle, fluentSignOut } from '@ng-icons/fluent-ui';
 import { SessionService } from '@entities/session';
 import { UserStore } from '@entities/user';
 import { AuthService } from '../model/auth.service';
@@ -11,8 +11,8 @@ import { AuthService } from '../model/auth.service';
 // Header corner: "Sign in" for visitors, the account menu for signed-in users.
 @Component({
   selector: 'app-user-menu',
-  imports: [MatButton, MatMenu, MatMenuItem, MatMenuTrigger, NgIcon],
-  viewProviders: [provideIcons({ fluentPersonCircle, fluentSignOut })],
+  imports: [MatButton, MatMenu, MatMenuItem, MatMenuTrigger, NgIcon, RouterLink],
+  viewProviders: [provideIcons({ fluentPerson, fluentPersonCircle, fluentSignOut })],
   template: `
     @if (isAuthenticated()) {
       <button matButton class="touch-target" type="button" [matMenuTriggerFor]="menu">
@@ -25,6 +25,10 @@ import { AuthService } from '../model/auth.service';
         <span class="name">{{ displayName() }}</span>
       </button>
       <mat-menu #menu="matMenu" xPosition="before">
+        <a mat-menu-item routerLink="/profile">
+          <ng-icon matMenuItemIcon class="menu-icon" name="fluentPerson" aria-hidden="true" />
+          <span>Profile</span>
+        </a>
         <button mat-menu-item type="button" (click)="signOut()">
           <ng-icon matMenuItemIcon class="menu-icon" name="fluentSignOut" aria-hidden="true" />
           <span>Sign out</span>
