@@ -12,6 +12,8 @@ type Status = 'idle' | 'loading' | 'loaded' | 'error';
 interface LearningState {
   // null after loading means the course doesn't exist or the user may not learn it (404 / 403)
   outline: LearningOutline | null;
+  // why the outline is null after loading: 404 no such course, 403 not enrolled (or access revoked)
+  unavailable: 'not-found' | 'not-enrolled' | null;
   status: Status;
   // the selected lecture; null after loading means it's not part of what the user may see
   content: LectureContent | null;
@@ -21,11 +23,17 @@ interface LearningState {
 // One course on the learn page: its outline and the selected lecture's content.
 // Provide it at the page.
 export const LearningStore = signalStore(
-  withState<LearningState>({ outline: null, status: 'idle', content: null, contentStatus: 'idle' }),
+  withState<LearningState>({
+    outline: null,
+    unavailable: null,
+    status: 'idle',
+    content: null,
+    contentStatus: 'idle',
+  }),
   withMethods((store, api = inject(CourseApi)) => ({
     loadOutline: rxMethod<string>(
       pipe(
-        tap(() => patchState(store, { outline: null, status: 'loading' })),
+        tap(() => patchState(store, { outline: null, unavailable: null, status: 'loading' })),
         switchMap((courseId) =>
           api.getLearningOutline(courseId).pipe(
             map(toLearningOutline),
@@ -33,7 +41,11 @@ export const LearningStore = signalStore(
             catchError((error: unknown) => {
               const noAccess = isNotFoundOrForbidden(error);
               if (!noAccess) console.error('Loading the learning outline failed', error);
-              patchState(store, { outline: null, status: noAccess ? 'loaded' : 'error' });
+              patchState(store, {
+                outline: null,
+                unavailable: noAccess ? unavailableReason(error) : null,
+                status: noAccess ? 'loaded' : 'error',
+              });
               return EMPTY;
             }),
           ),
@@ -60,6 +72,10 @@ export const LearningStore = signalStore(
     ),
   })),
 );
+
+function unavailableReason(error: unknown): LearningState['unavailable'] {
+  return error instanceof HttpErrorResponse && error.status === 404 ? 'not-found' : 'not-enrolled';
+}
 
 function isNotFoundOrForbidden(error: unknown): boolean {
   return error instanceof HttpErrorResponse && (error.status === 404 || error.status === 403);

@@ -137,9 +137,17 @@
         </div>
       </div>
     } @else {
-      <div class="message">
-        <p>This course isn't available to you. You may not be enrolled in it.</p>
-        <a matButton="outlined" [routerLink]="['/courses', courseId()]">View the course</a>
+      <h1 class="course-title">Course unavailable</h1>
+      <div class="message" role="status">
+        <!-- a draft or archived course's page is not found too, but only an old link (a revoked
+             enrollment has none on My learning) reaches its learn page without an enrollment -->
+        @if (learning.unavailable() === 'not-enrolled') {
+          <p>This course is for enrolled students. Enroll to start learning.</p>
+          <a matButton="outlined" [routerLink]="['/courses', courseId()]">View the course</a>
+        } @else {
+          <p>We couldn't find this course.</p>
+          <a matButton="outlined" routerLink="/my-learning">Go to My learning</a>
+        }
       </div>
     }
   }
