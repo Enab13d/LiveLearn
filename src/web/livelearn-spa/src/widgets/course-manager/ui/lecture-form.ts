@@ -52,6 +52,7 @@ const titleMaxLength = 128;
         <mat-hint>
           {{ model().type === 'Article' ? 'The article text' : 'A summary shown under the video' }}
         </mat-hint>
+        <mat-error>{{ lectureForm.description().errors()[0]?.message }}</mat-error>
       </mat-form-field>
 
       @if (failed()) {
@@ -97,6 +98,8 @@ export class LectureForm {
     required(path.title, { message: 'Enter a title' });
     notBlank(path.title, 'Enter a title');
     maxLength(path.title, titleMaxLength, { message: `Use at most ${titleMaxLength} characters` });
+    required(path.description, { message: 'Enter a description' });
+    notBlank(path.description, 'Enter a description');
   });
 
   constructor() {
@@ -108,10 +111,13 @@ export class LectureForm {
     if (this.saving()) return;
     if (this.lectureForm().invalid()) {
       this.lectureForm().markAsTouched();
-      this.lectureForm.title().focusBoundControl();
+      const firstInvalid = this.lectureForm.title().invalid()
+        ? this.lectureForm.title
+        : this.lectureForm.description;
+      firstInvalid().focusBoundControl();
       return;
     }
     const { title, type, description } = this.model();
-    this.saved.emit({ title: title.trim(), type, description });
+    this.saved.emit({ title: title.trim(), type, description: description.trim() });
   }
 }

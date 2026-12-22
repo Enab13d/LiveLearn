@@ -11,6 +11,6 @@ public sealed class UpdateLectureCommandValidator : AbstractValidator<UpdateLect
         RuleFor(x => x.SectionId).NotEmpty();
         RuleFor(x => x.LectureId).NotEmpty();
         RuleFor(x => x.Title).NotEmpty().MaximumLength(128);
-        RuleFor(x => x.Description).NotNull();
+        RuleFor(x => x.Description).NotEmpty();
     }
 }

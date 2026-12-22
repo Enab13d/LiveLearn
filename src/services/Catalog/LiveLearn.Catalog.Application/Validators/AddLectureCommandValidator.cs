@@ -11,6 +11,6 @@ public sealed class AddLectureCommandValidator : AbstractValidator<AddLectureCom
         RuleFor(x => x.SectionId).NotEmpty();
         RuleFor(x => x.Title).NotEmpty().MaximumLength(128);
         RuleFor(x => x.LectureType).IsInEnum();
-        RuleFor(x => x.Description).NotNull();
+        RuleFor(x => x.Description).NotEmpty();
     }
 }
