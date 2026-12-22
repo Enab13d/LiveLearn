@@ -25,6 +25,11 @@ export const UserStore = signalStore(
         patchState(store, { user: null, status: 'error' });
       }
     },
+    /** The picture the user just uploaded, so the header and the profile page show it at once. */
+    setAvatarUrl(avatarUrl: string): void {
+      const user = store.user();
+      if (user) patchState(store, { user: { ...user, avatarUrl } });
+    },
     clear(): void {
       patchState(store, { user: null, status: 'idle' });
     },

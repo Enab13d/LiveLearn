@@ -17,16 +17,19 @@
   @case ('loaded') {
     @if (store.user(); as user) {
       <section class="card" aria-label="General info">
-        @if (user.avatarUrl; as avatarUrl) {
-          <img class="avatar" [src]="avatarUrl" alt="Your profile picture" />
-        } @else {
-          <ng-icon
-            class="placeholder"
-            name="fluentPersonCircle"
-            size="var(--app-avatar-size-lg)"
-            aria-hidden="true"
-          />
-        }
+        <!-- the camera button to change the picture shows on hover / focus -->
+        <app-upload-avatar>
+          @if (user.avatarUrl; as avatarUrl) {
+            <img class="avatar" [src]="avatarUrl" alt="Your profile picture" />
+          } @else {
+            <ng-icon
+              class="placeholder"
+              name="fluentPersonCircle"
+              size="var(--app-avatar-size-lg)"
+              aria-hidden="true"
+            />
+          }
+        </app-upload-avatar>
         <dl class="details">
           <dt>Name</dt>
           <dd>{{ user.displayName }}</dd>

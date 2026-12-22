@@ -1,0 +1,58 @@
+<!-- always rendered, so screen readers announce each stage; errors use role="alert" -->
+<p class="cdk-visually-hidden" role="status">
+  @switch (store.uploadStatus()) {
+    @case ('uploading') {
+      Uploading your picture
+    }
+    @case ('saving') {
+      Saving your picture
+    }
+    @case ('loaded') {
+      Picture saved
+    }
+  }
+</p>
+
+<div class="frame">
+  <!-- the current picture, from the page -->
+  <ng-content />
+  <input #picker type="file" hidden [accept]="accept" (change)="onFileSelected($event)" />
+  <!-- disabledInteractive keeps focus on the button while the upload runs -->
+  <button
+    matIconButton
+    class="change"
+    [class.shown]="busy()"
+    type="button"
+    aria-label="Change picture"
+    matTooltip="Change picture"
+    disabledInteractive
+    [disabled]="busy()"
+    (click)="openPicker(picker)"
+  >
+    <ng-icon name="fluentCamera" aria-hidden="true" />
+  </button>
+</div>
+
+@if (store.uploadStatus() === 'uploading') {
+  <mat-progress-bar
+    class="progress"
+    mode="determinate"
+    [value]="store.progress()"
+    aria-label="Uploading your picture"
+  />
+} @else if (store.uploadStatus() === 'saving') {
+  <mat-progress-bar class="progress" mode="indeterminate" aria-label="Saving your picture" />
+}
+
+@if (invalidFile() || store.uploadError() === 'rejected') {
+  <p class="error" role="alert">Choose a JPEG, PNG or WebP image of at most 2 MB.</p>
+} @else if (store.uploadError() === 'failed') {
+  <div class="error" role="alert">
+    <p>We couldn't upload your picture.</p>
+    @if (canRetry()) {
+      <button matButton="outlined" class="touch-target" type="button" (click)="retry()">
+        Try again
+      </button>
+    }
+  </div>
+}

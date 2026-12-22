@@ -1,0 +1,64 @@
+@use '@angular/material' as mat;
+
+:host {
+  display: grid;
+  justify-items: start;
+  gap: var(--app-space-2);
+}
+
+.frame {
+  position: relative;
+  display: flex;
+}
+
+// A small camera button on the picture's corner: shown on hover or keyboard focus, always on touch
+// screens (no hover there), and while an upload runs.
+.change {
+  position: absolute;
+  inset-block-end: calc(-1 * var(--app-space-1));
+  inset-inline-end: calc(-1 * var(--app-space-1));
+  @include mat.icon-button-overrides(
+    (
+      state-layer-size: var(--app-touch-target),
+      icon-color: var(--mat-sys-on-surface),
+    )
+  );
+  border: 1px solid var(--mat-sys-outline-variant);
+  background-color: var(--mat-sys-surface-container-high);
+  box-shadow: var(--mat-sys-level1);
+  opacity: 0;
+
+  // focus-within: focus coming back from the file dialog keeps it shown
+  .frame:hover &,
+  .frame:focus-within &,
+  &.shown {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    opacity: 1;
+  }
+}
+
+.progress {
+  width: var(--app-avatar-size-lg);
+}
+
+.error {
+  display: grid;
+  justify-items: start;
+  gap: var(--app-space-2);
+  max-width: var(--app-prose-max-width);
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-error);
+
+  p {
+    margin: 0;
+  }
+}
+
+// compact density shrinks buttons to 36px
+.touch-target {
+  min-height: var(--app-touch-target);
+}
