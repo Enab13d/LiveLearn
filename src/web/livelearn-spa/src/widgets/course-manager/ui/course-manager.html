@@ -29,7 +29,7 @@
           <!-- Catalog refuses a host ticket for an archived course -->
           @if (course.status !== 'Archived') {
             <a matButton="outlined" class="touch-target" routerLink="live">
-              <ng-icon name="fluentLive" aria-hidden="true" />
+              <ng-icon matButtonIcon class="button-icon" name="fluentLive" aria-hidden="true" />
               Go live
             </a>
           }

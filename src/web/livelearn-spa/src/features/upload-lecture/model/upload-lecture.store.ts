@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
@@ -42,6 +43,8 @@ interface UploadLectureState {
   lecture: LectureRef | null;
   // reading the video's status
   status: 'idle' | 'loading' | 'loaded' | 'error';
+  // set with status 'error': a missing lecture or someone else's course is 404; retrying can't help
+  loadError: 'not-found' | 'failed' | null;
   videoStatus: LectureVideoStatus | null;
   uploadStatus: 'idle' | 'uploading' | 'saving' | 'error';
   uploadProgress: number;
@@ -52,6 +55,7 @@ interface UploadLectureState {
 const initialState: UploadLectureState = {
   lecture: null,
   status: 'idle',
+  loadError: null,
   videoStatus: null,
   uploadStatus: 'idle',
   uploadProgress: 0,
@@ -144,7 +148,11 @@ export const UploadLectureStore = signalStore(
               }),
               catchError((error: unknown) => {
                 console.error('Loading the video status failed', error);
-                patchState(store, { status: 'error' });
+                const notFound = error instanceof HttpErrorResponse && error.status === 404;
+                patchState(store, {
+                  status: 'error',
+                  loadError: notFound ? 'not-found' : 'failed',
+                });
                 return EMPTY;
               }),
             ),

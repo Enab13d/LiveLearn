@@ -6,7 +6,11 @@
 
   @switch (store.status()) {
     @case ('error') {
-      <p class="error" role="alert">We couldn't load the video's status.</p>
+      @if (store.loadError() === 'not-found') {
+        <p class="error" role="alert">We couldn't find this lecture in your courses.</p>
+      } @else {
+        <p class="error" role="alert">We couldn't load the video's status. Try again.</p>
+      }
     }
     @case ('loaded') {
       @switch (store.videoStatus()) {
@@ -64,7 +68,7 @@
     <!-- once saving, the file is stored: closing no longer cancels anything -->
     {{ store.uploadStatus() === 'uploading' ? 'Cancel upload' : 'Close' }}
   </button>
-  @if (store.status() === 'error') {
+  @if (store.loadError() === 'failed') {
     <button matButton="filled" class="touch-target" type="button" (click)="retry()">
       Try again
     </button>
