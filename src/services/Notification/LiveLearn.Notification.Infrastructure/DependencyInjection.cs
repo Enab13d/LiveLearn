@@ -111,6 +111,7 @@ public static class DependencyInjectionExtensions
             x.AddConsumer<TutorPayoutAccountStatusChangedConsumer, TutorPayoutAccountStatusChangedConsumerDefinition>();
             x.AddConsumer<TutorTransferCompletedConsumer, TutorTransferCompletedConsumerDefinition>();
             x.AddConsumer<PayoutRunAbortedConsumer, PayoutRunAbortedConsumerDefinition>();
+            x.AddConsumer<CertificateIssuedConsumer, CertificateIssuedConsumerDefinition>();
 
             // A user's connections may be on any instance, so each one gets every new notification on its own queue,
             // deleted when it stops. The notification is already stored, so there's no inbox or retry, and a failed push

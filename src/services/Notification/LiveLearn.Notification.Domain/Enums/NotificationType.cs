@@ -8,5 +8,6 @@ public enum NotificationType
     OrderCancelled,
     PayoutAccountStatusChanged,
     TransferCompleted,
-    PayoutRunAborted
+    PayoutRunAborted,
+    CertificateReady
 }
