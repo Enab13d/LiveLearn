@@ -1,13 +1,20 @@
+using Amazon.Runtime;
+using Amazon.S3;
 using LiveLearn.BuildingBlocks;
+using LiveLearn.Certificate.Application.Repositories;
+using LiveLearn.Certificate.Application.Services;
 using LiveLearn.Certificate.Infrastructure.Configuration;
 using LiveLearn.Certificate.Infrastructure.Contexts;
 using LiveLearn.Certificate.Infrastructure.Messaging;
 using LiveLearn.Certificate.Infrastructure.Messaging.Consumers;
+using LiveLearn.Certificate.Infrastructure.Repositories;
+using LiveLearn.Certificate.Infrastructure.Services;
 using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using QuestPDF.Infrastructure;
 
 namespace LiveLearn.Certificate.Infrastructure;
 
@@ -49,6 +56,7 @@ public static class DependencyInjectionExtensions
         services.AddScoped<IEventBus, MassTransitEventBus>();
         services.AddMassTransit(x =>
         {
+            x.AddConsumer<CourseCompletedConsumer, CourseCompletedConsumerDefinition>();
             x.AddConsumer<CoursePublishedConsumer, CoursePublishedConsumerDefinition>();
             x.AddConsumer<CourseTitleChangedConsumer, CourseTitleChangedConsumerDefinition>();
             x.AddConsumer<UserProfileChangedConsumer, UserProfileChangedConsumerDefinition>();
@@ -81,6 +89,31 @@ public static class DependencyInjectionExtensions
             options.UseNpgsql(connectionString).UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking));
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<ICertificateRepository, CertificateRepository>();
+        services.AddScoped<ICertificateDetailsLookup, CertificateDetailsLookup>();
+
+        services.AddOptions<StorageOptions>()
+            .Bind(configuration.GetRequiredSection(StorageOptions.SectionName))
+            .Validate(o => Uri.TryCreate(o.ServiceUrl, UriKind.Absolute, out _), "Storage:ServiceUrl must be an absolute URL")
+            .Validate(o => !string.IsNullOrWhiteSpace(o.CertificatesBucket), "Storage:CertificatesBucket is not configured")
+            .ValidateOnStart();
+        var storageOptions = configuration.GetRequiredSection(StorageOptions.SectionName).Get<StorageOptions>()
+            ?? throw new InvalidOperationException("StorageOptions options not defined");
+
+        // Credentials come from AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY (compose override), as in Catalog.
+        services.AddSingleton<IAmazonS3>(_ => new AmazonS3Client(new AmazonS3Config
+        {
+            ServiceURL = storageOptions.ServiceUrl,
+            ForcePathStyle = true,
+            AuthenticationRegion = "us-east-1",
+            RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
+            ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED,
+        }));
+        services.AddScoped<ICertificateStorage, S3CertificateStorage>();
+
+        // Community license: free below USD 1M annual revenue (approved by the author).
+        QuestPDF.Settings.License = LicenseType.Community;
+        services.AddSingleton<IPdfGenerator, QuestPdfGenerator>();
 
         services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(DependencyInjectionExtensions).Assembly));
 
