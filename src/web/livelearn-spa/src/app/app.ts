@@ -18,6 +18,7 @@ import {
   fluentReceiptFilled,
 } from '@ng-icons/fluent-ui/filled';
 import { CartStore } from '@entities/cart';
+import { NotificationStore } from '@entities/notification';
 import { SessionService } from '@entities/session';
 import { UserMenu } from '@features/auth';
 import { AppModeService, ModeSwitch } from '@features/switch-mode';
@@ -53,6 +54,7 @@ import { AppShell, NavItem } from '@widgets/app-shell';
 export class App {
   private readonly mode = inject(AppModeService).mode;
   private readonly cart = inject(CartStore);
+  private readonly notifications = inject(NotificationStore);
 
   protected readonly navItems = computed(() =>
     this.mode() === 'author'
@@ -63,11 +65,17 @@ export class App {
   );
 
   constructor() {
-    // the cart belongs to the signed-in user: load it on sign-in, drop it on sign-out
+    // the cart and notifications belong to the signed-in user: load them on sign-in, drop them on
+    // sign-out (the notification hub stops by itself)
     const isAuthenticated = inject(SessionService).isAuthenticated;
     effect(() => {
-      if (isAuthenticated()) this.cart.load();
-      else this.cart.reset();
+      if (isAuthenticated()) {
+        this.cart.load();
+        this.notifications.connect();
+      } else {
+        this.cart.reset();
+        this.notifications.reset();
+      }
     });
   }
 }
