@@ -23,6 +23,7 @@
     [class.rail]="railLabels()"
     [mode]="mode()"
     [opened]="opened()"
+    [disableClose]="!isMobile()"
     (openedChange)="onOpenedChange($event)"
   >
     <nav aria-label="Main">

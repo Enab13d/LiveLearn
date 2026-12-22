@@ -65,7 +65,8 @@ export class AppShell {
     }
   }
 
-  // The overlay closes itself on backdrop click / Escape; keep the signal in step.
+  // The overlay closes itself on backdrop click / Escape; keep the signal in step. The side nav
+  // has disableClose: Escape would close it too, out of step with `opened`, with no way back.
   protected onOpenedChange(opened: boolean): void {
     if (this.isMobile()) this.overlayOpen.set(opened);
   }

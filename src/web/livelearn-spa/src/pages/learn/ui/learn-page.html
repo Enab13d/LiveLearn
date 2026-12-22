@@ -17,7 +17,7 @@
         <div class="header-actions">
           <!-- no schedule: the live page says whether a session is on right now -->
           <a matButton="outlined" [routerLink]="['/live', courseId()]">
-            <ng-icon name="fluentLive" aria-hidden="true" />
+            <ng-icon matButtonIcon class="button-icon" name="fluentLive" aria-hidden="true" />
             Live session
           </a>
           @if (collapsibleNav()) {
@@ -28,7 +28,12 @@
               [attr.aria-expanded]="navOpen()"
               (click)="navOpen.set(!navOpen())"
             >
-              <ng-icon name="fluentTextBulletList" aria-hidden="true" />
+              <ng-icon
+                matButtonIcon
+                class="button-icon"
+                name="fluentTextBulletList"
+                aria-hidden="true"
+              />
               Course content
             </button>
           }
