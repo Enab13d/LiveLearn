@@ -110,7 +110,10 @@ export const TakeQuizStore = signalStore(
           patchState(store, { submitStatus: 'loading', submitForbidden: false });
           return api.submitAttempt(quizId, courseId, answers).pipe(
             tap((result) => {
-              if (result.isPassed) enrollment.setItemCompleted(quizId, true);
+              if (result.isPassed) {
+                enrollment.setItemCompleted(quizId, true);
+                enrollment.awaitCompletion();
+              }
               // the user may have moved to another quiz while this one was graded
               if (store.quizId() !== quizId) return;
               patchState(store, { result, submitStatus: 'loaded' });

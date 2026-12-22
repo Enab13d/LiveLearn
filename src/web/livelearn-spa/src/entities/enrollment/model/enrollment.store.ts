@@ -2,10 +2,24 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
-import { catchError, EMPTY, map, pipe, switchMap, tap } from 'rxjs';
+import {
+  catchError,
+  EMPTY,
+  exhaustMap,
+  filter,
+  map,
+  pipe,
+  switchMap,
+  take,
+  tap,
+  timer,
+} from 'rxjs';
 import { EnrollmentApi } from '../api/enrollment.api';
 import { toEnrollment } from '../api/enrollment.mapper';
 import { Enrollment } from './enrollment';
+
+const completionPollMs = 1000;
+const completionPolls = 10;
 
 interface EnrollmentState {
   // null after loading means the user has no enrollment in the course (e.g. its owner previewing)
@@ -71,6 +85,36 @@ export const EnrollmentStore = signalStore(
             catchError((error: unknown) => {
               console.error('Refreshing the enrollment status failed', error);
               return EMPTY;
+            }),
+          );
+        }),
+      ),
+    ),
+
+    // A passed quiz or an accepted homework reaches Enrollment through an event, so the course
+    // turns Completed a moment after its last task. Once every item is ticked, re-reads the status
+    // every second, for up to 10 seconds, until it does.
+    awaitCompletion: rxMethod<void>(
+      pipe(
+        switchMap(() => {
+          const enrollment = store.enrollment();
+          if (
+            enrollment?.status !== 'Active' ||
+            enrollment.completedCount < enrollment.totalCount
+          ) {
+            return EMPTY;
+          }
+          const { courseId } = enrollment;
+          return timer(completionPollMs, completionPollMs).pipe(
+            take(completionPolls),
+            exhaustMap(() => api.getMyStatus(courseId).pipe(catchError(() => EMPTY))),
+            filter(({ status }) => status !== 'Active'),
+            take(1),
+            tap(({ status }) => {
+              const current = store.enrollment();
+              if (current?.courseId === courseId) {
+                patchState(store, { enrollment: { ...current, status } });
+              }
             }),
           );
         }),

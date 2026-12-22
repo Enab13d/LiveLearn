@@ -60,8 +60,10 @@ export const SubmitHomeworkStore = signalStore(
           api.getMySubmissions(homeworkId, courseId).pipe(
             map((dtos) => dtos.map(toMyHomeworkSubmission)),
             tap((submissions) => {
-              if (submissions.some((s) => s.status === 'Accepted'))
+              if (submissions.some((s) => s.status === 'Accepted')) {
                 enrollment.setItemCompleted(homeworkId, true);
+                enrollment.awaitCompletion();
+              }
               if (store.homeworkId() === homeworkId)
                 patchState(store, { submissions, submissionsStatus: 'loaded' });
             }),
