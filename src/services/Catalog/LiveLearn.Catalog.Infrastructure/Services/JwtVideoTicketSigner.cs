@@ -11,9 +11,9 @@ using Microsoft.IdentityModel.Tokens;
 namespace LiveLearn.Catalog.Infrastructure.Services;
 
 
-// Signs both ticket kinds with Catalog's one ES256 key. Their audiences differ, which is what keeps
-// Streaming from accepting one in place of the other; progress tickets also carry their own "typ".
-internal sealed class JwtVideoTicketSigner : IWatchTicketSigner, IVideoProgressTicketSigner, IDisposable
+// Signs every ticket kind with Catalog's one ES256 key. Their audiences differ, which is what keeps
+// Streaming from accepting one in place of another; progress tickets also carry their own "typ".
+internal sealed class JwtVideoTicketSigner : IWatchTicketSigner, IVideoProgressTicketSigner, ILiveTicketSigner, IDisposable
 {
     // the JWT "typ" header of progress tickets; watch tickets keep the default "JWT"
     private const string ProgressTokenType = "video-progress+jwt";
@@ -81,6 +81,36 @@ internal sealed class JwtVideoTicketSigner : IWatchTicketSigner, IVideoProgressT
         var token = _tokenHandler.CreateToken(tokenDescriptor);
 
         return new ProgressTicketDto(_tokenHandler.WriteToken(token), videoId, expiresAt);
+    }
+
+    public LiveTicketDto IssueHostTicket(Guid userId, Guid courseId) =>
+        IssueLiveTicket(userId, courseId, _options.LiveHostAudience, _options.LiveHostTtlMinutes);
+
+    public LiveTicketDto IssueWatchTicket(Guid userId, Guid courseId) =>
+        IssueLiveTicket(userId, courseId, _options.LiveWatchAudience, _options.LiveWatchTtlMinutes);
+
+    private LiveTicketDto IssueLiveTicket(Guid userId, Guid courseId, string audience, int ttlMinutes)
+    {
+        var now = _timeProvider.GetUtcNow();
+        var expiresAt = now.AddMinutes(ttlMinutes);
+
+        var tokenDescriptor = new SecurityTokenDescriptor
+        {
+            Subject = new ClaimsIdentity([
+                new Claim("sub", userId.ToString()),
+                new Claim("courseId", courseId.ToString())
+            ]),
+            Issuer = _options.Issuer,
+            Audience = audience,
+            IssuedAt = now.UtcDateTime,
+            NotBefore = now.UtcDateTime,
+            Expires = expiresAt.UtcDateTime,
+            SigningCredentials = _signingCredentials
+        };
+
+        var token = _tokenHandler.CreateToken(tokenDescriptor);
+
+        return new LiveTicketDto(_tokenHandler.WriteToken(token), courseId, expiresAt);
     }
 
     public void Dispose() => _key.Dispose();

@@ -117,6 +117,7 @@ public static class DependencyInjectionExtensions
         services.AddSingleton<JwtVideoTicketSigner>();
         services.AddSingleton<IWatchTicketSigner>(sp => sp.GetRequiredService<JwtVideoTicketSigner>());
         services.AddSingleton<IVideoProgressTicketSigner>(sp => sp.GetRequiredService<JwtVideoTicketSigner>());
+        services.AddSingleton<ILiveTicketSigner>(sp => sp.GetRequiredService<JwtVideoTicketSigner>());
 
         services.AddScoped<ICourseRepository, CourseRepository>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();

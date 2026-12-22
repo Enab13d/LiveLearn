@@ -1,8 +1,8 @@
 ﻿namespace LiveLearn.Catalog.Infrastructure.Configuration;
 
 
-// Catalog's video tickets: watch tickets (playback) and progress tickets (transcoding progress), both
-// signed with PrivateKey. Streaming validates them with the matching public key; it never sees PrivateKey.
+// Catalog's tickets for Streaming: video watch tickets (playback), progress tickets (transcoding progress)
+// and live host / watch tickets (live sessions), all signed with PrivateKey. Streaming validates them with the matching public key; it never sees PrivateKey.
 internal sealed class WatchTicketOptions
 {
     public static string SectionName => "WatchTicket";
@@ -20,4 +20,14 @@ internal sealed class WatchTicketOptions
     public string ProgressAudience { get; set; } = "livelearn-streaming-progress";
 
     public int ProgressTtlMinutes { get; set; } = 5;
+
+    // Live tickets get their own audiences too, so none of them stands in for a video ticket or for the other.
+    public string LiveHostAudience { get; set; } = "livelearn-streaming-live-host";
+
+    public int LiveHostTtlMinutes { get; set; } = 5;
+
+    public string LiveWatchAudience { get; set; } = "livelearn-streaming-live-watch";
+
+    // The SPA refreshes it while the viewer stays on the live page.
+    public int LiveWatchTtlMinutes { get; set; } = 10;
 }
