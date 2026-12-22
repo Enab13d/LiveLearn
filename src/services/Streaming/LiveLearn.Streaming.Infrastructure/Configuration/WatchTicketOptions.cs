@@ -15,4 +15,9 @@ internal sealed class WatchTicketOptions
 
     // Progress tickets, which only let the course owner follow a video's transcoding.
     public string ProgressAudience { get; set; } = "livelearn-streaming-progress";
+
+    // Live tickets: a host ticket lets the course owner start a session, a watch ticket lets a viewer join one.
+    public string LiveHostAudience { get; set; } = "livelearn-streaming-live-host";
+
+    public string LiveWatchAudience { get; set; } = "livelearn-streaming-live-watch";
 }

@@ -9,8 +9,8 @@ using Microsoft.IdentityModel.Tokens;
 namespace LiveLearn.Streaming.Infrastructure.Services;
 
 
-// Both ticket kinds are signed with the same Catalog key; their audiences keep one from standing in for the other.
-internal sealed class JwtVideoTicketValidator : IWatchTicketValidator, IVideoProgressTicketValidator, IDisposable
+// Every ticket kind is signed with the same Catalog key; their audiences keep one from standing in for another.
+internal sealed class JwtVideoTicketValidator : IWatchTicketValidator, IVideoProgressTicketValidator, ILiveTicketValidator, IDisposable
 {
     // Matches the typ Catalog's signer gives progress tickets.
     private const string ProgressTokenType = "video-progress+jwt";
@@ -18,6 +18,8 @@ internal sealed class JwtVideoTicketValidator : IWatchTicketValidator, IVideoPro
     private readonly ECDsa _key;
     private readonly TokenValidationParameters _watchParameters;
     private readonly TokenValidationParameters _progressParameters;
+    private readonly TokenValidationParameters _liveHostParameters;
+    private readonly TokenValidationParameters _liveWatchParameters;
     // Keeps "sub" as is instead of mapping it to the long NameIdentifier claim type.
     private readonly JwtSecurityTokenHandler _tokenHandler = new() { MapInboundClaims = false };
 
@@ -44,7 +46,18 @@ internal sealed class JwtVideoTicketValidator : IWatchTicketValidator, IVideoPro
             IssuerSigningKey = new ECDsaSecurityKey(_key),
             ValidAlgorithms = [SecurityAlgorithms.EcdsaSha256],
         };
+
+        _liveHostParameters = LiveParameters(options.Value, options.Value.LiveHostAudience);
+        _liveWatchParameters = LiveParameters(options.Value, options.Value.LiveWatchAudience);
     }
+
+    private TokenValidationParameters LiveParameters(WatchTicketOptions options, string audience) => new()
+    {
+        ValidIssuer = options.Issuer,
+        ValidAudience = audience,
+        IssuerSigningKey = new ECDsaSecurityKey(_key),
+        ValidAlgorithms = [SecurityAlgorithms.EcdsaSha256],
+    };
 
     public ValidatedWatchTicket? Validate(string ticket, Guid videoId)
     {
@@ -59,6 +72,28 @@ internal sealed class JwtVideoTicketValidator : IWatchTicketValidator, IVideoPro
 
     Guid? IVideoProgressTicketValidator.Validate(string ticket, Guid videoId) =>
         ValidateForVideo(ticket, videoId, _progressParameters)?.UserId;
+
+    public ValidatedLiveTicket? ValidateHostTicket(string ticket) =>
+        ValidateLive(ticket, _liveHostParameters) is var (userId, courseId) ? new ValidatedLiveTicket(userId, courseId) : null;
+
+    public Guid? ValidateWatchTicket(string ticket, Guid courseId) =>
+        ValidateLive(ticket, _liveWatchParameters) is var (userId, ticketCourseId) && ticketCourseId == courseId ? userId : null;
+
+    private (Guid UserId, Guid CourseId)? ValidateLive(string ticket, TokenValidationParameters parameters)
+    {
+        try
+        {
+            var principal = _tokenHandler.ValidateToken(ticket, parameters, out _);
+
+            return TryGetGuid(principal, "sub", out var userId) && TryGetGuid(principal, "courseId", out var courseId)
+                ? (userId, courseId)
+                : null;
+        }
+        catch (Exception ex) when (ex is SecurityTokenException or ArgumentException)
+        {
+            return null;
+        }
+    }
 
     private (Guid UserId, SecurityToken Token)? ValidateForVideo(string ticket, Guid videoId, TokenValidationParameters parameters)
     {

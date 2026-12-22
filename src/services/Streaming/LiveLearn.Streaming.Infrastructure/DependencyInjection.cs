@@ -25,6 +25,8 @@ public static class DependencyInjectionExtensions
 {
     private const string VideosCollectionName = "videos";
 
+    private const string LiveSessionsCollectionName = "live_sessions";
+
     // The API maps its SignalR hubs under this path.
     private const string HubsPath = "/hubs";
 
@@ -75,6 +77,12 @@ public static class DependencyInjectionExtensions
         services.AddSingleton<IMongoClient>(_ => new MongoClient(mongoDbOptions.ConnectionString));
         services.AddSingleton(sp => sp.GetRequiredService<IMongoClient>().GetDatabase(mongoDbOptions.DatabaseName));
         services.AddSingleton(sp => sp.GetRequiredService<IMongoDatabase>().GetCollection<Video>(VideosCollectionName));
+        services.AddSingleton(sp =>
+        {
+            var collection = sp.GetRequiredService<IMongoDatabase>().GetCollection<LiveSession>(LiveSessionsCollectionName);
+            LiveSessionRepository.CreateIndexes(collection);
+            return collection;
+        });
 
         var rabbitMQOptions = configuration.GetRequiredSection(RabbitMQOptions.SectionName).Get<RabbitMQOptions>()
             ?? throw new InvalidOperationException("RabbitMQOptions options not defined");
@@ -126,7 +134,9 @@ public static class DependencyInjectionExtensions
             });
         });
 
+        services.AddScoped<MongoOutboxWriter>();
         services.AddScoped<IVideoRepository, VideoRepository>();
+        services.AddScoped<ILiveSessionRepository, LiveSessionRepository>();
 
         services.AddOptions<StorageOptions>()
             .Bind(configuration.GetRequiredSection(StorageOptions.SectionName))
@@ -154,6 +164,7 @@ public static class DependencyInjectionExtensions
         services.AddSingleton<JwtVideoTicketValidator>();
         services.AddSingleton<IWatchTicketValidator>(sp => sp.GetRequiredService<JwtVideoTicketValidator>());
         services.AddSingleton<IVideoProgressTicketValidator>(sp => sp.GetRequiredService<JwtVideoTicketValidator>());
+        services.AddSingleton<ILiveTicketValidator>(sp => sp.GetRequiredService<JwtVideoTicketValidator>());
 
         services.AddOptions<PlaybackOptions>()
             .Bind(configuration.GetRequiredSection(PlaybackOptions.SectionName))
@@ -161,6 +172,16 @@ public static class DependencyInjectionExtensions
                     && o.PlaylistBaseUrl.Length > 0 && !o.PlaylistBaseUrl.EndsWith('/'),
                 "Playback:PlaylistBaseUrl must be a URL without a trailing slash")
             .ValidateOnStart();
+
+        services.AddOptions<LiveStreamOptions>()
+            .Bind(configuration.GetRequiredSection(LiveStreamOptions.SectionName))
+            .Validate(o => IsAbsoluteUrl(o.RtmpServerUrl) && !o.RtmpServerUrl.EndsWith('/'),
+                "LiveStream:RtmpServerUrl must be an absolute URL without a trailing slash")
+            .Validate(o => Uri.TryCreate(o.HlsBaseUrl, UriKind.RelativeOrAbsolute, out _)
+                    && o.HlsBaseUrl.Length > 0 && !o.HlsBaseUrl.EndsWith('/'),
+                "LiveStream:HlsBaseUrl must be a URL without a trailing slash")
+            .ValidateOnStart();
+        services.AddSingleton<ILiveStreamUrls, LiveStreamUrls>();
 
         services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(DependencyInjectionExtensions).Assembly));
 

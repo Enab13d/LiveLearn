@@ -14,7 +14,8 @@ public sealed class LiveSession : AggregateRoot<Guid>
 {
     public const int MaxMessageLength = 500;
 
-    private readonly List<ChatMessage> _chat = [];
+    // Not readonly: the MongoDB driver can only set a writable field when it loads a session.
+    private List<ChatMessage> _chat = [];
 
     public Guid CourseId { get; private set; }
 
