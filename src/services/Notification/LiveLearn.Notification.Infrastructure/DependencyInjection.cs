@@ -1,4 +1,8 @@
+using LiveLearn.Notification.Application.Repositories;
+using LiveLearn.Notification.Domain.Entities;
 using LiveLearn.Notification.Infrastructure.Configuration;
+using LiveLearn.Notification.Infrastructure.Persistence;
+using LiveLearn.Notification.Infrastructure.Repositories;
 using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
@@ -9,6 +13,8 @@ namespace LiveLearn.Notification.Infrastructure;
 
 public static class DependencyInjectionExtensions
 {
+    private const string NotificationsCollectionName = "notifications";
+
     public static IServiceCollection AddNotificationInfrastructure(this IServiceCollection services, IConfiguration configuration, bool isDevelopment)
     {
         services.AddSingleton(TimeProvider.System);
@@ -40,8 +46,16 @@ public static class DependencyInjectionExtensions
         var mongoDbOptions = configuration.GetRequiredSection(MongoDbOptions.SectionName).Get<MongoDbOptions>()
             ?? throw new InvalidOperationException("MongoDb options not defined");
 
+        MongoClassMaps.Register();
         services.AddSingleton<IMongoClient>(_ => new MongoClient(mongoDbOptions.ConnectionString));
         services.AddSingleton(sp => sp.GetRequiredService<IMongoClient>().GetDatabase(mongoDbOptions.DatabaseName));
+        services.AddSingleton(sp =>
+        {
+            var collection = sp.GetRequiredService<IMongoDatabase>().GetCollection<UserNotification>(NotificationsCollectionName);
+            UserNotificationRepository.CreateIndexes(collection);
+            return collection;
+        });
+        services.AddScoped<IUserNotificationRepository, UserNotificationRepository>();
 
         var rabbitMQOptions = configuration.GetRequiredSection(RabbitMQOptions.SectionName).Get<RabbitMQOptions>()
             ?? throw new InvalidOperationException("RabbitMQOptions options not defined");

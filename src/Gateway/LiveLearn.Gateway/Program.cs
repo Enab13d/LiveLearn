@@ -157,6 +157,7 @@ try
             options.AddDocument("ordering", "Ordering", "/ordering/openapi/v1.json");
             options.AddDocument("payment", "Payment", "/payment/openapi/v1.json");
             options.AddDocument("streaming", "Streaming", "/streaming/openapi/v1.json");
+            options.AddDocument("notification", "Notification", "/notification/openapi/v1.json");
             options
             .AddPreferredSecuritySchemes("OAuth2")
             .AddAuthorizationCodeFlow("OAuth2", flow =>

@@ -2,7 +2,9 @@ using System.Reflection;
 using System.Text.Json.Serialization;
 using HealthChecks.UI.Client;
 using LiveLearn.Notification.API.ExceptionHandlers;
+using LiveLearn.Notification.API.Services;
 using LiveLearn.Notification.Application;
+using LiveLearn.Notification.Application.Services;
 using LiveLearn.Notification.Infrastructure;
 using LiveLearn.Notification.Infrastructure.Configuration;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -114,6 +116,8 @@ try
 
     builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
+    builder.Services.AddHttpContextAccessor();
+    builder.Services.AddScoped<ICurrentUser, CurrentUser>();
     builder.Services.AddNotificationApplication();
     builder.Services.AddNotificationInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
 
