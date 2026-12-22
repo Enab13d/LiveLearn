@@ -1,0 +1,54 @@
+// compact density shrinks icon buttons to 36px
+.touch-target {
+  min-width: var(--app-touch-target);
+  min-height: var(--app-touch-target);
+}
+
+.menu-icon {
+  display: flex;
+  flex-shrink: 0;
+  margin-inline-end: var(--mat-menu-item-spacing, var(--app-space-3));
+  color: var(--mat-menu-item-icon-color, var(--mat-sys-on-surface-variant));
+}
+
+// One width for every item: the panel sizes to its content, so it would widen once the list loads.
+// Set here, not on the panel: it renders in the overlay, out of this component's styles' reach.
+.message,
+.notification {
+  display: block;
+  box-sizing: border-box;
+  inline-size: var(--app-notification-width);
+}
+
+.notification {
+  display: grid;
+  // an unbroken course title or link would be clipped by the item
+  overflow-wrap: anywhere;
+  gap: var(--app-space-1);
+  padding-block: var(--app-space-2);
+  padding-inline-start: var(--app-space-3);
+  border-inline-start: var(--app-space-1) solid transparent;
+}
+
+// the accent bar marks unread ones; the hidden "Unread:" tells screen readers
+.unread {
+  border-inline-start-color: var(--mat-sys-primary);
+
+  .title {
+    font-weight: 600;
+  }
+}
+
+.title {
+  font: var(--mat-sys-body-medium);
+}
+
+.body {
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.time {
+  font: var(--mat-sys-label-small);
+  color: var(--mat-sys-on-surface-variant);
+}

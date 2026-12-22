@@ -23,10 +23,11 @@ import { SessionService } from '@entities/session';
 import { UserMenu } from '@features/auth';
 import { AppModeService, ModeSwitch } from '@features/switch-mode';
 import { AppShell, NavItem } from '@widgets/app-shell';
+import { NotificationBell } from '@widgets/notification-bell';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, AppShell, ModeSwitch, UserMenu],
+  imports: [RouterOutlet, AppShell, ModeSwitch, NotificationBell, UserMenu],
   viewProviders: [
     provideIcons({
       fluentLibrary,
@@ -46,6 +47,7 @@ import { AppShell, NavItem } from '@widgets/app-shell';
   template: `
     <app-shell [navItems]="navItems()">
       <app-mode-switch appHeaderEnd />
+      <app-notification-bell appHeaderEnd />
       <app-user-menu appHeaderEnd />
       <router-outlet />
     </app-shell>

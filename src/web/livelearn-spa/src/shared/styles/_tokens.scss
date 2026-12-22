@@ -49,4 +49,6 @@ $font-family:
   --app-live-chat-height: 480px;
   --app-price-field-width: 160px;
   --app-thumbnail-preview-width: 320px;
+  // Material's menu panel is at most 280px, its items pad 12px a side.
+  --app-notification-width: 256px;
 }

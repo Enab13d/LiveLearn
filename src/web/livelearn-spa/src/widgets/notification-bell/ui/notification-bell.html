@@ -1,0 +1,85 @@
+@if (isAuthenticated()) {
+  <button
+    matIconButton
+    class="touch-target"
+    type="button"
+    [attr.aria-label]="label()"
+    [matTooltip]="label()"
+    [matMenuTriggerFor]="menu"
+    (menuOpened)="open.set(true)"
+    (menuClosed)="open.set(false)"
+  >
+    <ng-icon
+      [name]="open() ? 'fluentAlertFilled' : 'fluentAlert'"
+      [matBadge]="badge()"
+      [matBadgeHidden]="!unreadCount()"
+      aria-hidden="true"
+    />
+  </button>
+
+  <!-- a menu holds only items and separators: messages are disabled items -->
+  <mat-menu #menu="matMenu" xPosition="before" aria-label="Notifications">
+    <!-- items that keep the menu open stay in place (disabledInteractive keeps them focusable), so
+         focus doesn't drop out of the menu -->
+    @if (notifications().length) {
+      <button
+        mat-menu-item
+        type="button"
+        [disabled]="!unreadCount()"
+        disabledInteractive
+        (click)="markAllRead($event)"
+      >
+        <ng-icon matMenuItemIcon class="menu-icon" name="fluentCheckmark" aria-hidden="true" />
+        <span>Mark all as read</span>
+      </button>
+      <mat-divider />
+    }
+
+    @if (status() === 'loading' && !notifications().length) {
+      <button mat-menu-item type="button" disabled disabledInteractive>
+        <span class="message">Loading notifications…</span>
+      </button>
+    } @else if (status() === 'error' && !notifications().length) {
+      <button mat-menu-item type="button" disabled disabledInteractive>
+        <span class="message">Your notifications couldn't be loaded.</span>
+      </button>
+      <button mat-menu-item type="button" (click)="retry($event)">
+        <ng-icon matMenuItemIcon class="menu-icon" name="fluentArrowClockwise" aria-hidden="true" />
+        <span>Retry</span>
+      </button>
+    } @else {
+      @for (notification of notifications(); track notification.id) {
+        <button mat-menu-item type="button" (click)="select(notification)">
+          <span class="notification" [class.unread]="!notification.isRead">
+            <!-- after the title: the menu's typeahead matches an item's first letters -->
+            <span class="title">
+              {{ notification.title }}
+              @if (!notification.isRead) {
+                <span class="cdk-visually-hidden">(unread)</span>
+              }
+            </span>
+            <span class="body">{{ notification.body }}</span>
+            <span class="time">{{ notification.createdAt | date: 'short' }}</span>
+          </span>
+        </button>
+      } @empty {
+        <button mat-menu-item type="button" disabled disabledInteractive>
+          <span class="message">No notifications yet.</span>
+        </button>
+      }
+
+      @if (hasMore()) {
+        <button
+          mat-menu-item
+          type="button"
+          [disabled]="loadMoreStatus() === 'loading'"
+          disabledInteractive
+          (click)="loadMore($event)"
+        >
+          <ng-icon matMenuItemIcon class="menu-icon" name="fluentArrowDown" aria-hidden="true" />
+          <span>{{ loadMoreStatus() === 'error' ? "Couldn't load, retry" : 'Load more' }}</span>
+        </button>
+      }
+    }
+  </mat-menu>
+}
