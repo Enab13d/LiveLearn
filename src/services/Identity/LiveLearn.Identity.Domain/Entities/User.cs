@@ -29,7 +29,7 @@ public sealed class User : AggregateRoot<Guid>
             Email = email,
             DisplayName = $"{firstName} {lastName}",
         };
-        user.RaiseDomainEvent(new UserCreatedDomainEvent(id, email, user.DisplayName));
+        user.RaiseDomainEvent(new UserCreatedDomainEvent(id, email, firstName, lastName, user.DisplayName));
         return user;
     }
 
@@ -38,7 +38,7 @@ public sealed class User : AggregateRoot<Guid>
         DisplayName = displayName;
         AvatarUrl = avatarUrl ?? string.Empty;
         Bio = bio ?? string.Empty;
-        RaiseDomainEvent(new UserProfileUpdatedDomainEvent(Id, DisplayName, AvatarUrl, Bio));
+        RaiseDomainEvent(new UserProfileUpdatedDomainEvent(Id, FirstName, LastName, DisplayName, AvatarUrl, Bio));
     }
 
     public void UpdateAuthData(string email)

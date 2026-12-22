@@ -54,6 +54,7 @@ public static class DependencyInjectionExtensions
 
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddSingleton(TimeProvider.System);
 
         services.Configure<RabbitMQOptions>(configuration.GetSection(RabbitMQOptions.SectionName));
 
