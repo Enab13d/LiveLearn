@@ -344,10 +344,11 @@ export class CourseManager {
     sectionTitle: string,
     task: { id: string; type: 'Quiz' | 'Homework' },
   ): void {
+    const title = this.store.taskTitles()[task.id];
     this.confirmThenArchive(
       { sectionId, taskId: task.id },
-      { kind: 'task', title: sectionTitle, taskType: task.type },
-      `${task.type} “${this.taskTitle(task)}” unassigned from ${sectionTitle}`,
+      { kind: 'task', title, taskType: task.type, sectionTitle },
+      `${task.type}${title ? ` “${title}”` : ''} unassigned from ${sectionTitle}`,
     );
   }
 

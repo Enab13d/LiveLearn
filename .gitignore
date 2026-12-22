@@ -487,16 +487,6 @@ $RECYCLE.BIN/
 plan.md
 CLAUDE.md
 CLAUDE.local.md
-.claude/settings.local.json
 
-# Claude Code runtime data (if using a local .claude directory)
-.claude/projects/
-.claude/file-history/
-.claude/debug/
-.claude/todos/
-.claude/tasks/
-.claude/session-env/
-.claude/shell-snapshots/
-.claude/paste-cache/
-.claude/chrome/
-.claude/history.jsonl
+# Claude Code project folder: agents, local settings, runtime data
+.claude/

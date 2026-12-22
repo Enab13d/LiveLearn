@@ -17,7 +17,11 @@ import { ArchiveItemDialogData } from '../model/archive-item-dialog-data';
   template: `
     @if (data.kind === 'task') {
       <h2 mat-dialog-title>
-        Unassign the {{ data.taskType.toLowerCase() }} from “{{ data.title }}”?
+        Unassign the {{ data.taskType.toLowerCase() }}
+        @if (data.title) {
+          “{{ data.title }}”
+        }
+        from “{{ data.sectionTitle }}”?
       </h2>
       <mat-dialog-content>
         <p>
