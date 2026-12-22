@@ -101,6 +101,16 @@ export class LearnPage {
     return outline === 'loaded' && this.enrollmentSettled() ? 'loaded' : 'loading';
   });
 
+  // the unavailable message appears already filled in, so its own live region wouldn't be read
+  protected readonly announcement = computed(() => {
+    const status = this.status();
+    if (status === 'loading') return 'Loading course';
+    if (status !== 'loaded') return '';
+    const unavailable = this.learning.unavailable();
+    if (unavailable === 'not-enrolled') return 'This course is for enrolled students';
+    return unavailable === 'not-found' ? "We couldn't find this course" : '';
+  });
+
   // the owner (or an admin) previewing: the outline loaded, but there is no enrollment
   protected readonly preview = computed(
     () => this.enrollment.status() === 'loaded' && this.enrollment.enrollment() === null,

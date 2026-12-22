@@ -1,6 +1,6 @@
 <!-- always rendered, so screen readers announce loading; errors use role="alert" -->
 <p class="cdk-visually-hidden" role="status">
-  {{ status() === 'loading' ? 'Loading course' : '' }}
+  {{ announcement() }}
 </p>
 
 @switch (status()) {
@@ -138,7 +138,7 @@
       </div>
     } @else {
       <h1 class="course-title">Course unavailable</h1>
-      <div class="message" role="status">
+      <div class="message">
         <!-- a draft or archived course's page is not found too, but only an old link (a revoked
              enrollment has none on My learning) reaches its learn page without an enrollment -->
         @if (learning.unavailable() === 'not-enrolled') {

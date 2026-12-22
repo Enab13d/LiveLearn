@@ -47,6 +47,11 @@ export class LivePage {
   // always rendered, so the end is announced even though its panel appears already filled in
   protected readonly announcement = computed(() => {
     if (this.store.status() === 'loading') return 'Loading the live session';
+    // the unavailable message appears already filled in, so its own live region wouldn't be read
+    const unavailable = this.store.unavailable();
+    if (unavailable === 'not-found') return "We couldn't find this course";
+    if (unavailable === 'not-enrolled')
+      return 'Live sessions are for students enrolled in the course';
     return this.store.ended() ? 'This live session has ended' : '';
   });
 

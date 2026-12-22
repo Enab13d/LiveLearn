@@ -20,16 +20,18 @@
     @if (store.unavailable(); as unavailable) {
       <h1 class="title">Live session</h1>
       <div class="message">
-        <p>
-          {{
-            unavailable === 'not-found'
-              ? "We couldn't find this course."
-              : 'Live sessions are for students enrolled in the course.'
-          }}
-        </p>
-        <a matButton="outlined" class="touch-target" [routerLink]="['/courses', courseId()]">
-          View the course
-        </a>
+        @if (unavailable === 'not-enrolled') {
+          <p>Live sessions are for students enrolled in the course.</p>
+          <a matButton="outlined" class="touch-target" [routerLink]="['/courses', courseId()]">
+            View the course
+          </a>
+        } @else {
+          <!-- no course page link: it is not found as well -->
+          <p>We couldn't find this course.</p>
+          <a matButton="outlined" class="touch-target" routerLink="/my-learning">
+            Go to My learning
+          </a>
+        }
       </div>
     } @else if (store.session(); as session) {
       <header class="header">
