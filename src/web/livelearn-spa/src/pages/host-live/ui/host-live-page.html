@@ -1,0 +1,139 @@
+<!-- always rendered, so screen readers announce loading, starting, ending and copying; errors use role="alert" -->
+<p class="cdk-visually-hidden" role="status">{{ announcement() }}</p>
+
+<a matButton class="back touch-target" routerLink="/author/courses/{{ store.courseId() }}">
+  <ng-icon name="fluentArrowLeft" aria-hidden="true" />
+  Back to the course
+</a>
+
+@switch (store.status()) {
+  @case ('error') {
+    <h1 class="title">Go live</h1>
+    <div class="message" role="alert">
+      <p>We couldn't check whether this course is live.</p>
+      <button matButton="outlined" class="touch-target" type="button" (click)="retry()">
+        Try again
+      </button>
+    </div>
+  }
+  @case ('loaded') {
+    @if (store.unavailable()) {
+      <h1 class="title">Go live</h1>
+      <p class="muted">We couldn't find this course, or it isn't one of yours.</p>
+    } @else if (store.session(); as session) {
+      <h1 #heading class="title" tabindex="-1">{{ session.title }}</h1>
+      <p class="muted">Live since {{ session.startedAt | date: 'shortTime' }}</p>
+
+      <section class="panel" aria-labelledby="obs-heading">
+        <h2 id="obs-heading" class="panel-title">Streaming software</h2>
+        @if (obsSettings(); as settings) {
+          <p class="muted">
+            In OBS, open Settings › Stream, choose Custom as the service and paste these. The stream
+            key is shown only now: keep this page open until you're streaming.
+          </p>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Server</mat-label>
+            <input matInput readonly [value]="settings.serverUrl" />
+            <button
+              matIconButton
+              matSuffix
+              type="button"
+              aria-label="Copy the server"
+              matTooltip="Copy"
+              (click)="copy(settings.serverUrl, 'Server')"
+            >
+              <ng-icon name="fluentCopy" aria-hidden="true" />
+            </button>
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Stream key</mat-label>
+            <input matInput readonly type="password" [value]="settings.streamKey" />
+            <button
+              matIconButton
+              matSuffix
+              type="button"
+              aria-label="Copy the stream key"
+              matTooltip="Copy"
+              (click)="copy(settings.streamKey, 'Stream key')"
+            >
+              <ng-icon name="fluentCopy" aria-hidden="true" />
+            </button>
+            <mat-hint
+              >Treat it like a password: anyone with it can stream to your session.</mat-hint
+            >
+          </mat-form-field>
+        } @else {
+          <p class="muted">
+            The stream key is shown only when a session starts. If you no longer have it, end this
+            session and start a new one.
+          </p>
+        }
+      </section>
+
+      <div class="actions">
+        <button
+          matButton="filled"
+          class="touch-target"
+          type="button"
+          disabledInteractive
+          [disabled]="store.endStatus() === 'loading'"
+          (click)="confirmEnd()"
+        >
+          {{ store.endStatus() === 'loading' ? 'Ending…' : 'End session' }}
+        </button>
+      </div>
+      @switch (store.endError()) {
+        @case ('forbidden') {
+          <p class="error" role="alert">Only the session's host can end it.</p>
+        }
+        @case ('failed') {
+          <p class="error" role="alert">We couldn't end the session. Try again.</p>
+        }
+      }
+    } @else {
+      <h1 #heading class="title" tabindex="-1">Go live</h1>
+      <p class="muted">
+        Students enrolled in the course can watch and chat while you're live. After you start, the
+        page shows the settings for your streaming software.
+      </p>
+
+      <form class="form" novalidate (submit)="$event.preventDefault(); start()">
+        <mat-form-field>
+          <mat-label>Session title</mat-label>
+          <input matInput [formField]="startForm.title" autocomplete="off" />
+          <mat-hint align="end">
+            {{ startForm.title().value().length }} / {{ titleMaxLength }}
+          </mat-hint>
+          <mat-error>{{ startForm.title().errors()[0]?.message }}</mat-error>
+        </mat-form-field>
+        <div class="actions">
+          <button
+            matButton="filled"
+            class="touch-target"
+            type="submit"
+            disabledInteractive
+            [disabled]="store.startStatus() === 'loading'"
+          >
+            {{ store.startStatus() === 'loading' ? 'Starting…' : 'Start session' }}
+          </button>
+        </div>
+      </form>
+
+      @switch (store.startError()) {
+        @case ('forbidden') {
+          <p class="error" role="alert">Only the course's author can go live.</p>
+        }
+        @case ('archived') {
+          <p class="error" role="alert">An archived course can't go live.</p>
+        }
+        @case ('failed') {
+          <p class="error" role="alert">We couldn't start the session. Try again.</p>
+        }
+      }
+    }
+  }
+  @default {
+    <h1 class="title">Go live</h1>
+    <mat-progress-bar mode="indeterminate" aria-label="Loading the live session" />
+  }
+}

@@ -25,29 +25,40 @@
           <h1 #heading class="title" tabindex="-1">{{ course.title }}</h1>
           <app-course-status-badge [status]="course.status" />
         </div>
-        @if (course.status === 'Draft') {
-          <button
-            matButton="filled"
-            class="touch-target"
-            type="button"
-            disabledInteractive
-            [disabled]="store.publishStatus() === 'loading' || store.archiveStatus() === 'loading'"
-            (click)="confirmPublish(course.title)"
-          >
-            {{ store.publishStatus() === 'loading' ? 'Publishing…' : 'Publish' }}
-          </button>
-        } @else if (course.status === 'Published') {
-          <button
-            matButton="outlined"
-            class="touch-target"
-            type="button"
-            disabledInteractive
-            [disabled]="store.archiveCourseStatus() === 'loading'"
-            (click)="confirmArchiveCourse(course.title)"
-          >
-            {{ store.archiveCourseStatus() === 'loading' ? 'Archiving…' : 'Archive course' }}
-          </button>
-        }
+        <div class="header-actions">
+          <!-- Catalog refuses a host ticket for an archived course -->
+          @if (course.status !== 'Archived') {
+            <a matButton="outlined" class="touch-target" routerLink="live">
+              <ng-icon name="fluentLive" aria-hidden="true" />
+              Go live
+            </a>
+          }
+          @if (course.status === 'Draft') {
+            <button
+              matButton="filled"
+              class="touch-target"
+              type="button"
+              disabledInteractive
+              [disabled]="
+                store.publishStatus() === 'loading' || store.archiveStatus() === 'loading'
+              "
+              (click)="confirmPublish(course.title)"
+            >
+              {{ store.publishStatus() === 'loading' ? 'Publishing…' : 'Publish' }}
+            </button>
+          } @else if (course.status === 'Published') {
+            <button
+              matButton="outlined"
+              class="touch-target"
+              type="button"
+              disabledInteractive
+              [disabled]="store.archiveCourseStatus() === 'loading'"
+              (click)="confirmArchiveCourse(course.title)"
+            >
+              {{ store.archiveCourseStatus() === 'loading' ? 'Archiving…' : 'Archive course' }}
+            </button>
+          }
+        </div>
       </header>
 
       @if (store.publishError() === 'no-content') {

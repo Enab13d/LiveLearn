@@ -13,6 +13,13 @@
   gap: var(--app-space-3);
 }
 
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-2);
+}
+
 .heading {
   display: flex;
   flex-wrap: wrap;
