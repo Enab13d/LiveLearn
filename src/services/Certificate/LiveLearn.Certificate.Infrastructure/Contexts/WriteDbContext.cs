@@ -1,3 +1,4 @@
+using LiveLearn.Certificate.Domain.Entities;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,6 +7,8 @@ namespace LiveLearn.Certificate.Infrastructure.Contexts;
 
 public sealed class WriteDbContext(DbContextOptions<WriteDbContext> options) : DbContext(options)
 {
+    public DbSet<CourseCertificate> Certificates { get; set; } = null!;
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
