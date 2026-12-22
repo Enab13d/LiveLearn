@@ -2,6 +2,7 @@ using LiveLearn.BuildingBlocks;
 using LiveLearn.Certificate.Infrastructure.Configuration;
 using LiveLearn.Certificate.Infrastructure.Contexts;
 using LiveLearn.Certificate.Infrastructure.Messaging;
+using LiveLearn.Certificate.Infrastructure.Messaging.Consumers;
 using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -48,6 +49,9 @@ public static class DependencyInjectionExtensions
         services.AddScoped<IEventBus, MassTransitEventBus>();
         services.AddMassTransit(x =>
         {
+            x.AddConsumer<CoursePublishedConsumer, CoursePublishedConsumerDefinition>();
+            x.AddConsumer<CourseTitleChangedConsumer, CourseTitleChangedConsumerDefinition>();
+            x.AddConsumer<UserProfileChangedConsumer, UserProfileChangedConsumerDefinition>();
             x.SetEndpointNameFormatter(new KebabCaseEndpointNameFormatter("certificate", false));
             x.UsingRabbitMq((context, cfg) =>
             {
