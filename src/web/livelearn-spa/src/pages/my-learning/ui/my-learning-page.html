@@ -1,0 +1,116 @@
+<h1 #heading class="title" tabindex="-1">My learning</h1>
+
+<!-- always rendered, so screen readers announce loading; errors use role="alert" -->
+<p class="cdk-visually-hidden" role="status">
+  {{ store.status() === 'loading' ? 'Loading your courses' : '' }}
+</p>
+
+<ng-template #progress let-row>
+  <span class="progress">
+    <mat-progress-bar
+      class="bar"
+      mode="determinate"
+      [value]="row.percent"
+      [attr.aria-label]="'Progress in ' + row.title"
+    />
+    <span class="progress-text">{{ row.completedCount }} of {{ row.totalCount }} done</span>
+  </span>
+</ng-template>
+
+@switch (store.status()) {
+  @case ('error') {
+    <div class="message" role="alert">
+      <p>We couldn't load your courses.</p>
+      <button matButton="outlined" class="touch-target" type="button" (click)="retry()">
+        Try again
+      </button>
+    </div>
+  }
+  @case ('loaded') {
+    @if (rows().length === 0) {
+      <div class="message">
+        <p>You aren't enrolled in a course yet.</p>
+        <a matButton="outlined" class="touch-target" routerLink="/courses">Browse courses</a>
+      </div>
+    } @else if (asCards()) {
+      <ul class="cards">
+        @for (row of rows(); track row.id) {
+          <li class="card">
+            <div class="card-text">
+              <span class="course">{{ row.title }}</span>
+              <ng-container *ngTemplateOutlet="progress; context: { $implicit: row }" />
+              <span class="card-meta">
+                {{ row.statusText }} · Enrolled {{ row.enrolledAt | date: 'mediumDate' }}
+              </span>
+            </div>
+            @if (row.action) {
+              <a
+                matButton
+                class="touch-target"
+                [routerLink]="['/learn', row.courseId]"
+                [attr.aria-label]="row.action + ' ' + row.title"
+              >
+                {{ row.action }}
+              </a>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <table mat-table class="table" [dataSource]="rows()">
+        <ng-container matColumnDef="course">
+          <th mat-header-cell *matHeaderCellDef>Course</th>
+          <td mat-cell *matCellDef="let row" class="course">{{ row.title }}</td>
+        </ng-container>
+        <ng-container matColumnDef="progress">
+          <th mat-header-cell *matHeaderCellDef>Progress</th>
+          <td mat-cell *matCellDef="let row">
+            <ng-container *ngTemplateOutlet="progress; context: { $implicit: row }" />
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <td mat-cell *matCellDef="let row" class="nowrap">{{ row.statusText }}</td>
+        </ng-container>
+        <ng-container matColumnDef="enrolledAt">
+          <th mat-header-cell *matHeaderCellDef>Enrolled</th>
+          <td mat-cell *matCellDef="let row" class="nowrap">
+            {{ row.enrolledAt | date: 'mediumDate' }}
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>
+            <span class="cdk-visually-hidden">Actions</span>
+          </th>
+          <td mat-cell *matCellDef="let row" class="actions">
+            @if (row.action) {
+              <a
+                matButton
+                [routerLink]="['/learn', row.courseId]"
+                [attr.aria-label]="row.action + ' ' + row.title"
+              >
+                {{ row.action }}
+              </a>
+            }
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+    }
+  }
+  @default {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading your courses" />
+  }
+}
+
+@if (store.totalCount() > store.pageSize()) {
+  <mat-paginator
+    [length]="store.totalCount()"
+    [pageIndex]="store.pageNumber() - 1"
+    [pageSize]="store.pageSize()"
+    [hidePageSize]="true"
+    (page)="onPage($event)"
+    aria-label="Course pages"
+  />
+}

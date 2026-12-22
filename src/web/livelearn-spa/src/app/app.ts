@@ -6,6 +6,7 @@ import {
   fluentCart,
   fluentCertificate,
   fluentClipboardTask,
+  fluentHatGraduation,
   fluentLibrary,
   fluentReceipt,
 } from '@ng-icons/fluent-ui';
@@ -14,6 +15,7 @@ import {
   fluentCartFilled,
   fluentCertificateFilled,
   fluentClipboardTaskFilled,
+  fluentHatGraduationFilled,
   fluentLibraryFilled,
   fluentReceiptFilled,
 } from '@ng-icons/fluent-ui/filled';
@@ -32,6 +34,8 @@ import { NotificationBell } from '@widgets/notification-bell';
     provideIcons({
       fluentLibrary,
       fluentLibraryFilled,
+      fluentHatGraduation,
+      fluentHatGraduationFilled,
       fluentCart,
       fluentCartFilled,
       fluentReceipt,
@@ -88,6 +92,12 @@ const learnerNav: readonly NavItem[] = [
     route: '/courses',
     icon: 'fluentLibrary',
     activeIcon: 'fluentLibraryFilled',
+  },
+  {
+    label: 'My learning',
+    route: '/my-learning',
+    icon: 'fluentHatGraduation',
+    activeIcon: 'fluentHatGraduationFilled',
   },
   { label: 'Cart', route: '/cart', icon: 'fluentCart', activeIcon: 'fluentCartFilled' },
   { label: 'Orders', route: '/orders', icon: 'fluentReceipt', activeIcon: 'fluentReceiptFilled' },

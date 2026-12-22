@@ -1,3 +1,5 @@
+import { EnrollmentSummary } from '../model/enrollment-summary';
+
 // Enrollment's DTOs.
 export interface EnrollmentStatusDto {
   enrollmentId: string;
@@ -21,4 +23,12 @@ export interface EnrollmentDetailDto {
   completedCount: number;
   totalCount: number;
   items: EnrollmentItemDto[];
+}
+
+// `GET enrollments/my`: the enrollments themselves already match the model.
+export interface EnrollmentPageDto {
+  items: EnrollmentSummary[];
+  currentPage: number;
+  pageSize: number;
+  totalCount: number;
 }

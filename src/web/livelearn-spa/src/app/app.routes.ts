@@ -35,6 +35,12 @@ export const routes: Routes = [
     loadComponent: () => import('@pages/orders').then((m) => m.OrdersPage),
   },
   {
+    path: 'my-learning',
+    canMatch: [authGuard],
+    title: 'My learning',
+    loadComponent: () => import('@pages/my-learning').then((m) => m.MyLearningPage),
+  },
+  {
     path: 'learn/:courseId',
     canMatch: [authGuard],
     title: 'Learn',
