@@ -32,6 +32,7 @@ interface CourseDraft {
 // Catalog's limits (UpdateCourseCommandValidator) and its price column (2 decimals)
 const titleMaxLength = 128;
 const descriptionMaxLength = 2048;
+const minimumPaidPrice = 0.5;
 
 // Details → pricing → review, each step checked before the next one opens. Creating the course
 // swaps the stepper for the optional thumbnail upload, which needs the course id; from there the
@@ -96,6 +97,16 @@ export class CreateCourseWizard {
     required(path.categoryId, { message: 'Choose a category' });
     required(path.price, { message: 'Enter a price, or 0 for a free course' });
     min(path.price, 0, { message: 'Enter 0 or more' });
+    // Catalog's Course.MinimumPaidPrice: Stripe's minimum USD charge
+    validate(path.price, ({ value }) => {
+      const price = value();
+      return price !== null && price > 0 && price < minimumPaidPrice
+        ? {
+            kind: 'minimumPaidPrice',
+            message: `A paid course costs at least $${minimumPaidPrice.toFixed(2)}`,
+          }
+        : undefined;
+    });
     validate(path.price, ({ value }) => {
       const price = value();
       // via the decimal string: price * 100 isn't exact in floating point (19.99 * 100 = 1998.99…)

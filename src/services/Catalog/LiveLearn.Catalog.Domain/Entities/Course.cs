@@ -26,6 +26,10 @@ public sealed class Course : AggregateRoot<Guid>
 
     public string ThumbnailUrl { get; private set; } = string.Empty;
 
+    // A paid course costs at least Stripe's minimum USD charge; 0 is a free course. Stripe checks the
+    // whole Checkout Session, but a per-course minimum keeps every order, even one course, payable.
+    public const decimal MinimumPaidPrice = 0.50m;
+
     public decimal Price { get; private set; }
 
     // Bumped by every price change, so projections apply prices in Catalog's commit order (a concurrency
