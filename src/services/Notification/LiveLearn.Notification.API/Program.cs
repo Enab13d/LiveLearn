@@ -119,7 +119,9 @@ try
 
     builder.Services.AddHttpContextAccessor();
     builder.Services.AddScoped<ICurrentUser, CurrentUser>();
-    builder.Services.AddSignalR();
+    // pushes carry the same UserNotificationDto as REST: enums as names there too
+    builder.Services.AddSignalR()
+        .AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
     builder.Services.AddSingleton<INotificationPush, SignalRNotificationPush>();
     builder.Services.AddNotificationApplication();
     builder.Services.AddNotificationInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());

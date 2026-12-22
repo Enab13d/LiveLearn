@@ -1,5 +1,5 @@
-// One of the signed-in user's notifications (not `Notification`: that's the DOM's). Its type isn't
-// read yet: REST sends it as a name, the hub as a number.
+// One of the signed-in user's notifications (not `Notification`: that's the DOM's). Its type (a name,
+// from REST and the hub alike) is left out until something reads it.
 export interface UserNotification {
   id: string;
   title: string;
