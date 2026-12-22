@@ -19,6 +19,9 @@ public static class LiveSessionErrors
 
     public static Error AlreadyLive => Error.Conflict($"{_prefix}.AlreadyLive", "The course already has a live session");
 
+    // The one answer MediaMTX gets for a refused publish or read, so it never learns which check failed.
+    public static Error MediaUnauthorized => Error.Unauthorized($"{_prefix}.MediaUnauthorized", "Not allowed to publish or read this stream");
+
     public static Error NotLive => Error.Conflict($"{_prefix}.NotLive", "The live session has ended");
 
     public static Error InvalidMessageContent => Error.Validation(

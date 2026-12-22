@@ -1,0 +1,24 @@
+# MediaMTX for live sessions (US-ST02): OBS publishes RTMP to rtmp://localhost:1935/live/{sessionId}?token={streamKey},
+# browsers read low-latency HLS through the gateway (/streaming/live/{sessionId}/index.m3u8). Settings not listed
+# keep MediaMTX's defaults.
+
+# Streaming decides every publish and read (POST with action, path, token; any 2xx allows).
+authMethod: http
+authHTTPAddress: http://streaming-service:8080/internal/mediamtx/auth
+
+rtmp: true
+rtmpAddress: :1935
+
+hls: true
+hlsAddress: :8888
+hlsVariant: lowLatency
+# CORS is the gateway's job: an empty list keeps MediaMTX from adding a second Access-Control-Allow-Origin.
+hlsAllowOrigins: []
+
+rtsp: false
+webrtc: false
+srt: false
+
+# Only live/{sessionId} exists; any other path is refused before authentication.
+paths:
+  "~^live/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$":
