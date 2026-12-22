@@ -7,6 +7,6 @@ public sealed record UserNotificationDto(
     NotificationType Type,
     string Title,
     string Body,
-    string ActionUrl,
+    string? ActionUrl,
     bool IsRead,
     DateTimeOffset CreatedAt);

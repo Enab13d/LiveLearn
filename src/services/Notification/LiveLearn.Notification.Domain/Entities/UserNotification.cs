@@ -23,8 +23,8 @@ public sealed class UserNotification : AggregateRoot<Guid>
 
     public string Body { get; private set; } = null!;
 
-    // SPA route the notification opens, e.g. /live/{courseId}.
-    public string ActionUrl { get; private set; } = null!;
+    // SPA route the notification opens, e.g. /live/{courseId}; null when there is none (no admin pages yet).
+    public string? ActionUrl { get; private set; }
 
     public bool IsRead { get; private set; }
 
@@ -40,8 +40,8 @@ public sealed class UserNotification : AggregateRoot<Guid>
         => New(NotificationAudience.User, recipientId, type, sourceId, title, body, actionUrl, createdAt);
 
     public static UserNotification CreateForAdmins(
-        NotificationType type, Guid sourceId, string title, string body, string actionUrl, DateTimeOffset createdAt)
-        => New(NotificationAudience.Admins, null, type, sourceId, title, body, actionUrl, createdAt);
+        NotificationType type, Guid sourceId, string title, string body, DateTimeOffset createdAt)
+        => New(NotificationAudience.Admins, null, type, sourceId, title, body, null, createdAt);
 
     // Marking a read notification again keeps the first ReadAt.
     public void MarkRead(DateTimeOffset readAt)
@@ -54,7 +54,7 @@ public sealed class UserNotification : AggregateRoot<Guid>
 
     private static UserNotification New(
         NotificationAudience audience, Guid? recipientId, NotificationType type, Guid sourceId,
-        string title, string body, string actionUrl, DateTimeOffset createdAt)
+        string title, string body, string? actionUrl, DateTimeOffset createdAt)
     {
         var notification = new UserNotification
         {

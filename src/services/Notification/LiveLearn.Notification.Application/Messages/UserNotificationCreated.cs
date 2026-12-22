@@ -11,5 +11,5 @@ public sealed record UserNotificationCreated(
     NotificationType Type,
     string Title,
     string Body,
-    string ActionUrl,
+    string? ActionUrl,
     DateTimeOffset CreatedAt);

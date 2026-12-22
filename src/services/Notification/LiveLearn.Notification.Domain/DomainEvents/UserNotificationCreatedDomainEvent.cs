@@ -10,5 +10,5 @@ public sealed record UserNotificationCreatedDomainEvent(
     NotificationType Type,
     string Title,
     string Body,
-    string ActionUrl,
+    string? ActionUrl,
     DateTimeOffset CreatedAt) : IDomainEvent;
