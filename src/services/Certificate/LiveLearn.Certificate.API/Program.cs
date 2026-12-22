@@ -2,7 +2,9 @@
 using System.Text.Json.Serialization;
 using HealthChecks.UI.Client;
 using LiveLearn.Certificate.API.ExceptionHandlers;
+using LiveLearn.Certificate.API.Services;
 using LiveLearn.Certificate.Application;
+using LiveLearn.Certificate.Application.Services;
 using LiveLearn.Certificate.Infrastructure;
 using LiveLearn.Certificate.Infrastructure.Configuration;
 using LiveLearn.Certificate.Infrastructure.Contexts;
@@ -115,6 +117,9 @@ try
         .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
     builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+    builder.Services.AddHttpContextAccessor();
+    builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
     builder.Services.AddCertificateApplication();
     builder.Services.AddCertificateInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
