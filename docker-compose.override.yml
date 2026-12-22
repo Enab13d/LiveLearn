@@ -14,6 +14,8 @@ services:
   identity-service:
       environment:
         - ASPNETCORE_ENVIRONMENT=Development
+        - RabbitMQ__Username=${RABBITMQ_DEFAULT_USER}
+        - RabbitMQ__Password=${RABBITMQ_DEFAULT_PASS}
   catalog-service:
       environment:
         - ASPNETCORE_ENVIRONMENT=Development

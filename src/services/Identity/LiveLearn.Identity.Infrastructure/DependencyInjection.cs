@@ -2,9 +2,11 @@
 using LiveLearn.Identity.Application.Repositories;
 using LiveLearn.Identity.Infrastructure.Authentication;
 using LiveLearn.Identity.Application.Authorization;
+using LiveLearn.Identity.Infrastructure.Configuration;
 using LiveLearn.Identity.Infrastructure.Context;
+using LiveLearn.Identity.Infrastructure.Messaging;
 using LiveLearn.Identity.Infrastructure.Repositories;
-using MediatR;
+using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -53,7 +55,35 @@ public static class DependencyInjectionExtensions
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
-        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(DomainEventDispatchBehavior<,>));
+        services.Configure<RabbitMQOptions>(configuration.GetSection(RabbitMQOptions.SectionName));
+
+        var rabbitMQOptions = configuration.GetRequiredSection(RabbitMQOptions.SectionName).Get<RabbitMQOptions>()
+            ?? throw new InvalidOperationException("RabbitMQOptions options not defined");
+
+        services.AddScoped<IEventBus, MassTransitEventBus>();
+        services.AddMassTransit(x =>
+        {
+            x.SetEndpointNameFormatter(new KebabCaseEndpointNameFormatter("identity", false));
+
+            x.UsingRabbitMq((context, cfg) =>
+            {
+                cfg.Host(rabbitMQOptions.Host, rabbitMQOptions.VirtualHost, h =>
+                {
+                    h.Username(rabbitMQOptions.Username);
+                    h.Password(rabbitMQOptions.Password);
+                });
+                cfg.ConfigureEndpoints(context);
+            });
+
+            x.AddEntityFrameworkOutbox<IdentityDbContext>(o =>
+            {
+                o.UsePostgres();
+
+                o.UseBusOutbox();
+            });
+        });
+
+        // RabbitMQ is covered by MassTransit's own bus health check, registered by AddMassTransit.
         services.AddHealthChecks().AddNpgSql(connectionString);
 
         return services;
