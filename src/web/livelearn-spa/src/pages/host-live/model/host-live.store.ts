@@ -12,6 +12,7 @@ import {
   catchError,
   EMPTY,
   exhaustMap,
+  firstValueFrom,
   filter,
   map,
   Observable,
@@ -67,16 +68,25 @@ export const HostLiveStore = signalStore(
     endError: null,
   }),
   withMethods((store, api = inject(LiveSessionApi)) => {
-    // the course's live session, or null when it isn't live (404 from Streaming)
-    const findActive = (courseId: string): Observable<LiveSession | null> =>
+    // the course's live session, or null when it isn't live (404 from Streaming). Catalog's 403 or
+    // 404 for the ticket comes out as 'unavailable'; Streaming's errors as they are, so a refused
+    // ticket stays retryable.
+    const findActive = (courseId: string): Observable<LiveSession | null | 'unavailable'> =>
       api.issueWatchTicket(courseId).pipe(
-        switchMap(({ ticket }) =>
-          api.getActive(courseId, ticket).pipe(
-            map(toLiveSession),
-            catchError((error: unknown) =>
-              httpStatus(error) === 404 ? of(null) : throwError(() => error),
-            ),
-          ),
+        map(({ ticket }) => ticket),
+        catchError((error: unknown) => {
+          const status = httpStatus(error);
+          return status === 403 || status === 404 ? of(null) : throwError(() => error);
+        }),
+        switchMap((ticket) =>
+          ticket === null
+            ? of('unavailable' as const)
+            : api.getActive(courseId, ticket).pipe(
+                map(toLiveSession),
+                catchError((error: unknown) =>
+                  httpStatus(error) === 404 ? of(null) : throwError(() => error),
+                ),
+              ),
         ),
       );
 
@@ -100,16 +110,18 @@ export const HostLiveStore = signalStore(
           ),
           switchMap((courseId) =>
             findActive(courseId).pipe(
-              tap((session) => patchState(store, { session, status: 'loaded' })),
+              // Catalog's 404 (no such course) or 403 (not the owner, nor enrolled): retrying won't help
+              tap((found) =>
+                patchState(
+                  store,
+                  found === 'unavailable'
+                    ? { unavailable: true, status: 'loaded' }
+                    : { session: found, status: 'loaded' },
+                ),
+              ),
               catchError((error: unknown) => {
-                // Catalog's 404 (no such course) or 403 (not the owner, nor enrolled): retrying won't help
-                const status = httpStatus(error);
-                if (status === 403 || status === 404) {
-                  patchState(store, { unavailable: true, status: 'loaded' });
-                } else {
-                  logFailure('Loading the live session', error);
-                  patchState(store, { status: 'error' });
-                }
+                logFailure('Loading the live session', error);
+                patchState(store, { status: 'error' });
                 return EMPTY;
               }),
             ),
@@ -121,7 +133,9 @@ export const HostLiveStore = signalStore(
       start: rxMethod<string>(
         pipe(
           filter(() => store.startStatus() !== 'loading'),
-          tap(() => patchState(store, { startStatus: 'loading', startError: null })),
+          tap(() =>
+            patchState(store, { startStatus: 'loading', startError: null, endError: null }),
+          ),
           exhaustMap((title) => {
             const courseId = store.courseId();
             return api.issueHostTicket(courseId).pipe(
@@ -142,9 +156,9 @@ export const HostLiveStore = signalStore(
                   ),
                   switchMap(({ started }) =>
                     findActive(courseId).pipe(
-                      tap((session) =>
+                      tap((found) =>
                         patchState(store, {
-                          session,
+                          session: found === 'unavailable' ? null : found,
                           started,
                           alreadyLive: started === null,
                           startStatus: 'loaded',
@@ -163,6 +177,44 @@ export const HostLiveStore = signalStore(
           }),
         ),
       ),
+      // the session ended elsewhere (another tab): the page offers to start a new one
+      sessionEnded: () =>
+        patchState(store, {
+          session: null,
+          started: null,
+          alreadyLive: false,
+          startStatus: 'idle',
+          endStatus: 'loaded',
+          endError: null,
+        }),
+      // after a failed chat join: the session may have ended while this tab was offline. Other
+      // errors leave the page as it is (the chat offers its own retry).
+      checkEnded: rxMethod<void>(
+        pipe(
+          exhaustMap(() => {
+            const shown = store.session();
+            if (!shown) return EMPTY;
+            return findActive(store.courseId()).pipe(
+              catchError(() => EMPTY),
+              tap((found) => {
+                if (found === null || (found !== 'unavailable' && found.id !== shown.id)) {
+                  patchState(store, {
+                    session: found,
+                    started: null,
+                    alreadyLive: false,
+                    startStatus: 'idle',
+                    endStatus: 'loaded',
+                    endError: null,
+                  });
+                }
+              }),
+            );
+          }),
+        ),
+      ),
+      // a fresh watch ticket for the chat: the owner may watch their own course
+      watchTicket: (): Promise<string> =>
+        firstValueFrom(api.issueWatchTicket(store.courseId()).pipe(map(({ ticket }) => ticket))),
       end: rxMethod<void>(
         pipe(
           map(() => store.session()),

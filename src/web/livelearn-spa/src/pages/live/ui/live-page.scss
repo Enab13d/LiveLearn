@@ -1,3 +1,5 @@
+@use 'mixins';
+
 :host {
   display: grid;
   gap: var(--app-space-4);
@@ -39,4 +41,33 @@
 // compact density shrinks buttons to 36px
 .touch-target {
   min-height: var(--app-touch-target);
+}
+
+// the chat beside the player from laptops up, below it on smaller screens
+.layout {
+  display: grid;
+  gap: var(--app-space-4);
+  align-items: start;
+
+  @include mixins.media-up(laptop) {
+    grid-template-columns: minmax(0, 1fr) var(--app-side-panel-width);
+  }
+}
+
+.ended {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--app-space-3);
+  aspect-ratio: 16 / 9;
+  padding: var(--app-space-4);
+  border-radius: var(--app-radius-md);
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  text-align: center;
+
+  p {
+    margin: 0;
+  }
 }

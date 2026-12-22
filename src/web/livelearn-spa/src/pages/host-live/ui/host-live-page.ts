@@ -23,6 +23,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { fluentArrowLeft, fluentCopy } from '@ng-icons/fluent-ui';
 import { notBlank } from '@shared/lib';
+import { LiveChat } from '@widgets/live-chat';
 import { map } from 'rxjs';
 import { HostLiveStore } from '../model/host-live.store';
 import { EndLiveSessionDialog } from './end-live-session-dialog';
@@ -38,6 +39,7 @@ const titleMaxLength = 200;
   imports: [
     DatePipe,
     FormField,
+    LiveChat,
     MatButton,
     MatError,
     MatFormField,
@@ -64,6 +66,7 @@ export class HostLivePage {
   private readonly clipboard = inject(DOCUMENT).defaultView?.navigator.clipboard;
 
   protected readonly titleMaxLength = titleMaxLength;
+  protected readonly chatTicket = () => this.store.watchTicket();
   // announced after copying
   private readonly copiedMessage = signal('');
 

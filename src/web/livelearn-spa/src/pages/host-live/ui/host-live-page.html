@@ -90,6 +90,13 @@
           <p class="error" role="alert">We couldn't end the session. Try again.</p>
         }
       }
+
+      <app-live-chat
+        [sessionId]="session.id"
+        [getWatchTicket]="chatTicket"
+        (ended)="store.sessionEnded()"
+        (joinFailed)="store.checkEnded()"
+      />
     } @else {
       <h1 #heading class="title" tabindex="-1">Go live</h1>
       <p class="muted">

@@ -1,7 +1,5 @@
 <!-- always rendered, so screen readers announce loading; errors use role="alert" -->
-<p class="cdk-visually-hidden" role="status">
-  {{ store.status() === 'loading' ? 'Loading the live session' : '' }}
-</p>
+<p class="cdk-visually-hidden" role="status">{{ announcement() }}</p>
 
 <a matButton class="back touch-target" [routerLink]="['/learn', courseId()]">
   <ng-icon name="fluentArrowLeft" aria-hidden="true" />
@@ -38,11 +36,28 @@
         <h1 class="title">{{ session.title }}</h1>
         <p class="muted">Live since {{ session.startedAt | date: 'shortTime' }}</p>
       </header>
-      <app-live-player
-        [url]="session.playbackUrl"
-        [label]="'Live stream: ' + session.title"
-        [getTicket]="watchTicket"
-      />
+      <div class="layout">
+        @if (store.ended()) {
+          <div #endedPanel class="ended" tabindex="-1">
+            <p>This live session has ended.</p>
+            <a matButton="outlined" class="touch-target" [routerLink]="['/learn', courseId()]">
+              Back to the course
+            </a>
+          </div>
+        } @else {
+          <app-live-player
+            [url]="session.playbackUrl"
+            [label]="'Live stream: ' + session.title"
+            [getTicket]="watchTicket"
+          />
+        }
+        <app-live-chat
+          [sessionId]="session.id"
+          [getWatchTicket]="chatTicket"
+          (ended)="store.markEnded()"
+          (joinFailed)="store.checkEnded()"
+        />
+      </div>
     } @else {
       <h1 class="title">Live session</h1>
       <div class="message">

@@ -1,5 +1,16 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { LiveChat } from '@widgets/live-chat';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  Injector,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatProgressBar } from '@angular/material/progress-bar';
@@ -15,7 +26,7 @@ import { LivePlayer } from './live-player';
 // owner and admins.
 @Component({
   selector: 'app-live-page',
-  imports: [DatePipe, LivePlayer, MatButton, MatProgressBar, NgIcon, RouterLink],
+  imports: [DatePipe, LiveChat, LivePlayer, MatButton, MatProgressBar, NgIcon, RouterLink],
   viewProviders: [provideIcons({ fluentArrowLeft })],
   providers: [LiveStore],
   templateUrl: './live-page.html',
@@ -24,15 +35,35 @@ import { LivePlayer } from './live-player';
 export class LivePage {
   protected readonly store = inject(LiveStore);
   private readonly route = inject(ActivatedRoute);
+  private readonly injector = inject(Injector);
 
   protected readonly courseId = toSignal(
     this.route.paramMap.pipe(map((params) => params.get('courseId') ?? '')),
     { requireSync: true },
   );
   protected readonly watchTicket = () => this.store.watchTicket();
+  protected readonly chatTicket = () => this.store.watchTicket().then(({ ticket }) => ticket);
+
+  // always rendered, so the end is announced even though its panel appears already filled in
+  protected readonly announcement = computed(() => {
+    if (this.store.status() === 'loading') return 'Loading the live session';
+    return this.store.ended() ? 'This live session has ended' : '';
+  });
+
+  private readonly endedPanel = viewChild<ElementRef<HTMLElement>>('endedPanel');
 
   constructor() {
     this.store.load(this.courseId);
+
+    // the player, or the chat input the viewer was typing in, is gone: focus what replaced it
+    effect(() => {
+      if (!this.store.ended()) return;
+      untracked(() =>
+        afterNextRender(() => this.endedPanel()?.nativeElement.focus(), {
+          injector: this.injector,
+        }),
+      );
+    });
   }
 
   protected retry(): void {
