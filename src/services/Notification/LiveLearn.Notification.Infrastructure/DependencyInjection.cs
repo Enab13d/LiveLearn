@@ -3,6 +3,7 @@ using LiveLearn.Notification.Domain.Entities;
 using LiveLearn.Notification.Infrastructure.Configuration;
 using LiveLearn.Notification.Infrastructure.Messaging.Consumers;
 using LiveLearn.Notification.Infrastructure.Persistence;
+using LiveLearn.Notification.Infrastructure.Projections;
 using LiveLearn.Notification.Infrastructure.Repositories;
 using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -15,6 +16,10 @@ namespace LiveLearn.Notification.Infrastructure;
 public static class DependencyInjectionExtensions
 {
     private const string NotificationsCollectionName = "notifications";
+
+    private const string CourseEnrollmentsCollectionName = "course_enrollments";
+
+    private const string CourseTitlesCollectionName = "course_titles";
 
     // The API maps its SignalR hub under this path.
     private const string HubsPath = "/hubs";
@@ -72,12 +77,27 @@ public static class DependencyInjectionExtensions
             return collection;
         });
         services.AddScoped<IUserNotificationRepository, UserNotificationRepository>();
+        services.AddSingleton(sp =>
+        {
+            var collection = sp.GetRequiredService<IMongoDatabase>().GetCollection<CourseEnrollment>(CourseEnrollmentsCollectionName);
+            CourseEnrollmentProjection.CreateIndexes(collection);
+            return collection;
+        });
+        services.AddSingleton(sp => sp.GetRequiredService<IMongoDatabase>().GetCollection<CourseTitle>(CourseTitlesCollectionName));
+        services.AddScoped<CourseEnrollmentProjection>();
+        services.AddScoped<CourseTitleProjection>();
 
         var rabbitMQOptions = configuration.GetRequiredSection(RabbitMQOptions.SectionName).Get<RabbitMQOptions>()
             ?? throw new InvalidOperationException("RabbitMQOptions options not defined");
 
         services.AddMassTransit(x =>
         {
+            x.AddConsumer<EnrollmentActivatedConsumer, EnrollmentActivatedConsumerDefinition>();
+            x.AddConsumer<EnrollmentRevokedConsumer, EnrollmentRevokedConsumerDefinition>();
+            x.AddConsumer<EnrollmentSnapshotConsumer, EnrollmentSnapshotConsumerDefinition>();
+            x.AddConsumer<CoursePublishedConsumer, CoursePublishedConsumerDefinition>();
+            x.AddConsumer<CourseTitleChangedConsumer, CourseTitleChangedConsumerDefinition>();
+
             // A user's connections may be on any instance, so each one gets every new notification on its own queue,
             // deleted when it stops. The notification is already stored, so there's no inbox or retry, and a failed push
             // is dropped rather than left in an _error queue that would outlive the instance (the client reloads the list

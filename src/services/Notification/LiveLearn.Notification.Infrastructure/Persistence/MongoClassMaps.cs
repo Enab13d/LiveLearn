@@ -1,6 +1,7 @@
 using LiveLearn.BuildingBlocks;
 using LiveLearn.Notification.Domain.Entities;
 using LiveLearn.Notification.Domain.Enums;
+using LiveLearn.Notification.Infrastructure.Projections;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 using MongoDB.Bson.Serialization.Serializers;
@@ -40,6 +41,22 @@ internal static class MongoClassMaps
             cm.MapMember(n => n.IsRead);
             cm.MapMember(n => n.CreatedAt).SetSerializer(DateTimeOffsetAsDate);
             cm.MapMember(n => n.ReadAt).SetSerializer(new NullableSerializer<DateTimeOffset>(DateTimeOffsetAsDate));
+        });
+
+        // Id is an ObjectId the driver generates on insert; the business key has its own unique index.
+        BsonClassMap.TryRegisterClassMap<CourseEnrollment>(cm =>
+        {
+            cm.AutoMap();
+            cm.MapMember(e => e.CourseId).SetSerializer(GuidSerializer);
+            cm.MapMember(e => e.StudentId).SetSerializer(GuidSerializer);
+            cm.MapMember(e => e.Status).SetSerializer(new EnumSerializer<CourseEnrollmentStatus>(BsonType.String));
+        });
+
+        BsonClassMap.TryRegisterClassMap<CourseTitle>(cm =>
+        {
+            cm.AutoMap();
+            cm.MapIdMember(c => c.CourseId).SetSerializer(GuidSerializer);
+            cm.MapMember(c => c.TitleSetAt).SetSerializer(DateTimeOffsetAsDate);
         });
     }
 }
