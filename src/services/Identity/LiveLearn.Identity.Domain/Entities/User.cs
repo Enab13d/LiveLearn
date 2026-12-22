@@ -41,6 +41,8 @@ public sealed class User : AggregateRoot<Guid>
         RaiseDomainEvent(new UserProfileUpdatedDomainEvent(Id, FirstName, LastName, DisplayName, AvatarUrl, Bio));
     }
 
+    public void SetAvatar(string avatarUrl) => AvatarUrl = avatarUrl;
+
     public void UpdateAuthData(string email)
     {
         Email = email;
