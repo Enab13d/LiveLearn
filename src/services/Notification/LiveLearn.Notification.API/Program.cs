@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json.Serialization;
 using HealthChecks.UI.Client;
 using LiveLearn.Notification.API.ExceptionHandlers;
+using LiveLearn.Notification.API.Hubs;
 using LiveLearn.Notification.API.Services;
 using LiveLearn.Notification.Application;
 using LiveLearn.Notification.Application.Services;
@@ -118,6 +119,8 @@ try
 
     builder.Services.AddHttpContextAccessor();
     builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+    builder.Services.AddSignalR();
+    builder.Services.AddSingleton<INotificationPush, SignalRNotificationPush>();
     builder.Services.AddNotificationApplication();
     builder.Services.AddNotificationInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
 
@@ -135,6 +138,8 @@ try
     app.UseAuthorization();
     app.UseSerilogRequestLogging();
     app.MapControllers();
+    // Under /hubs the JWT bearer handler also takes access_token from the query string (see AddNotificationInfrastructure).
+    app.MapHub<NotificationHub>("/hubs/notifications");
     app.MapHealthChecks("/health", new HealthCheckOptions
     {
         ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse

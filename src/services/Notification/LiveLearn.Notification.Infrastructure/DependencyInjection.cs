@@ -1,6 +1,7 @@
 using LiveLearn.Notification.Application.Repositories;
 using LiveLearn.Notification.Domain.Entities;
 using LiveLearn.Notification.Infrastructure.Configuration;
+using LiveLearn.Notification.Infrastructure.Messaging.Consumers;
 using LiveLearn.Notification.Infrastructure.Persistence;
 using LiveLearn.Notification.Infrastructure.Repositories;
 using MassTransit;
@@ -14,6 +15,9 @@ namespace LiveLearn.Notification.Infrastructure;
 public static class DependencyInjectionExtensions
 {
     private const string NotificationsCollectionName = "notifications";
+
+    // The API maps its SignalR hub under this path.
+    private const string HubsPath = "/hubs";
 
     public static IServiceCollection AddNotificationInfrastructure(this IServiceCollection services, IConfiguration configuration, bool isDevelopment)
     {
@@ -40,6 +44,18 @@ public static class DependencyInjectionExtensions
                 ValidIssuer = jwtOptions.ValidIssuer,
                 ValidAudience = jwtOptions.ValidAudience,
             };
+            // Browsers can't set headers on a WebSocket, so the SignalR client sends the token as access_token.
+            options.Events = new JwtBearerEvents
+            {
+                OnMessageReceived = context =>
+                {
+                    var accessToken = context.Request.Query["access_token"];
+                    if (!string.IsNullOrEmpty(accessToken) && context.Request.Path.StartsWithSegments(HubsPath))
+                        context.Token = accessToken;
+
+                    return Task.CompletedTask;
+                },
+            };
         });
         services.AddAuthorization();
 
@@ -62,6 +78,22 @@ public static class DependencyInjectionExtensions
 
         services.AddMassTransit(x =>
         {
+            // A user's connections may be on any instance, so each one gets every new notification on its own queue,
+            // deleted when it stops. The notification is already stored, so there's no inbox or retry, and a failed push
+            // is dropped rather than left in an _error queue that would outlive the instance (the client reloads the list
+            // on reconnect).
+            var pushEndpoint = $"notification-push-{Guid.NewGuid():N}";
+            x.AddConsumer<UserNotificationCreatedPushConsumer>().Endpoint(e =>
+            {
+                e.Name = pushEndpoint;
+                e.Temporary = true;
+            });
+            x.AddConfigureEndpointsCallback((name, cfg) =>
+            {
+                if (name != pushEndpoint) return;
+                cfg.DiscardFaultedMessages();
+                cfg.DiscardSkippedMessages();
+            });
             x.SetEndpointNameFormatter(new KebabCaseEndpointNameFormatter("notification", false));
 
             x.UsingRabbitMq((context, cfg) =>
