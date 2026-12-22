@@ -14,6 +14,9 @@ public sealed class LiveSession : AggregateRoot<Guid>
 {
     public const int MaxMessageLength = 500;
 
+    // Only the latest messages are kept: joining viewers get them as the chat history.
+    public const int ChatHistoryLimit = 50;
+
     // Not readonly: the MongoDB driver can only set a writable field when it loads a session.
     private List<ChatMessage> _chat = [];
 
@@ -75,6 +78,8 @@ public sealed class LiveSession : AggregateRoot<Guid>
 
         var message = new ChatMessage(senderId, senderName, trimmed, sentAt);
         _chat.Add(message);
+        if (_chat.Count > ChatHistoryLimit) _chat.RemoveRange(0, _chat.Count - ChatHistoryLimit);
+        RaiseDomainEvent(new ChatMessagePostedDomainEvent(Id, message));
 
         return message;
     }

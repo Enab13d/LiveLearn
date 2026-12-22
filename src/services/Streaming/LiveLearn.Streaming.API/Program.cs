@@ -43,6 +43,12 @@ try
             .Destructure.ByTransforming<GetStreamUrlQuery>(q => new { q.VideoId, WatchTicket = "***" })
             .Destructure.ByTransforming<GetPlaylistQuery>(q => new { q.VideoId, q.Rendition, WatchTicket = "***" })
             .Destructure.ByTransforming<JoinVideoProgressCommand>(c => new { c.VideoId, c.UserId, Ticket = "***" })
+            // Live tickets and the stream key are credentials too; chat content is user content, so only its length.
+            .Destructure.ByTransforming<StartLiveSessionCommand>(c => new { HostTicket = "***", c.Title })
+            .Destructure.ByTransforming<GetActiveLiveSessionQuery>(q => new { q.CourseId, WatchTicket = "***" })
+            .Destructure.ByTransforming<AuthorizeLiveMediaCommand>(c => new { c.Action, c.Protocol, c.Path, Token = "***" })
+            .Destructure.ByTransforming<JoinLiveSessionCommand>(c => new { c.SessionId, c.UserId, WatchTicket = "***" })
+            .Destructure.ByTransforming<PostChatMessageCommand>(c => new { c.SessionId, c.SenderId, ContentLength = c.Content?.Length })
             .Enrich.WithProperty("Service", builder.Environment.ApplicationName)
             .WriteTo.OpenTelemetry(options =>
             {
@@ -127,6 +133,9 @@ try
     builder.Services.AddScoped<ICurrentUser, CurrentUser>();
     builder.Services.AddSignalR();
     builder.Services.AddSingleton<IVideoProgressNotifier, SignalRVideoProgressNotifier>();
+    builder.Services.AddSingleton<ILiveSessionNotifier, SignalRLiveSessionNotifier>();
+    builder.Services.AddSingleton<LiveViewerRegistry>();
+    builder.Services.AddHostedService<LiveViewerCountBroadcaster>();
     builder.Services.AddStreamingApplication();
     builder.Services.AddStreamingInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
 
@@ -146,6 +155,7 @@ try
     app.MapControllers();
     // Under /hubs the JWT bearer handler also takes access_token from the query string (see AddStreamingInfrastructure).
     app.MapHub<VideoProgressHub>("/hubs/video-progress");
+    app.MapHub<LiveSessionHub>("/hubs/live-sessions");
     app.MapHealthChecks("/health", new HealthCheckOptions
     {
         ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse

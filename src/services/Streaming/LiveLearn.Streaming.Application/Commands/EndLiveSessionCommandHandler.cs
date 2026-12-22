@@ -25,7 +25,7 @@ internal sealed class EndLiveSessionCommandHandler(
         // End raises LiveStreamEndedDomainEvent; its handler stages the integration event in the outbox,
         // committed with this update.
         session.End(timeProvider.GetUtcNow());
-        await repository.UpdateAsync(session, ct);
+        await repository.UpdateStatusAsync(session, ct);
 
         return Result.Success();
     }

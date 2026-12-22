@@ -1,4 +1,5 @@
 using LiveLearn.Streaming.Domain.Entities;
+using LiveLearn.Streaming.Domain.ValueObjects;
 
 namespace LiveLearn.Streaming.Application.Repositories;
 
@@ -13,5 +14,10 @@ public interface ILiveSessionRepository
 
     Task AddAsync(LiveSession session, CancellationToken ct = default);
 
-    Task UpdateAsync(LiveSession session, CancellationToken ct = default);
+    // Writes Status and EndedAt only, so a chat message appended meanwhile is never overwritten.
+    Task UpdateStatusAsync(LiveSession session, CancellationToken ct = default);
+
+    // Appends one message and trims the stored chat to LiveSession.ChatHistoryLimit, atomically, so concurrent
+    // posts never overwrite each other.
+    Task AppendChatMessageAsync(LiveSession session, ChatMessage message, CancellationToken ct = default);
 }

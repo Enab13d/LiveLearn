@@ -93,11 +93,11 @@ public static class DependencyInjectionExtensions
             x.AddConsumer<LectureVideoUploadedConsumer, LectureVideoUploadedConsumerDefinition>();
             x.AddConsumer<TranscodeVideoConsumer, TranscodeVideoConsumerDefinition>();
 
-            // A video's clients may be connected to any instance, so each one gets every update on its own queue,
-            // deleted when it stops. Nothing is stored, so there's no inbox or retry, and a failed push is dropped
+            // A video's or a live session's clients may be connected to any instance, so each one gets every update on
+            // its own queue, deleted when it stops. Nothing is stored, so there's no inbox or retry, and a failed push is dropped
             // rather than left in an _error queue that would outlive the instance. One message at a time keeps the
             // updates in order.
-            var notificationEndpoint = $"streaming-video-notifications-{Guid.NewGuid():N}";
+            var notificationEndpoint = $"streaming-notifications-{Guid.NewGuid():N}";
             void NotificationEndpoint(IEndpointRegistrationConfigurator e)
             {
                 e.Name = notificationEndpoint;
@@ -107,6 +107,8 @@ public static class DependencyInjectionExtensions
             x.AddConsumer<VideoProgressNotificationConsumer>().Endpoint(NotificationEndpoint);
             x.AddConsumer<VideoReadyNotificationConsumer>().Endpoint(NotificationEndpoint);
             x.AddConsumer<VideoFailedNotificationConsumer>().Endpoint(NotificationEndpoint);
+            x.AddConsumer<LiveChatMessageNotificationConsumer>().Endpoint(NotificationEndpoint);
+            x.AddConsumer<LiveSessionEndedNotificationConsumer>().Endpoint(NotificationEndpoint);
             x.AddConfigureEndpointsCallback((name, cfg) =>
             {
                 if (name != notificationEndpoint) return;
