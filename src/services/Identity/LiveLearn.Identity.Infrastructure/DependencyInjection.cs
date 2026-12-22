@@ -1,11 +1,15 @@
-﻿using LiveLearn.BuildingBlocks;
+﻿using Amazon.Runtime;
+using Amazon.S3;
+using LiveLearn.BuildingBlocks;
 using LiveLearn.Identity.Application.Repositories;
+using LiveLearn.Identity.Application.Services;
 using LiveLearn.Identity.Infrastructure.Authentication;
 using LiveLearn.Identity.Application.Authorization;
 using LiveLearn.Identity.Infrastructure.Configuration;
 using LiveLearn.Identity.Infrastructure.Context;
 using LiveLearn.Identity.Infrastructure.Messaging;
 using LiveLearn.Identity.Infrastructure.Repositories;
+using LiveLearn.Identity.Infrastructure.Services;
 using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -52,6 +56,19 @@ public static class DependencyInjectionExtensions
         services.AddDbContext<IdentityDbContext>(options =>
             options.UseNpgsql(connectionString));
 
+        services.AddOptions<StorageOptions>()
+            .Bind(configuration.GetRequiredSection(StorageOptions.SectionName))
+            .Validate(o => IsAbsoluteUrl(o.ServiceUrl) && IsAbsoluteUrl(o.PublicServiceUrl),
+                "Storage:ServiceUrl and Storage:PublicServiceUrl must be absolute URLs")
+            .ValidateOnStart();
+        var storageOptions = configuration.GetRequiredSection(StorageOptions.SectionName).Get<StorageOptions>()
+            ?? throw new InvalidOperationException("StorageOptions options not defined");
+
+        // Server-side calls go through the internal endpoint; presigned URLs must be signed for the one the browser reaches.
+        services.AddSingleton<IAmazonS3>(_ => CreateS3Client(storageOptions.ServiceUrl));
+        services.AddKeyedSingleton<IAmazonS3>(MinioAvatarStorage.PublicClientKey, (_, _) => CreateS3Client(storageOptions.PublicServiceUrl));
+        services.AddScoped<IAvatarStorage, MinioAvatarStorage>();
+
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddSingleton(TimeProvider.System);
@@ -89,4 +106,15 @@ public static class DependencyInjectionExtensions
 
         return services;
     }
+
+    private static bool IsAbsoluteUrl(string url) => Uri.TryCreate(url, UriKind.Absolute, out _);
+
+    private static AmazonS3Client CreateS3Client(string serviceUrl) => new(new AmazonS3Config
+    {
+        ServiceURL = serviceUrl,
+        ForcePathStyle = true,
+        AuthenticationRegion = "us-east-1",
+        RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
+        ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED,
+    });
 }

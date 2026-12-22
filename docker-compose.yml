@@ -20,6 +20,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
     environment:
       - ASPNETCORE_URLS=http://0.0.0.0:8080
       - ConnectionStrings__UsersDb=Host=postgres;Port=5432;Database=livelearn_identity;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable
