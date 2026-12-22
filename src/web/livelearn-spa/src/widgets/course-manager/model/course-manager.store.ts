@@ -18,6 +18,7 @@ import {
   pipe,
   switchMap,
   tap,
+  throwError,
 } from 'rxjs';
 import {
   CourseApi,
@@ -145,11 +146,25 @@ export const CourseManagerStore = signalStore(
     ) => {
       // task ids whose title is in, on its way, or failed
       const requestedTitles = new Set<string>();
-      const reload = (courseId: string) =>
-        courseApi.getById(courseId).pipe(
+      // Changes reload on their own, so reloads can overlap; only the latest one decides what
+      // shows, or an older response arriving last would undo a newer change (or a newer success)
+      // on screen. So does one for a course no longer loaded (the route moved on while a save was
+      // in flight). A superseded one still completes, so its caller's status settles.
+      let latestReload = 0;
+      let loadedCourseId: string | null = null;
+      const reload = (courseId: string): Observable<ManagedCourse | null> => {
+        // started after the route moved on: it mustn't take the place of the loaded course's reload
+        if (courseId !== loadedCourseId) return of(null);
+        const reloadId = ++latestReload;
+        const isLatest = () => reloadId === latestReload && courseId === loadedCourseId;
+        return courseApi.getById(courseId).pipe(
           map(toManagedCourse),
-          tap((course) => patchState(store, { course })),
+          tap((course) => {
+            if (isLatest()) patchState(store, { course, status: 'loaded' });
+          }),
+          catchError((error: unknown) => (isLatest() ? throwError(() => error) : of(null))),
         );
+      };
 
       // After a saved change: a failed reload must not look like a failed save (a retry would add the
       // section twice), so it shows as the outline's load error instead.
@@ -280,21 +295,19 @@ export const CourseManagerStore = signalStore(
                 archiveCourseStatus: 'idle',
               }),
             ),
-            switchMap((courseId) =>
-              reload(courseId).pipe(
-                tap(() => patchState(store, { status: 'loaded' })),
+            switchMap((courseId) => {
+              loadedCourseId = courseId;
+              return reload(courseId).pipe(
                 catchError((error: unknown) => {
                   const notFound = error instanceof HttpErrorResponse && error.status === 404;
                   if (!notFound) console.error('Loading the course failed', error);
                   patchState(store, { status: notFound ? 'loaded' : 'error' });
                   return EMPTY;
                 }),
-              ),
-            ),
+              );
+            }),
           ),
         ),
-        // After a change made elsewhere, such as a task assigned from the picker dialog. It may have
-        // fixed what kept the course from publishing or archiving.
         // After a change made elsewhere, such as a task assigned from the picker dialog. It may have
         // fixed what kept the course from publishing or archiving. refreshStatus holds other
         // changes back until it's in, like any save's reload.

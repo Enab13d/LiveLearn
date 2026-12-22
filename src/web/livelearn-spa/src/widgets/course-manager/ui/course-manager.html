@@ -146,6 +146,8 @@
                         class="touch-target"
                         type="button"
                         [attr.aria-label]="'Rename section ' + section.title"
+                        disabledInteractive
+                        [disabled]="!canEdit()"
                         [id]="'rename-' + section.id"
                         (click)="openEditor({ kind: 'section', sectionId: section.id })"
                       >
@@ -157,6 +159,8 @@
                           class="touch-target"
                           type="button"
                           [attr.aria-label]="'Add lecture to ' + section.title"
+                          disabledInteractive
+                          [disabled]="!canEdit()"
                           [id]="'add-lecture-' + section.id"
                           (click)="openEditor({ kind: 'new-lecture', sectionId: section.id })"
                         >
@@ -167,6 +171,8 @@
                           class="touch-target"
                           type="button"
                           [attr.aria-label]="'Assign task to ' + section.title"
+                          disabledInteractive
+                          [disabled]="!canArchive()"
                           (click)="openAssign(section.id, section.title)"
                         >
                           Assign task
@@ -176,6 +182,8 @@
                           class="touch-target"
                           type="button"
                           [attr.aria-label]="'Archive section ' + section.title"
+                          disabledInteractive
+                          [disabled]="!canArchive()"
                           (click)="confirmArchive({ sectionId: section.id }, section.title)"
                         >
                           Archive
@@ -293,6 +301,8 @@
                             type="button"
                             matTooltip="Edit lecture"
                             [attr.aria-label]="'Edit ' + lecture.title"
+                            disabledInteractive
+                            [disabled]="!canEdit()"
                             [id]="'edit-' + lecture.id"
                             (click)="
                               openEditor({
@@ -323,6 +333,8 @@
                               type="button"
                               matTooltip="Archive lecture"
                               [attr.aria-label]="'Archive ' + lecture.title"
+                              disabledInteractive
+                              [disabled]="!canArchive()"
                               (click)="
                                 confirmArchive(
                                   { sectionId: section.id, lectureId: lecture.id },
@@ -392,6 +404,8 @@
                             [attr.aria-label]="
                               'Unassign ' + taskTitle(task) + ' from ' + section.title
                             "
+                            disabledInteractive
+                            [disabled]="!canArchive()"
                             (click)="confirmUnassign(section.id, section.title, task)"
                           >
                             <ng-icon name="fluentLinkDismiss" aria-hidden="true" />
@@ -424,6 +438,8 @@
               class="touch-target"
               type="button"
               id="add-section"
+              disabledInteractive
+              [disabled]="!canEdit()"
               (click)="openEditor({ kind: 'new-section' })"
             >
               Add section

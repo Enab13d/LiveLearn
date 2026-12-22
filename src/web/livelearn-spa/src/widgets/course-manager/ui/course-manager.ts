@@ -138,10 +138,15 @@ export class CourseManager {
   );
   // Archiving waits for any change in flight, whose reload could race its own, and for moves, which
   // its reload would hide. An open editor doesn't matter: the item it edits has no Archive button.
-  private readonly canArchive = computed(
+  protected readonly canArchive = computed(
     () =>
       !this.changeInFlight() &&
       (this.store.reorderStatus() === 'idle' || this.store.reorderStatus() === 'error'),
+  );
+  // Editors wait for a change in flight, whose save would close the next one, and for moves,
+  // which the editor's reload could hide (see openEditor).
+  protected readonly canEdit = computed(
+    () => !this.changeInFlight() && this.store.reorderStatus() !== 'saving',
   );
   // a change that reloads the course once saved
   private readonly changeInFlight = computed(
@@ -231,7 +236,7 @@ export class CourseManager {
   protected openEditor(editor: Editor): void {
     // one change at a time: a save in flight would close the next editor when it finishes, and
     // a move in flight could be hidden by the reload after the editor's save
-    if (this.changeInFlight() || this.store.reorderStatus() === 'saving') return;
+    if (!this.canEdit()) return;
     this.savedMessage.set('');
     this.store.resetSave();
     this.editor.set(editor);
