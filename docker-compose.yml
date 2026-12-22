@@ -146,6 +146,22 @@ services:
     networks:
       - livelearn-private-network
 
+  certificate-service:
+    image: ${DOCKER_REGISTRY-}certificate-service
+    build:
+      context: .
+      dockerfile: src/services/Certificate/LiveLearn.Certificate.API/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_URLS=http://0.0.0.0:8080
+      - ConnectionStrings__CertificateDb=Host=postgres;Port=5432;Database=livelearn_certificate;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable
+    networks:
+      - livelearn-private-network
+
   # Live sessions (US-ST02): OBS on the host publishes RTMP to :1935; browsers read HLS (:8888) only through the
   # gateway. Every publish and read is authorized by streaming-service.
   mediamtx:
