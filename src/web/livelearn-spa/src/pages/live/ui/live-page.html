@@ -1,0 +1,60 @@
+<!-- always rendered, so screen readers announce loading; errors use role="alert" -->
+<p class="cdk-visually-hidden" role="status">
+  {{ store.status() === 'loading' ? 'Loading the live session' : '' }}
+</p>
+
+<a matButton class="back touch-target" [routerLink]="['/learn', courseId()]">
+  <ng-icon name="fluentArrowLeft" aria-hidden="true" />
+  Back to the course
+</a>
+
+@switch (store.status()) {
+  @case ('error') {
+    <h1 class="title">Live session</h1>
+    <div class="message" role="alert">
+      <p>We couldn't check whether this course is live.</p>
+      <button matButton="outlined" class="touch-target" type="button" (click)="retry()">
+        Try again
+      </button>
+    </div>
+  }
+  @case ('loaded') {
+    @if (store.unavailable(); as unavailable) {
+      <h1 class="title">Live session</h1>
+      <div class="message">
+        <p>
+          {{
+            unavailable === 'not-found'
+              ? "We couldn't find this course."
+              : 'Live sessions are for students enrolled in the course.'
+          }}
+        </p>
+        <a matButton="outlined" class="touch-target" [routerLink]="['/courses', courseId()]">
+          View the course
+        </a>
+      </div>
+    } @else if (store.session(); as session) {
+      <header class="header">
+        <h1 class="title">{{ session.title }}</h1>
+        <p class="muted">Live since {{ session.startedAt | date: 'shortTime' }}</p>
+      </header>
+      <app-live-player
+        [url]="session.playbackUrl"
+        [label]="'Live stream: ' + session.title"
+        [getTicket]="watchTicket"
+      />
+    } @else {
+      <h1 class="title">Live session</h1>
+      <div class="message">
+        <p>No live session right now.</p>
+        <button matButton="outlined" class="touch-target" type="button" (click)="retry()">
+          Check again
+        </button>
+      </div>
+    }
+  }
+  @default {
+    <h1 class="title">Live session</h1>
+    <mat-progress-bar mode="indeterminate" aria-label="Loading the live session" />
+  }
+}

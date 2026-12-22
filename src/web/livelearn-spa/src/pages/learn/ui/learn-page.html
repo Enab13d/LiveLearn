@@ -14,18 +14,25 @@
     @if (outline(); as outline) {
       <header class="header">
         <h1 class="course-title">{{ outline.title }}</h1>
-        @if (collapsibleNav()) {
-          <button
-            matButton="outlined"
-            type="button"
-            aria-controls="course-content"
-            [attr.aria-expanded]="navOpen()"
-            (click)="navOpen.set(!navOpen())"
-          >
-            <ng-icon name="fluentTextBulletList" aria-hidden="true" />
-            Course content
-          </button>
-        }
+        <div class="header-actions">
+          <!-- no schedule: the live page says whether a session is on right now -->
+          <a matButton="outlined" [routerLink]="['/live', courseId()]">
+            <ng-icon name="fluentLive" aria-hidden="true" />
+            Live session
+          </a>
+          @if (collapsibleNav()) {
+            <button
+              matButton="outlined"
+              type="button"
+              aria-controls="course-content"
+              [attr.aria-expanded]="navOpen()"
+              (click)="navOpen.set(!navOpen())"
+            >
+              <ng-icon name="fluentTextBulletList" aria-hidden="true" />
+              Course content
+            </button>
+          }
+        </div>
       </header>
 
       @if (preview()) {

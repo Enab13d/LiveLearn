@@ -13,6 +13,12 @@
   gap: var(--app-space-2);
 }
 
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-2);
+}
+
 .course-title {
   margin: 0;
   font: var(--mat-sys-title-large);

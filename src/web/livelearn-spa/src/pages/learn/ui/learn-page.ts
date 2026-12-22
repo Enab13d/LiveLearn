@@ -17,7 +17,7 @@ import { MatProgressBar } from '@angular/material/progress-bar';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { fluentTextBulletList } from '@ng-icons/fluent-ui';
+import { fluentLive, fluentTextBulletList } from '@ng-icons/fluent-ui';
 import { LearningOutline, LearningStore, LectureRef } from '@entities/course';
 import { EnrollmentStore } from '@entities/enrollment';
 import { CompleteLectureButton, CompleteLectureStore } from '@features/complete-lecture';
@@ -54,7 +54,7 @@ import { LearningOutlineNav } from './learning-outline';
     TakeQuizStore,
     SubmitHomeworkStore,
   ],
-  viewProviders: [provideIcons({ fluentTextBulletList })],
+  viewProviders: [provideIcons({ fluentLive, fluentTextBulletList })],
   templateUrl: './learn-page.html',
   styleUrl: './learn-page.scss',
 })

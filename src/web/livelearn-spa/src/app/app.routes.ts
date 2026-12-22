@@ -41,7 +41,7 @@ export const routes: Routes = [
     loadComponent: () => import('@pages/learn').then((m) => m.LearnPage),
   },
   {
-    path: 'live/:sessionId',
+    path: 'live/:courseId',
     canMatch: [authGuard],
     title: 'Live session',
     loadComponent: () => import('@pages/live').then((m) => m.LivePage),

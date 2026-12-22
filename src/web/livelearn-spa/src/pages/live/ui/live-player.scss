@@ -1,0 +1,46 @@
+:host {
+  display: block;
+}
+
+.frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--app-radius-md);
+  overflow: hidden;
+  // the letterbox around the picture; M3's scrim is black in both themes
+  background: var(--mat-sys-scrim);
+}
+
+video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.progress {
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+.message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--app-space-3);
+  padding: var(--app-space-4);
+  text-align: center;
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+
+  p {
+    margin: 0;
+  }
+}
+
+// compact density shrinks buttons to 36px
+.touch-target {
+  min-height: var(--app-touch-target);
+}
