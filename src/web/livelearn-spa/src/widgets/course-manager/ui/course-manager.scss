@@ -222,6 +222,15 @@
   color: var(--mat-sys-error);
 }
 
+.note {
+  margin: 0;
+  padding: var(--app-space-2) var(--app-space-3);
+  border-radius: var(--app-radius-md);
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+}
+
 // compact density shrinks buttons to 36px
 .touch-target {
   min-height: var(--app-touch-target);

@@ -125,11 +125,14 @@ export class CourseManager {
     const editor = this.editor();
     return editor ? keyOf(editor) : null;
   });
+  // Catalog refuses every change to an archived course: its controls are hidden
+  protected readonly readOnly = computed(() => this.store.course()?.status === 'Archived');
   // Moves wait while an editor is open, and while a reload is coming that would overwrite the
   // shown order (an editor's save, a publish, an archive, or a failed move's reload).
   protected readonly canReorder = computed(
     () =>
       this.editor() === null &&
+      !this.readOnly() &&
       !this.changeInFlight() &&
       this.store.reorderStatus() !== 'reloading',
   );
@@ -196,6 +199,12 @@ export class CourseManager {
         );
         this.closeEditor();
       });
+    });
+
+    // An editor still open when the course turns archived (here or in another tab) could no
+    // longer save. Not closeEditor(): the button it would refocus is gone.
+    effect(() => {
+      if (this.readOnly()) untracked(() => this.editor.set(null));
     });
 
     // the Publish button is gone once published; focus moves to the heading the badge sits by

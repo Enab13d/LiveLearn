@@ -71,6 +71,12 @@
       @if (store.archiveCourseStatus() === 'error') {
         <p class="error" role="alert">We couldn't archive the course. Try again.</p>
       }
+      @if (readOnly()) {
+        <p class="note">
+          This course is archived, so its content can't be changed. Enrolled students keep their
+          access.
+        </p>
+      }
 
       <section class="content" aria-labelledby="content-heading">
         <h2 id="content-heading" class="content-title">Content</h2>
@@ -108,69 +114,75 @@
                 />
               } @else {
                 <div class="section-header">
-                  <!-- drag with a pointer; with the keyboard, focus it and press the up and down arrow keys -->
-                  <button
-                    matIconButton
-                    cdkDragHandle
-                    class="drag-handle"
-                    type="button"
-                    aria-keyshortcuts="ArrowUp ArrowDown"
-                    [attr.aria-label]="'Reorder section ' + section.title"
-                    [attr.aria-disabled]="!canReorder()"
-                    [id]="'move-' + section.id"
-                    (keydown.arrowup)="moveSection($event, section.id, sectionIndex - 1)"
-                    (keydown.arrowdown)="moveSection($event, section.id, sectionIndex + 1)"
-                  >
-                    <ng-icon name="fluentReOrderDotsVertical" aria-hidden="true" />
-                  </button>
+                  @if (readOnly()) {
+                    <span class="handle-slot"></span>
+                  } @else {
+                    <!-- drag with a pointer; with the keyboard, focus it and press the up and down arrow keys -->
+                    <button
+                      matIconButton
+                      cdkDragHandle
+                      class="drag-handle"
+                      type="button"
+                      aria-keyshortcuts="ArrowUp ArrowDown"
+                      [attr.aria-label]="'Reorder section ' + section.title"
+                      [attr.aria-disabled]="!canReorder()"
+                      [id]="'move-' + section.id"
+                      (keydown.arrowup)="moveSection($event, section.id, sectionIndex - 1)"
+                      (keydown.arrowdown)="moveSection($event, section.id, sectionIndex + 1)"
+                    >
+                      <ng-icon name="fluentReOrderDotsVertical" aria-hidden="true" />
+                    </button>
+                  }
                   <h3 class="section-title">
                     {{ section.title }}
                     @if (section.isArchived) {
                       <span class="archived-label">(archived)</span>
                     }
                   </h3>
-                  <div class="actions">
-                    <button
-                      matButton
-                      class="touch-target"
-                      type="button"
-                      [attr.aria-label]="'Rename section ' + section.title"
-                      [id]="'rename-' + section.id"
-                      (click)="openEditor({ kind: 'section', sectionId: section.id })"
-                    >
-                      Rename
-                    </button>
-                    @if (!section.isArchived) {
+                  @if (!readOnly()) {
+                    <div class="actions">
                       <button
                         matButton
                         class="touch-target"
                         type="button"
-                        [attr.aria-label]="'Add lecture to ' + section.title"
-                        [id]="'add-lecture-' + section.id"
-                        (click)="openEditor({ kind: 'new-lecture', sectionId: section.id })"
+                        [attr.aria-label]="'Rename section ' + section.title"
+                        [id]="'rename-' + section.id"
+                        (click)="openEditor({ kind: 'section', sectionId: section.id })"
                       >
-                        Add lecture
+                        Rename
                       </button>
-                      <button
-                        matButton
-                        class="touch-target"
-                        type="button"
-                        [attr.aria-label]="'Assign task to ' + section.title"
-                        (click)="openAssign(section.id, section.title)"
-                      >
-                        Assign task
-                      </button>
-                      <button
-                        matButton
-                        class="touch-target"
-                        type="button"
-                        [attr.aria-label]="'Archive section ' + section.title"
-                        (click)="confirmArchive({ sectionId: section.id }, section.title)"
-                      >
-                        Archive
-                      </button>
-                    }
-                  </div>
+                      @if (!section.isArchived) {
+                        <button
+                          matButton
+                          class="touch-target"
+                          type="button"
+                          [attr.aria-label]="'Add lecture to ' + section.title"
+                          [id]="'add-lecture-' + section.id"
+                          (click)="openEditor({ kind: 'new-lecture', sectionId: section.id })"
+                        >
+                          Add lecture
+                        </button>
+                        <button
+                          matButton
+                          class="touch-target"
+                          type="button"
+                          [attr.aria-label]="'Assign task to ' + section.title"
+                          (click)="openAssign(section.id, section.title)"
+                        >
+                          Assign task
+                        </button>
+                        <button
+                          matButton
+                          class="touch-target"
+                          type="button"
+                          [attr.aria-label]="'Archive section ' + section.title"
+                          (click)="confirmArchive({ sectionId: section.id }, section.title)"
+                        >
+                          Archive
+                        </button>
+                      }
+                    </div>
+                  }
                 </div>
               }
 
@@ -236,25 +248,29 @@
                         }
                       }
                     } @else {
-                      <!-- the arrow keys go on into the next active section at either end -->
-                      <button
-                        matIconButton
-                        cdkDragHandle
-                        class="drag-handle"
-                        type="button"
-                        aria-keyshortcuts="ArrowUp ArrowDown"
-                        [attr.aria-label]="'Reorder lecture ' + lecture.title"
-                        [attr.aria-disabled]="!canReorder()"
-                        [id]="'move-' + lecture.id"
-                        (keydown.arrowup)="
-                          moveLecture($event, section.id, lecture.id, lectureIndex - 1)
-                        "
-                        (keydown.arrowdown)="
-                          moveLecture($event, section.id, lecture.id, lectureIndex + 1)
-                        "
-                      >
-                        <ng-icon name="fluentReOrderDotsVertical" aria-hidden="true" />
-                      </button>
+                      @if (readOnly()) {
+                        <span class="handle-slot"></span>
+                      } @else {
+                        <!-- the arrow keys go on into the next active section at either end -->
+                        <button
+                          matIconButton
+                          cdkDragHandle
+                          class="drag-handle"
+                          type="button"
+                          aria-keyshortcuts="ArrowUp ArrowDown"
+                          [attr.aria-label]="'Reorder lecture ' + lecture.title"
+                          [attr.aria-disabled]="!canReorder()"
+                          [id]="'move-' + lecture.id"
+                          (keydown.arrowup)="
+                            moveLecture($event, section.id, lecture.id, lectureIndex - 1)
+                          "
+                          (keydown.arrowdown)="
+                            moveLecture($event, section.id, lecture.id, lectureIndex + 1)
+                          "
+                        >
+                          <ng-icon name="fluentReOrderDotsVertical" aria-hidden="true" />
+                        </button>
+                      }
                       <!-- the tooltip is for pointers; screen readers get the hidden text -->
                       <span class="item-type" [matTooltip]="lecture.type">
                         <ng-icon
@@ -271,50 +287,52 @@
                       </span>
                       <!-- a fixed slot per control, so every row lines up whichever it has -->
                       <span class="item-controls">
-                        <button
-                          matIconButton
-                          type="button"
-                          matTooltip="Edit lecture"
-                          [attr.aria-label]="'Edit ' + lecture.title"
-                          [id]="'edit-' + lecture.id"
-                          (click)="
-                            openEditor({
-                              kind: 'lecture',
-                              sectionId: section.id,
-                              lectureId: lecture.id,
-                            })
-                          "
-                        >
-                          <ng-icon name="fluentEdit" aria-hidden="true" />
-                        </button>
-                        @if (lecture.type === 'Video' && !lecture.isArchived) {
+                        @if (!readOnly()) {
                           <button
                             matIconButton
-                            class="video-slot"
                             type="button"
-                            matTooltip="Upload or check the video"
-                            [attr.aria-label]="'Video for ' + lecture.title"
-                            (click)="openVideo(lecture.id, lecture.title)"
-                          >
-                            <ng-icon name="fluentVideoClip" aria-hidden="true" />
-                          </button>
-                        }
-                        @if (!lecture.isArchived) {
-                          <button
-                            matIconButton
-                            class="archive-slot"
-                            type="button"
-                            matTooltip="Archive lecture"
-                            [attr.aria-label]="'Archive ' + lecture.title"
+                            matTooltip="Edit lecture"
+                            [attr.aria-label]="'Edit ' + lecture.title"
+                            [id]="'edit-' + lecture.id"
                             (click)="
-                              confirmArchive(
-                                { sectionId: section.id, lectureId: lecture.id },
-                                lecture.title
-                              )
+                              openEditor({
+                                kind: 'lecture',
+                                sectionId: section.id,
+                                lectureId: lecture.id,
+                              })
                             "
                           >
-                            <ng-icon name="fluentArchive" aria-hidden="true" />
+                            <ng-icon name="fluentEdit" aria-hidden="true" />
                           </button>
+                          @if (lecture.type === 'Video' && !lecture.isArchived) {
+                            <button
+                              matIconButton
+                              class="video-slot"
+                              type="button"
+                              matTooltip="Upload or check the video"
+                              [attr.aria-label]="'Video for ' + lecture.title"
+                              (click)="openVideo(lecture.id, lecture.title)"
+                            >
+                              <ng-icon name="fluentVideoClip" aria-hidden="true" />
+                            </button>
+                          }
+                          @if (!lecture.isArchived) {
+                            <button
+                              matIconButton
+                              class="archive-slot"
+                              type="button"
+                              matTooltip="Archive lecture"
+                              [attr.aria-label]="'Archive ' + lecture.title"
+                              (click)="
+                                confirmArchive(
+                                  { sectionId: section.id, lectureId: lecture.id },
+                                  lecture.title
+                                )
+                              "
+                            >
+                              <ng-icon name="fluentArchive" aria-hidden="true" />
+                            </button>
+                          }
                         }
                       </span>
                     }
@@ -365,7 +383,7 @@
                         }
                       </span>
                       <span class="item-controls">
-                        @if (!task.isArchived) {
+                        @if (!task.isArchived && !readOnly()) {
                           <button
                             matIconButton
                             class="archive-slot"
@@ -390,7 +408,9 @@
           }
         </div>
 
-        @if (isEditing('new-section')) {
+        @if (readOnly()) {
+          <!-- no Add section: an archived course is read-only -->
+        } @else if (isEditing('new-section')) {
           <app-section-form
             [saving]="store.saveStatus() === 'loading'"
             [failed]="store.saveStatus() === 'error'"
