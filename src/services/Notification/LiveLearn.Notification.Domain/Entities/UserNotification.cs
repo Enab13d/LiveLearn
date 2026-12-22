@@ -1,4 +1,5 @@
 using LiveLearn.BuildingBlocks;
+using LiveLearn.Notification.Domain.DomainEvents;
 using LiveLearn.Notification.Domain.Enums;
 
 namespace LiveLearn.Notification.Domain.Entities;
@@ -53,16 +54,25 @@ public sealed class UserNotification : AggregateRoot<Guid>
 
     private static UserNotification New(
         NotificationAudience audience, Guid? recipientId, NotificationType type, Guid sourceId,
-        string title, string body, string actionUrl, DateTimeOffset createdAt) => new()
+        string title, string body, string actionUrl, DateTimeOffset createdAt)
     {
-        Id = Guid.NewGuid(),
-        Audience = audience,
-        RecipientId = recipientId,
-        Type = type,
-        SourceId = sourceId,
-        Title = title,
-        Body = body,
-        ActionUrl = actionUrl,
-        CreatedAt = createdAt
-    };
+        var notification = new UserNotification
+        {
+            Id = Guid.NewGuid(),
+            Audience = audience,
+            RecipientId = recipientId,
+            Type = type,
+            SourceId = sourceId,
+            Title = title,
+            Body = body,
+            ActionUrl = actionUrl,
+            CreatedAt = createdAt
+        };
+
+        // Its handler pushes the notification to the recipient's open connections.
+        notification.RaiseDomainEvent(new UserNotificationCreatedDomainEvent(
+            notification.Id, audience, recipientId, type, title, body, actionUrl, createdAt));
+
+        return notification;
+    }
 }

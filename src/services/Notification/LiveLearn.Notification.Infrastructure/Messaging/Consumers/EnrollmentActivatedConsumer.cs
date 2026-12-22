@@ -1,18 +1,34 @@
 using LiveLearn.Contracts.Enrollment;
+using LiveLearn.Notification.Application.Commands;
 using LiveLearn.Notification.Infrastructure.Projections;
 using MassTransit;
+using MediatR;
+using Microsoft.Extensions.Logging;
 
 namespace LiveLearn.Notification.Infrastructure.Messaging.Consumers;
 
 
-// Projection only for now; US-NO01 point 6 adds the EnrollmentConfirmed notification here (one consumer per message).
-internal sealed class EnrollmentActivatedConsumer(CourseEnrollmentProjection projection) : IConsumer<EnrollmentActivatedEvent>
+// Updates the enrollee projection, then notifies the student (one consumer per message type).
+internal sealed class EnrollmentActivatedConsumer(
+    CourseEnrollmentProjection projection,
+    ISender mediator,
+    ILogger<EnrollmentActivatedConsumer> logger) : IConsumer<EnrollmentActivatedEvent>
 {
-    public Task Consume(ConsumeContext<EnrollmentActivatedEvent> context)
+    public async Task Consume(ConsumeContext<EnrollmentActivatedEvent> context)
     {
         var msg = context.Message;
+        var ct = context.CancellationToken;
 
-        return projection.ApplyAsync(msg.CourseId, msg.StudentId, CourseEnrollmentStatus.Active, msg.Version, context.CancellationToken);
+        await projection.ApplyAsync(msg.CourseId, msg.StudentId, CourseEnrollmentStatus.Active, msg.Version, ct);
+
+        var result = await mediator.Send(new NotifyEnrollmentConfirmedCommand(msg.EnrollmentId, msg.StudentId, msg.CourseId), ct);
+        if (!result.IsSuccess)
+        {
+            // A business error is acknowledged, not retried.
+            logger.LogWarning(
+                "Failed to process message {messageName}. Errors: {@errors}",
+                nameof(EnrollmentActivatedEvent), result.Errors);
+        }
     }
 }
 
@@ -23,7 +39,7 @@ internal sealed class EnrollmentActivatedConsumerDefinition : ConsumerDefinition
         IConsumerConfigurator<EnrollmentActivatedConsumer> consumerConfigurator,
         IRegistrationContext context)
     {
-        // Transient Mongo errors are retried; the projection's guard makes a retry or redelivery a no-op.
+        // A concurrent duplicate fails on the notification's unique index; the retry finds it and adds nothing.
         endpointConfigurator.UseMessageRetry(cfg => cfg.Interval(3, TimeSpan.FromSeconds(1)));
         endpointConfigurator.UseMongoDbOutbox(context);
     }

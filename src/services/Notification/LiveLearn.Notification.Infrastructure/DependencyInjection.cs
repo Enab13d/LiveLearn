@@ -1,10 +1,14 @@
+using LiveLearn.BuildingBlocks;
 using LiveLearn.Notification.Application.Repositories;
+using LiveLearn.Notification.Application.Services;
 using LiveLearn.Notification.Domain.Entities;
 using LiveLearn.Notification.Infrastructure.Configuration;
+using LiveLearn.Notification.Infrastructure.Messaging;
 using LiveLearn.Notification.Infrastructure.Messaging.Consumers;
 using LiveLearn.Notification.Infrastructure.Persistence;
 using LiveLearn.Notification.Infrastructure.Projections;
 using LiveLearn.Notification.Infrastructure.Repositories;
+using LiveLearn.Notification.Infrastructure.Services;
 using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
@@ -86,6 +90,10 @@ public static class DependencyInjectionExtensions
         services.AddSingleton(sp => sp.GetRequiredService<IMongoDatabase>().GetCollection<CourseTitle>(CourseTitlesCollectionName));
         services.AddScoped<CourseEnrollmentProjection>();
         services.AddScoped<CourseTitleProjection>();
+        services.AddScoped<ICourseEnrolleeReader, CourseEnrolleeReader>();
+        services.AddScoped<ICourseTitleLookup, CourseTitleLookup>();
+        services.AddScoped<MongoOutboxWriter>();
+        services.AddScoped<IEventBus, MassTransitEventBus>();
 
         var rabbitMQOptions = configuration.GetRequiredSection(RabbitMQOptions.SectionName).Get<RabbitMQOptions>()
             ?? throw new InvalidOperationException("RabbitMQOptions options not defined");
@@ -97,6 +105,7 @@ public static class DependencyInjectionExtensions
             x.AddConsumer<EnrollmentSnapshotConsumer, EnrollmentSnapshotConsumerDefinition>();
             x.AddConsumer<CoursePublishedConsumer, CoursePublishedConsumerDefinition>();
             x.AddConsumer<CourseTitleChangedConsumer, CourseTitleChangedConsumerDefinition>();
+            x.AddConsumer<LiveStreamStartedConsumer, LiveStreamStartedConsumerDefinition>();
 
             // A user's connections may be on any instance, so each one gets every new notification on its own queue,
             // deleted when it stops. The notification is already stored, so there's no inbox or retry, and a failed push

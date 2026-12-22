@@ -1,15 +1,33 @@
 using LiveLearn.Notification.Application.Repositories;
 using LiveLearn.Notification.Domain.Entities;
+using LiveLearn.Notification.Domain.Enums;
 using LiveLearn.Notification.Infrastructure.Persistence;
 using MongoDB.Driver;
 
 namespace LiveLearn.Notification.Infrastructure.Repositories;
 
 
-// Nothing here raises events, so writes go straight to the collection (no outbox).
-internal sealed class UserNotificationRepository(IMongoCollection<UserNotification> collection) : IUserNotificationRepository
+// Inserts go through MongoOutboxWriter, so a notification and its push commit together. Read-state updates raise
+// nothing and go straight to the collection.
+internal sealed class UserNotificationRepository(IMongoCollection<UserNotification> collection, MongoOutboxWriter writer)
+    : IUserNotificationRepository
 {
     private static FilterDefinitionBuilder<UserNotification> Filter => Builders<UserNotification>.Filter;
+
+    public Task<bool> ExistsAsync(NotificationAudience audience, Guid? recipientId, NotificationType type, Guid sourceId, CancellationToken ct = default)
+    {
+        var filter = Filter.Eq(n => n.Audience, audience)
+            & Filter.Eq(n => n.RecipientId, recipientId)
+            & Filter.Eq(n => n.Type, type)
+            & Filter.Eq(n => n.SourceId, sourceId);
+
+        return collection.Find(filter).AnyAsync(ct);
+    }
+
+    public Task AddAsync(UserNotification notification, CancellationToken ct = default)
+    {
+        return writer.WriteAsync(notification, s => collection.InsertOneAsync(s, notification, cancellationToken: ct), ct);
+    }
 
     public async Task<UserNotification?> GetVisibleAsync(Guid id, Guid userId, bool isAdmin, CancellationToken ct = default)
     {
