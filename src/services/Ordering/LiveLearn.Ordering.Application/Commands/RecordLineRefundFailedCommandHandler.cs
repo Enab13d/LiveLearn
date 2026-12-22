@@ -22,7 +22,7 @@ internal sealed class RecordLineRefundFailedCommandHandler(
 
         await unitOfWork.CommitAsync(ct);
 
-        // Alert: access stays revoked and the student is still owed the money, so support returns it by other means.
+        // Alert: the student is still owed the money (access stays revoked if the refund was confirmed), so support returns it by other means.
         if (order.Lines.Single(e => e.Id == request.OrderLineId).Status == OrderLineStatus.RefundFailed)
             logger.LogError("ALERT: refund of order line {OrderLineId} in order {OrderId} failed; the student {StudentId} must be refunded manually",
                 request.OrderLineId, request.OrderId, order.StudentId);

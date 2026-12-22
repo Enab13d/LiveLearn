@@ -15,7 +15,7 @@ public sealed class PurchaseSagaState : SagaStateMachineInstance
     // Token of the scheduled PaymentTimeout, so it can be unscheduled; null once it fired or was cancelled (C1).
     public Guid? PaymentTimeoutTokenId { get; set; }
 
-    // xmin: two events for the same order processed at once conflict instead of overwriting each other's
-    // transition; the retry re-runs the losing one on fresh state.
+    // xmin: the fallback check against two events overwriting each other's transition; under the outbox's
+    // RepeatableRead the loser usually fails with Postgres 40001 first and is retried (see the definition).
     public uint Version { get; set; }
 }

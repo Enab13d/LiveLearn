@@ -80,7 +80,7 @@ public sealed class Order : AggregateRoot<Guid>
 
     public Result<bool> MarkLineRefunded(Guid lineId) => ChangeLine(lineId, e => e.MarkRefunded());
 
-    // Stripe couldn't return the money; access stays revoked, support settles the refund by other means.
+    // Stripe couldn't return the money; access stays revoked if the refund was confirmed, and support settles it by other means.
     public Result<bool> MarkLineRefundFailed(Guid lineId) => ChangeLine(lineId, e => e.MarkRefundFailed());
 
     // Returns whether every line is final; a paid order with all lines final becomes Settled.

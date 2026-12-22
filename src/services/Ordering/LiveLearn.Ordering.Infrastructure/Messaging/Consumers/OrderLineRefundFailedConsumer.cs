@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 namespace LiveLearn.Ordering.Infrastructure.Messaging.Consumers;
 
 
-// Stripe failed a confirmed refund; marks the line RefundFailed and logs an alert (O6, D6).
+// Stripe failed a refund, confirmed or not; marks the line RefundFailed and logs an alert (O6, D6).
 internal sealed class OrderLineRefundFailedConsumer(ISender mediator, ILogger<OrderLineRefundFailedConsumer> logger) : IConsumer<OrderLineRefundFailed>
 {
     public async Task Consume(ConsumeContext<OrderLineRefundFailed> context)
