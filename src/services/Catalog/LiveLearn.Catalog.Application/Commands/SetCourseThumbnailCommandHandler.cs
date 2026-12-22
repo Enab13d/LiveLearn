@@ -19,6 +19,10 @@ internal sealed class SetCourseThumbnailCommandHandler(
 
         if (course.TutorId != currentUser.UserId) return Result<CourseDto>.Failure(CourseErrors.Forbidden);
 
+        // before the file is published: an archived course keeps its thumbnail
+        var editable = course.EnsureEditable();
+        if (!editable.IsSuccess) return Result<CourseDto>.Failure(editable.FirstError);
+
         if (!CourseThumbnail.IsUploadKeyOf(request.CourseId, request.Key))
             return Result<CourseDto>.Failure(CourseErrors.ThumbnailNotUploaded);
 
@@ -32,7 +36,8 @@ internal sealed class SetCourseThumbnailCommandHandler(
         var publicKey = CourseThumbnail.PublicKeyFor(request.Key);
         await storageService.PublishThumbnailAsync(request.Key, publicKey, ct);
 
-        course.SetThumbnail(storageService.GetThumbnailPublicUrl(publicKey));
+        var set = course.SetThumbnail(storageService.GetThumbnailPublicUrl(publicKey));
+        if (!set.IsSuccess) return Result<CourseDto>.Failure(set.FirstError);
 
         await unitOfWork.CommitAsync(ct);
 

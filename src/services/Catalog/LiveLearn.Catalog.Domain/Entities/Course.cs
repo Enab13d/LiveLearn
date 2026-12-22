@@ -59,8 +59,16 @@ public sealed class Course : AggregateRoot<Guid>
         return course;
     }
 
-    public void Update(string title, string description, decimal price, Guid categoryId)
+    // An archived course is read-only for its owner: no content, structure or details change. Video
+    // processing already under way still completes (MarkLectureVideo*). Handlers with side effects
+    // before the aggregate call (thumbnail storage) check this first.
+    public Result EnsureEditable() =>
+        Status == CourseStatus.Archived ? Result.Failure(CourseErrors.Archived) : Result.Success();
+
+    public Result Update(string title, string description, decimal price, Guid categoryId)
     {
+        if (EnsureEditable() is { IsSuccess: false } readOnly) return readOnly;
+
         if (price != Price)
         {
             PriceVersion++;
@@ -75,12 +83,15 @@ public sealed class Course : AggregateRoot<Guid>
         Description = description;
         Price = price;
         CategoryId = categoryId;
-
+        return Result.Success();
     }
 
-    public void SetThumbnail(string thumbnailUrl)
+    public Result SetThumbnail(string thumbnailUrl)
     {
+        if (EnsureEditable() is { IsSuccess: false } readOnly) return readOnly;
+
         ThumbnailUrl = thumbnailUrl;
+        return Result.Success();
     }
 
     public Result Publish(DateTimeOffset publishedAt)
@@ -111,6 +122,8 @@ public sealed class Course : AggregateRoot<Guid>
 
     public Result AddLecture(Guid sectionId, Guid lectureId, string title, LectureType lectureType, string description)
     {
+        if (EnsureEditable() is { IsSuccess: false } readOnly) return readOnly;
+
         var section = _sections.FirstOrDefault(s => s.Id == sectionId);
         if (section is null) return Result.Failure(CourseErrors.SectionNotFound);
         if (!section.IsActive()) return Result.Failure(SectionErrors.Archived);
@@ -123,6 +136,8 @@ public sealed class Course : AggregateRoot<Guid>
 
     public Result AddSection(Guid sectionId, string title)
     {
+        if (EnsureEditable() is { IsSuccess: false } readOnly) return readOnly;
+
         int lastOrder = _sections.Count == 0 ? 0 : _sections.Max(s => s.Order);
         int order = lastOrder + GapSize;
         var revision = NextRevision();
@@ -134,6 +149,8 @@ public sealed class Course : AggregateRoot<Guid>
 
     public Result<OrderUpdateResult> UpdateLectureOrder(Guid sectionId, Guid lectureId, Guid? previousLectureId, Guid? nextLectureId)
     {
+        if (EnsureEditable() is { IsSuccess: false } readOnly) return Result<OrderUpdateResult>.Failure(readOnly.FirstError);
+
         var section = _sections.FirstOrDefault(s => s.Id == sectionId);
 
         if (section is null) return Result<OrderUpdateResult>.Failure(CourseErrors.SectionNotFound);
@@ -143,6 +160,8 @@ public sealed class Course : AggregateRoot<Guid>
 
     public Result UpdateSection(Guid sectionId, string title)
     {
+        if (EnsureEditable() is { IsSuccess: false } readOnly) return readOnly;
+
         var section = _sections.FirstOrDefault(s => s.Id == sectionId);
         if (section is null) return Result.Failure(CourseErrors.SectionNotFound);
 
@@ -154,6 +173,8 @@ public sealed class Course : AggregateRoot<Guid>
     // Minor change: never bumps Revision. Archived lectures stay editable — students enrolled at older revisions still see them.
     public Result UpdateLecture(Guid sectionId, Guid lectureId, string title, string description)
     {
+        if (EnsureEditable() is { IsSuccess: false } readOnly) return readOnly;
+
         var section = _sections.FirstOrDefault(s => s.Id == sectionId);
         if (section is null) return Result.Failure(CourseErrors.SectionNotFound);
 
@@ -166,6 +187,8 @@ public sealed class Course : AggregateRoot<Guid>
 
     public Result<OrderUpdateResult> UpdateSectionOrder(Guid sectionId, Guid? previousSectionId, Guid? nextSectionId)
     {
+        if (EnsureEditable() is { IsSuccess: false } readOnly) return Result<OrderUpdateResult>.Failure(readOnly.FirstError);
+
         var currentSection = _sections.FirstOrDefault(s => s.Id == sectionId);
         if (currentSection is null) return Result<OrderUpdateResult>.Failure(CourseErrors.SectionNotFound);
 
@@ -263,6 +286,8 @@ public sealed class Course : AggregateRoot<Guid>
 
     public Result ArchiveSection(Guid sectionId)
     {
+        if (EnsureEditable() is { IsSuccess: false } readOnly) return readOnly;
+
         var section = _sections.FirstOrDefault(s => s.Id == sectionId);
         if (section is null) return Result.Failure(CourseErrors.SectionNotFound);
         if (!section.IsActive()) return Result.Failure(SectionErrors.Archived);
@@ -276,6 +301,8 @@ public sealed class Course : AggregateRoot<Guid>
 
     public Result ArchiveLecture(Guid sectionId, Guid lectureId)
     {
+        if (EnsureEditable() is { IsSuccess: false } readOnly) return readOnly;
+
         var section = _sections.FirstOrDefault(s => s.Id == sectionId);
         if (section is null) return Result.Failure(CourseErrors.SectionNotFound);
 
@@ -293,6 +320,8 @@ public sealed class Course : AggregateRoot<Guid>
     // Minor change: never bumps Revision. Appends to the end of the target section.
     public Result MoveLecture(Guid sectionId, Guid lectureId, Guid targetSectionId)
     {
+        if (EnsureEditable() is { IsSuccess: false } readOnly) return readOnly;
+
         var source = _sections.FirstOrDefault(s => s.Id == sectionId);
         if (source is null) return Result.Failure(CourseErrors.SectionNotFound);
 
@@ -312,6 +341,8 @@ public sealed class Course : AggregateRoot<Guid>
 
     public Result AssignTaskToSection(Guid sectionId, Guid taskId, string taskType)
     {
+        if (EnsureEditable() is { IsSuccess: false } readOnly) return readOnly;
+
         var section = _sections.FirstOrDefault(s => s.Id == sectionId);
         if (section is null) return Result.Failure(CourseErrors.SectionNotFound);
         if (!section.IsActive()) return Result.Failure(SectionErrors.Archived);
@@ -325,6 +356,8 @@ public sealed class Course : AggregateRoot<Guid>
 
     public Result UnassignTaskFromSection(Guid sectionId, Guid taskId)
     {
+        if (EnsureEditable() is { IsSuccess: false } readOnly) return readOnly;
+
         var section = _sections.FirstOrDefault(s => s.Id == sectionId);
         if (section is null) return Result.Failure(CourseErrors.SectionNotFound);
         if (!section.HasActiveTask(taskId)) return Result.Failure(SectionErrors.TaskNotFound);
@@ -338,6 +371,8 @@ public sealed class Course : AggregateRoot<Guid>
 
     public Result RequestLectureVideoUpload(Guid lectureId, Guid videoId)
     {
+        if (EnsureEditable() is { IsSuccess: false } readOnly) return readOnly;
+
         var lecture = FindLecture(lectureId);
         if (lecture is null) return Result.Failure(LectureErrors.NotFound);
 

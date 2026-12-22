@@ -20,7 +20,8 @@ public sealed class UpdateCourseCommandHandler(ICurrentUser currentUser, ICourse
         if (course.TutorId != currentUser.UserId)
             return Result<CourseDto>.Failure(CourseErrors.Forbidden);
 
-        course.Update(request.Title, request.Description, request.Price, request.CategoryId);
+        var updated = course.Update(request.Title, request.Description, request.Price, request.CategoryId);
+        if (!updated.IsSuccess) return Result<CourseDto>.Failure(updated.FirstError);
 
         await unitOfWork.CommitAsync(ct);
 

@@ -19,6 +19,9 @@ internal sealed class RequestCourseThumbnailUploadCommandHandler(
 
         if (course.TutorId != currentUser.UserId) return Result<ThumbnailUploadUrlDto>.Failure(CourseErrors.Forbidden);
 
+        var editable = course.EnsureEditable();
+        if (!editable.IsSuccess) return Result<ThumbnailUploadUrlDto>.Failure(editable.FirstError);
+
         var key = CourseThumbnail.NewUploadKey(request.CourseId, request.ContentType);
         var uploadUrl = await storageService.GetThumbnailUploadUrlAsync(key, request.ContentType, ct);
 
