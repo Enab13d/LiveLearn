@@ -14,12 +14,16 @@ echo "Creating buckets..."
 /usr/bin/mc mb localminio/certificates --ignore-existing
 /usr/bin/mc mb localminio/media --ignore-existing
 
-# Course thumbnails are shown on public catalog pages: anonymous read of that folder only
+# Course thumbnails are shown on public catalog pages, user avatars beside names: anonymous read of
+# those folders only
 /usr/bin/mc anonymous set download localminio/media/course-thumbnails
-# Thumbnail uploads are private until Catalog checks and copies them; drop leftovers after a day.
+/usr/bin/mc anonymous set download localminio/media/user-avatars
+# Uploads are private until Catalog (thumbnails) or Identity (avatars) checks and copies them; drop
+# leftovers after a day.
 # Replacing the bucket's rules keeps reruns from adding duplicates (the mc image has no grep).
 /usr/bin/mc ilm rule rm --all --force localminio/media >/dev/null 2>&1
 /usr/bin/mc ilm rule add --expire-days 1 --prefix "thumbnail-uploads/" localminio/media
+/usr/bin/mc ilm rule add --expire-days 1 --prefix "avatar-uploads/" localminio/media
 
 echo "MinIO initialization complete!"
 exit 0
